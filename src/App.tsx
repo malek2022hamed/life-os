@@ -8,7 +8,7 @@ import { Fitness, RoutinePage } from './screens/Fitness'
 import { Focus } from './screens/Focus'
 import { Learning, PathPage } from './screens/Learning'
 import { Onboarding } from './screens/Onboarding'
-import { Spaces } from './screens/Spaces'
+import { Spaces, WorldPage } from './screens/Spaces'
 import { ProjectPage } from './screens/ProjectPage'
 import { Projects } from './screens/Projects'
 import { Settings } from './screens/Settings'
@@ -18,6 +18,7 @@ import { usePrefs } from './state/prefs'
 import { IcCalendar, IcPlus, IcSettings, IcSpaces, IcToday } from './ui/icons'
 import { Sheet, ToastHost } from './ui/kit'
 import { go, tabOf, useRoute } from './ui/router'
+import { DiveLayer } from './ui/dive'
 import { NowPlaying } from './ui/session'
 import { Sky } from './ui/Sky'
 
@@ -51,6 +52,7 @@ export default function App() {
           <Gate />
         </RepoProvider>
       )}
+      <DiveLayer />
       <ToastHost />
     </div>
   )
@@ -115,11 +117,13 @@ function Shell() {
         {route.name === 'fitness' && <Fitness />}
         {route.name === 'routine' && <RoutinePage id={route.id} />}
         {route.name === 'focus' && <Focus />}
+        {route.name === 'world' && <WorldPage id={route.id} />}
       </main>
 
       <NowPlaying hidden={route.name === 'focus' || route.name === 'routine'} />
 
       <nav className="tabbar" aria-label="Main">
+        <span className="rail-brand" aria-hidden="true">Life OS</span>
         <Tab label={t('today')} on={cur === 'today'} onClick={() => go({ name: 'today' })} icon={<IcToday />} />
         <Tab label={t('calendar')} on={cur === 'calendar'} onClick={() => go({ name: 'calendar' })} icon={<IcCalendar />} />
         <button className="fab" aria-label={t('add')} onClick={() => setAdding('task')}>

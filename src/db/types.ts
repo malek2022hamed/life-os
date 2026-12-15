@@ -17,6 +17,7 @@ export const PROJECT_STATUSES: ProjectStatus[] = ['active', 'paused', 'idea', 'd
 
 export interface Project {
   id: string
+  world_id?: string | null
   title: string
   description: string
   status: ProjectStatus
@@ -72,6 +73,7 @@ export const STEP_KINDS: StepKind[] = ['lesson', 'practice', 'project', 'read', 
 
 export interface Path {
   id: string
+  world_id?: string | null
   title: string
   description: string
   status: ProjectStatus
@@ -101,6 +103,7 @@ export interface Step {
 
 export interface Routine {
   id: string
+  world_id?: string | null
   title: string
   days: string
   sort: number

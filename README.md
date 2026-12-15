@@ -21,7 +21,9 @@ npm run preview    # serve the build on http://localhost:4173
 - **Calendar:** Saturday-first week strip, day timeline, add/move/resize/complete blocks (moving updates the same record), the day's sessions.
 - **Learning:** paths → phases → steps (type, minutes, link), progress, next step, focus on a step.
 - **Fitness:** routines with training days, exercises (sets × reps × kg), live workout logging with undo and prefill from last time, wake lock.
-- **Spaces:** a procedural planet for each space, per theme.
+- **Spaces:** a small solar system: every space is a procedural planet on its own orbit around a star; tap one to dive in. Desktop gets a side rail and a larger system.
+- **Your own worlds:** create worlds (name, planet look, description) and put projects, learning paths and routines in them. Deleting a world keeps its contents.
+- **Details** on every project, learning path and world: notes, links, resources (book, course, video, article, tool, file, person), ideas and dated milestones. Only `https://`, `obsidian://` and `mailto:` links are allowed; files stay on the device (store where they are, not the file).
 - **Sync (optional):** Google Drive app-data folder, needs a Client ID: see `../docs/setup-google-sync.md`.
 - Themes Cosmos / Pixel / Neon Drive × dark / light, four motion levels, Arabic (RTL) / English. Export/import of everything.
 

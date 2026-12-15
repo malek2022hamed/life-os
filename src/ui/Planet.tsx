@@ -2,14 +2,16 @@
 // on the sphere (no seams), lit from the top-left, with relief shading and a soft atmosphere.
 // Decorative only: aria-hidden, paused when off screen, still when motion is reduced.
 import { useEffect, useRef } from 'react'
+import type { WorldStyle } from '../db/repo'
 import { usePrefs, type Theme } from '../state/prefs'
 
-export type PlanetKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'focus' | 'settings'
+export type BuiltinKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'focus' | 'settings'
+export type PlanetKind = BuiltinKind | WorldStyle
 
 type Stop = [number, string]
 type Style = { stops: Stop[]; freq: number; bands?: number; warp?: number; ring?: string; atm: string; night?: string; spin: number }
 
-const STYLES: Record<Theme, Record<PlanetKind, Style>> = {
+const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
   cosmos: {
     projects: { stops: [[0, '#2a1458'], [0.45, '#6d3fe0'], [0.6, '#a78bfa'], [0.75, '#e9d5ff'], [1, '#fff']], freq: 3, warp: 1.2, ring: '#c4b5fd', atm: '#a78bfa', spin: 0.018 },
     learning: { stops: [[0, '#04233f'], [0.42, '#0369a1'], [0.5, '#38bdf8'], [0.56, '#e0f2fe'], [0.7, '#f8fafc'], [1, '#bae6fd']], freq: 2.4, warp: 0.6, atm: '#38bdf8', spin: 0.022 },
@@ -35,6 +37,20 @@ const STYLES: Record<Theme, Record<PlanetKind, Style>> = {
     settings: { stops: [[0, '#0b0f2b'], [0.6, '#c6b9e2'], [1, '#fff']], freq: 4, atm: '#c6b9e2', spin: 0.012 },
   },
 }
+
+/** Looks for user-created worlds: the same in every theme (Pixel still renders them pixelated). */
+const WORLD: Record<WorldStyle, Style> = {
+  ocean: { stops: [[0, '#031b3a'], [0.5, '#0a5bd8'], [0.56, '#2fd0c7'], [0.62, '#3c8a3a'], [0.8, '#7a6a3a'], [1, '#f4f4f4']], freq: 2.2, warp: 0.8, atm: '#5fb6ff', night: '#ffd27a', spin: 0.02 },
+  ember: { stops: [[0, '#1a0500'], [0.5, '#5a1300'], [0.66, '#e0401a'], [0.8, '#ffb02e'], [1, '#fff3b0']], freq: 3.4, warp: 1.8, atm: '#ff7a3d', night: '#ff5a00', spin: 0.024 },
+  moss: { stops: [[0, '#0e1f0a'], [0.45, '#2f5a1e'], [0.62, '#7cb342'], [0.78, '#c5e1a5'], [1, '#f1f8e9']], freq: 2.8, warp: 1.2, atm: '#9ccc65', spin: 0.02 },
+  rose: { stops: [[0, '#2a0a1e'], [0.45, '#9d2a6a'], [0.6, '#f472b6'], [0.75, '#fbcfe8'], [1, '#fff']], freq: 1.3, bands: 7, warp: 1.3, atm: '#f472b6', spin: 0.026 },
+  storm: { stops: [[0, '#0d1220'], [0.45, '#2b3a55'], [0.6, '#6b7fa3'], [0.75, '#c9d6ea'], [1, '#fff']], freq: 1.6, bands: 4, warp: 2.4, atm: '#93a8cf', spin: 0.03 },
+  gold: { stops: [[0, '#2a1a00'], [0.4, '#7a5200'], [0.58, '#e0a82e'], [0.72, '#ffe08a'], [1, '#fffbe6']], freq: 1.1, bands: 10, warp: 0.7, atm: '#ffd166', spin: 0.028 },
+  ice: { stops: [[0, '#0b2a40'], [0.45, '#3f88b5'], [0.6, '#bfe6ff'], [0.75, '#eef9ff'], [1, '#fff']], freq: 3, warp: 0.9, atm: '#bfe6ff', spin: 0.016 },
+  violet: { stops: [[0, '#12052a'], [0.45, '#4c1d95'], [0.6, '#8b5cf6'], [0.72, '#c4b5fd'], [1, '#fff']], freq: 2.4, warp: 2, atm: '#a78bfa', night: '#c4b5fd', spin: 0.022 },
+}
+const styleOf = (theme: Theme, kind: PlanetKind): Style => (kind in WORLD ? WORLD[kind as WorldStyle] : STYLES[theme][kind as BuiltinKind])
+export const atmOf = (theme: Theme, kind: PlanetKind) => styleOf(theme, kind).atm
 
 // ---------- noise ----------
 const P = new Uint8Array(512)
@@ -93,7 +109,7 @@ function texture(theme: Theme, kind: PlanetKind): Tex {
   const key = theme + kind
   const hit = TEX.get(key)
   if (hit) return hit
-  const st = STYLES[theme][kind]
+  const st = styleOf(theme, kind)
   const col = new Uint8ClampedArray(TW * TH * 3)
   const h = new Float32Array(TW * TH)
   const seed = kind.length * 7.3 + theme.length * 3.1
@@ -158,7 +174,7 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
     const cv = ref.current!
     const ctx = cv.getContext('2d')!
     const pixel = theme === 'pixel'
-    const st = STYLES[theme][kind]
+    const st = styleOf(theme, kind)
     const ringPad = st.ring ? 1.7 : 1
     const dpr = pixel ? 0.25 : Math.min(devicePixelRatio || 1, 2)
     const S = Math.max(16, Math.round(size * dpr))
@@ -244,7 +260,7 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
     }
   }, [theme, kind, size, motion, planets])
 
-  const st = STYLES[theme][kind]
+  const st = styleOf(theme, kind)
   const box = Math.round(size * (st.ring ? 1.7 : 1))
   return (
     <canvas

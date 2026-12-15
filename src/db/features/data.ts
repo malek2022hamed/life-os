@@ -56,7 +56,7 @@ export function data(c: Ctx) {
   const api = {
     async counts() {
       const r = await c.one<Record<string, number>>(
-        `SELECT ${['projects', 'tasks', 'paths', 'routines', 'blocks', 'sessions'].map((t) => `(SELECT COUNT(*) FROM ${t} WHERE deleted_at IS NULL) AS ${t}`).join(', ')}`,
+        `SELECT ${['projects', 'tasks', 'paths', 'routines', 'blocks', 'sessions', 'worlds'].map((t) => `(SELECT COUNT(*) FROM ${t} WHERE deleted_at IS NULL) AS ${t}`).join(', ')}`,
       )
       return {
         projects: Number(r?.projects ?? 0),
@@ -65,6 +65,7 @@ export function data(c: Ctx) {
         routines: Number(r?.routines ?? 0),
         blocks: Number(r?.blocks ?? 0),
         sessions: Number(r?.sessions ?? 0),
+        worlds: Number(r?.worlds ?? 0),
       }
     },
 

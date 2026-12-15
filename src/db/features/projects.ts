@@ -1,7 +1,7 @@
 import { T, type Ctx } from '../core'
 import type { Project, ProjectStatus, Task } from '../types'
 
-const PROJECT_COLS = 'p.id,p.title,p.description,p.status,p.stopped_at,p.due_date,p.sort,p.created_at,p.updated_at'
+const PROJECT_COLS = 'p.id,p.title,p.description,p.status,p.stopped_at,p.due_date,p.sort,p.created_at,p.updated_at,p.world_id'
 const ORDER_STATUS = `CASE p.status WHEN 'active' THEN 0 WHEN 'idea' THEN 1 WHEN 'paused' THEN 2 ELSE 3 END`
 const TASK_COLS = 't.id,t.project_id,t.title,t.notes,t.done_at,t.sort,t.created_at,t.updated_at'
 export type TaskWithProject = Task & { project_title: string | null }
@@ -16,8 +16,8 @@ export function projects(c: Ctx) {
     listProjects: () => c.all<Project>(`${projectSql} ORDER BY ${ORDER_STATUS}, p.sort, p.created_at DESC`),
     getProject: (id: string) => c.one<Project>(`${projectSql} AND p.id = ?`, [id]),
 
-    createProject: async ({ title, description = '' }: { title: string; description?: string }) =>
-      c.insert(T.projects, { title: c.need(title), description: description.trim(), sort: -c.clock() }),
+    createProject: async ({ title, description = '', world_id = null }: { title: string; description?: string; world_id?: string | null }) =>
+      c.insert(T.projects, { title: c.need(title), description: description.trim(), sort: -c.clock(), world_id }, world_id ? [T.worlds] : []),
 
     async updateProject(id: string, patch: Partial<{ title: string; description: string; status: ProjectStatus; stopped_at: string; due_date: string | null }>) {
       await c.update(T.projects, id, {
@@ -30,7 +30,7 @@ export function projects(c: Ctx) {
     },
 
     deleteProject: (id: string) =>
-      c.db.batch([c.softDelete(T.tasks, 'project_id = ?', [id]), c.softDelete(T.projects, 'id = ?', [id])], [T.projects, T.tasks]).then(() => undefined),
+      c.db.batch([c.softDelete(T.tasks, 'project_id = ?', [id]), c.softDelete(T.entries, "owner_type = 'project' AND owner_id = ?", [id]), c.softDelete(T.projects, 'id = ?', [id])], [T.projects, T.tasks, T.entries]).then(() => undefined),
 
     listTasks: (projectId: string | null) =>
       c.all<Task>(

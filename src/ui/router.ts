@@ -13,9 +13,10 @@ export type Route =
   | { name: 'fitness' }
   | { name: 'routine'; id: string }
   | { name: 'focus' }
+  | { name: 'world'; id: string }
 
-const WITH_ID = { projects: 'project', learning: 'path', fitness: 'routine' } as const
-const PARENT = { project: 'projects', path: 'learning', routine: 'fitness' } as const
+const WITH_ID = { projects: 'project', learning: 'path', fitness: 'routine', spaces: 'world' } as const
+const PARENT = { project: 'projects', path: 'learning', routine: 'fitness', world: 'spaces' } as const
 
 export function parse(hash: string): Route {
   const [a, b] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)

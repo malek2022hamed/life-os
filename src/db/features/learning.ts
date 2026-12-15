@@ -4,7 +4,7 @@ import type { Path, Phase, ProjectStatus, Step, StepKind } from '../types'
 const ALSO = [T.paths]
 
 export function learning(c: Ctx) {
-  const pathSql = `SELECT p.id,p.title,p.description,p.status,p.stopped_at,p.sort,p.created_at,
+  const pathSql = `SELECT p.id,p.title,p.description,p.status,p.stopped_at,p.sort,p.created_at,p.world_id,
       (SELECT COUNT(*) FROM steps s WHERE s.path_id = p.id AND s.deleted_at IS NULL) AS total,
       (SELECT COUNT(*) FROM steps s WHERE s.path_id = p.id AND s.deleted_at IS NULL AND s.done_at IS NOT NULL) AS done
     FROM paths p WHERE p.deleted_at IS NULL`
@@ -13,8 +13,8 @@ export function learning(c: Ctx) {
     listPaths: () => c.all<Path>(`${pathSql} ORDER BY CASE p.status WHEN 'active' THEN 0 WHEN 'idea' THEN 1 WHEN 'paused' THEN 2 ELSE 3 END, p.sort`),
     getPath: (id: string) => c.one<Path>(`${pathSql} AND p.id = ?`, [id]),
 
-    async createPath(input: { title: string; description?: string }) {
-      const id = await c.insert(T.paths, { title: c.need(input.title), description: (input.description ?? '').trim(), sort: -c.clock() })
+    async createPath(input: { title: string; description?: string; world_id?: string | null }) {
+      const id = await c.insert(T.paths, { title: c.need(input.title), description: (input.description ?? '').trim(), sort: -c.clock(), world_id: input.world_id ?? null }, input.world_id ? [T.worlds] : [])
       return id
     },
     async updatePath(id: string, patch: Partial<{ title: string; description: string; status: ProjectStatus; stopped_at: string }>) {
@@ -27,7 +27,7 @@ export function learning(c: Ctx) {
     },
     deletePath: (id: string) =>
       c.db
-        .batch([c.softDelete(T.steps, 'path_id = ?', [id]), c.softDelete(T.phases, 'path_id = ?', [id]), c.softDelete(T.paths, 'id = ?', [id])], [T.paths, T.phases, T.steps])
+        .batch([c.softDelete(T.steps, 'path_id = ?', [id]), c.softDelete(T.phases, 'path_id = ?', [id]), c.softDelete(T.entries, "owner_type = 'path' AND owner_id = ?", [id]), c.softDelete(T.paths, 'id = ?', [id])], [T.paths, T.phases, T.steps, T.entries])
         .then(() => undefined),
 
     listPhases: (pathId: string) => c.all<Phase>(`SELECT id,path_id,title,sort FROM phases WHERE path_id = ? AND deleted_at IS NULL ORDER BY sort, created_at`, [pathId]),

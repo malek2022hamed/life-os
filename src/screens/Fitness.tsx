@@ -6,6 +6,7 @@ import { useLive, useRepo } from '../state/data'
 import { usePrefs } from '../state/prefs'
 import { IcEdit, IcPlus } from '../ui/icons'
 import { AddRow, ConfirmButton, Empty, Sheet, toast } from '../ui/kit'
+import { WorldPicker } from '../ui/Details'
 import { BackBtn, ModuleHeader } from '../ui/ModuleHeader'
 import { go } from '../ui/router'
 import { fmtClock, useActiveSession, useNow } from '../ui/session'
@@ -107,6 +108,7 @@ export function RoutinePage({ id }: { id: string }) {
                 </button>
               ))}
             </div>
+            <WorldPicker table="routines" id={id} worldId={r.world_id} />
             <button
               className="btn pri block"
               disabled={ex.length === 0}

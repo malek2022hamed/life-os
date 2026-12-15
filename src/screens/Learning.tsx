@@ -8,6 +8,7 @@ import { IcEdit, IcPlus } from '../ui/icons'
 import { AddRow, Bar, Check, ConfirmButton, Empty, Sheet, toast } from '../ui/kit'
 import { go } from '../ui/router'
 import { startFocus } from '../ui/session'
+import { Details, WorldPicker } from '../ui/Details'
 import { BackBtn, ModuleHeader } from '../ui/ModuleHeader'
 
 export function Learning() {
@@ -100,6 +101,7 @@ export function PathPage({ id }: { id: string }) {
           </div>
         )}
         <StoppedAtField value={p.stopped_at} onSave={(v) => repo.updatePath(p.id, { stopped_at: v })} />
+        <WorldPicker table="paths" id={p.id} worldId={p.world_id} />
       </section>
 
       {p.total > 0 && (
@@ -129,6 +131,8 @@ export function PathPage({ id }: { id: string }) {
         ))}
         <div className="card"><AddRow placeholder={t('addPhase')} onAdd={(v) => repo.createPhase(p.id, v)} /></div>
       </section>
+
+      <Details owner="path" id={p.id} />
 
       {editing && (
         <NameSheet

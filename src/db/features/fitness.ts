@@ -4,7 +4,7 @@ import type { Exercise, Routine, WorkoutSet } from '../types'
 const DAYS_RE = /^([0-6](,[0-6])*)?$/
 
 export function fitness(c: Ctx) {
-  const routineSql = `SELECT r.id,r.title,r.days,r.sort,
+  const routineSql = `SELECT r.id,r.title,r.days,r.sort,r.world_id,
       (SELECT COUNT(*) FROM exercises e WHERE e.routine_id = r.id AND e.deleted_at IS NULL) AS exercises,
       (SELECT MAX(s.ended_at) FROM sessions s WHERE s.routine_id = r.id AND s.deleted_at IS NULL) AS last_done
     FROM routines r WHERE r.deleted_at IS NULL`
@@ -16,7 +16,7 @@ export function fitness(c: Ctx) {
   const api = {
     listRoutines: () => c.all<Routine>(`${routineSql} ORDER BY r.sort`),
     getRoutine: (id: string) => c.one<Routine>(`${routineSql} AND r.id = ?`, [id]),
-    createRoutine: async (title: string) => c.insert(T.routines, { title: c.need(title), sort: c.clock() }),
+    createRoutine: async (title: string, world_id: string | null = null) => c.insert(T.routines, { title: c.need(title), sort: c.clock(), world_id }, world_id ? [T.worlds] : []),
     async updateRoutine(id: string, patch: Partial<{ title: string; days: number[] }>) {
       const days = patch.days ? [...new Set(patch.days)].sort().join(',') : undefined
       if (days !== undefined && !DAYS_RE.test(days)) throw new Error('bad days')

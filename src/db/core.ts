@@ -15,10 +15,12 @@ export const T = {
   routines: 'routines',
   exercises: 'exercises',
   sets: 'workout_sets',
+  worlds: 'worlds',
+  entries: 'entries',
 } as const
 
 /** Parents before children: the order rows are inserted on import and merge. */
-export const SYNC_TABLES = [T.projects, T.tasks, T.paths, T.phases, T.steps, T.routines, T.exercises, T.sessions, T.sets, T.blocks] as const
+export const SYNC_TABLES = [T.worlds, T.projects, T.tasks, T.paths, T.phases, T.steps, T.routines, T.exercises, T.sessions, T.sets, T.blocks, T.entries] as const
 
 export type Ctx = ReturnType<typeof createCtx>
 

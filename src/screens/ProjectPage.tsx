@@ -5,6 +5,7 @@ import { localDay, useT } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
 import { usePrefs } from '../state/prefs'
 import { IcEdit } from '../ui/icons'
+import { Details, WorldPicker } from '../ui/Details'
 import { BackBtn, ModuleHeader } from '../ui/ModuleHeader'
 import { startFocus } from '../ui/session'
 import { AddRow, Bar, ConfirmButton, Sheet } from '../ui/kit'
@@ -59,6 +60,7 @@ export function ProjectPage({ id }: { id: string }) {
           </div>
         )}
         <StoppedAt p={p} />
+        <WorldPicker table="projects" id={p.id} worldId={p.world_id} />
         <label className="field">
           <span>{t('due')}</span>
           <input
@@ -85,6 +87,8 @@ export function ProjectPage({ id }: { id: string }) {
           <AddRow placeholder={t('addTask')} onAdd={(v) => repo.createTask(p.id, v)} />
         </div>
       </section>
+
+      <Details owner="project" id={p.id} />
 
       {editing && <EditProject p={p} onClose={() => setEditing(false)} />}
     </div>

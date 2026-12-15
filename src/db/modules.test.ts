@@ -189,3 +189,75 @@ describe('sync merge', () => {
     await expect(A.mergeAll({ app: 'life-os', schema: 1, tables: { users: [] } })).rejects.toThrow()
   })
 })
+
+describe('worlds', () => {
+  it('groups items and deleting a world keeps its items', async () => {
+    const { repo } = await fresh()
+    const w = await repo.createWorld('Music', 'rose')
+    const p = await repo.createProject({ title: 'Album', world_id: w })
+    const path = await repo.createPath({ title: 'Theory', world_id: w })
+    await repo.createRoutine('Warm-up', w)
+    await repo.createProject({ title: 'Elsewhere' })
+    expect((await repo.getWorld(w))?.items).toBe(3)
+    expect((await repo.projectsIn(w)).map((x) => x.title)).toEqual(['Album'])
+    await repo.moveToWorld('paths', path, null)
+    expect(await repo.pathsIn(w)).toEqual([])
+    await repo.deleteWorld(w)
+    expect(await repo.listWorlds()).toEqual([])
+    expect((await repo.getProject(p))?.title).toBe('Album')
+    expect(await repo.listProjects()).toHaveLength(2)
+  })
+
+  it('rejects unknown planet styles', async () => {
+    const { repo } = await fresh()
+    await expect(repo.createWorld('x', 'plaid' as never)).rejects.toThrow()
+  })
+
+  it('worlds sync and export with everything else', async () => {
+    const A = (await fresh()).repo
+    const w = await A.createWorld('Garden', 'moss')
+    await A.createProject({ title: 'Beds', world_id: w })
+    const B = (await fresh('dev-b')).repo
+    await B.mergeAll(await A.exportAll())
+    expect((await B.listWorlds()).map((x) => x.title)).toEqual(['Garden'])
+    expect(await B.projectsIn(w)).toHaveLength(1)
+  })
+})
+
+describe('project details (entries)', () => {
+  it('adds notes, links, resources, ideas and milestones, in a useful order', async () => {
+    const { repo } = await fresh()
+    const p = await repo.createProject({ title: 'App' })
+    await repo.addEntry('project', p, 'note', { title: 'Scope', body: 'Only Android first' })
+    const link = await repo.addEntry('project', p, 'link', { title: 'Repo', url: 'github.com/x/y' })
+    await repo.addEntry('project', p, 'resource', { title: 'Refactoring UI', subtype: 'book' })
+    await repo.addEntry('project', p, 'milestone', { title: 'Beta', due_date: '2027-03-01' })
+    await repo.addEntry('project', p, 'milestone', { title: 'Alpha', due_date: '2027-01-10' })
+    const idea = await repo.addEntry('project', p, 'idea', { body: 'Widget on home screen', pinned: true })
+    const list = await repo.listEntries('project', p)
+    expect(list[0].id).toBe(idea)
+    expect(list.filter((e) => e.kind === 'milestone').map((e) => e.title)).toEqual(['Alpha', 'Beta'])
+    expect(list.find((e) => e.id === link)?.url).toBe('https://github.com/x/y')
+    await repo.setEntryDone(list.find((e) => e.title === 'Alpha')!.id, true)
+    expect((await repo.listEntries('project', p)).find((e) => e.title === 'Alpha')?.done_at).toBeTruthy()
+  })
+
+  it('refuses unsafe links, bad types and empty entries', async () => {
+    const { repo } = await fresh()
+    const p = await repo.createProject({ title: 'App' })
+    await expect(repo.addEntry('project', p, 'link', { url: 'javascript:alert(1)' })).rejects.toThrow()
+    await expect(repo.addEntry('project', p, 'resource', { title: 'x', subtype: 'spaceship' })).rejects.toThrow()
+    await expect(repo.addEntry('project', p, 'note', { title: '  ' })).rejects.toThrow()
+  })
+
+  it('deleting a project deletes its details, and details sync', async () => {
+    const { repo: A } = await fresh()
+    const p = await A.createProject({ title: 'App' })
+    await A.addEntry('project', p, 'note', { body: 'hello' })
+    const { repo: B } = await fresh('dev-b')
+    await B.mergeAll(await A.exportAll())
+    expect(await B.listEntries('project', p)).toHaveLength(1)
+    await A.deleteProject(p)
+    expect(await A.listEntries('project', p)).toEqual([])
+  })
+})

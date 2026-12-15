@@ -1,0 +1,109 @@
+// A small solar system: a star in the middle and one planet per space on tilted elliptical orbits.
+// Positions are computed every frame (closer planets move faster); planets behind the star are
+// drawn behind it and a little smaller and darker. Motion follows the user's motion setting.
+import { useEffect, useRef, useState } from 'react'
+import { usePrefs } from '../state/prefs'
+import { diveTo } from './dive'
+import { Planet, atmOf, type PlanetKind } from './Planet'
+import type { Route } from './router'
+
+export type Body = { key: string; kind: PlanetKind; label: string; stat: string; route: Route; big?: boolean }
+
+const SPEED = { expressive: 1, balanced: 0.7, subtle: 0.4, reduced: 0 }
+const GOLDEN = 2.39996
+
+export function Orbit({ bodies, label }: { bodies: Body[]; label: string }) {
+  const stage = useRef<HTMLDivElement>(null)
+  const els = useRef<(HTMLButtonElement | null)[]>([])
+  const [box, setBox] = useState({ w: 0, h: 0 })
+  const motion = usePrefs((p) => p.motion)
+  const planets = usePrefs((p) => p.planets)
+  const theme = usePrefs((p) => p.theme)
+
+  useEffect(() => {
+    const el = stage.current!
+    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const wide = box.w >= 640
+  const rings = Math.max(1, Math.min(bodies.length, wide ? 8 : 3))
+  const perRing = Math.ceil(bodies.length / rings)
+  const star = wide ? 46 : 30
+  const aMax = box.w / 2 - (wide ? 70 : 44)
+  const aMin = star + (wide ? 100 : 40)
+  const tilt = Math.min(wide ? 0.42 : 0.82, (box.h / 2 - (wide ? 70 : 56)) / Math.max(aMax, 1))
+  const orbitOf = (i: number) => {
+    const ring = i % rings
+    const a = rings <= 1 ? (aMin + aMax) / 2 : aMin + ((aMax - aMin) * ring) / (rings - 1)
+    return { a, b: a * tilt, phase: ring * GOLDEN + (Math.floor(i / rings) * 2 * Math.PI) / perRing, w: 0.32 * Math.pow(aMin / a, 1.5) }
+  }
+
+  useEffect(() => {
+    if (!box.w) return
+    const speed = planets ? SPEED[motion] : 0
+    let raf = 0, t0 = 0, paused = false
+    const cx = box.w / 2, cy = box.h / 2
+    const place = (sec: number) => {
+      bodies.forEach((_, i) => {
+        const el = els.current[i]
+        if (!el) return
+        const o = orbitOf(i)
+        const th = o.phase + sec * o.w * speed
+        const depth = (Math.sin(th) + 1) / 2 // 0 = far side, 1 = near side
+        const x = cx + o.a * Math.cos(th)
+        const y = cy + o.b * Math.sin(th)
+        el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${0.74 + 0.36 * depth})`
+        el.style.zIndex = String(Math.sin(th) > 0 ? 30 + Math.round(depth * 20) : 1 + Math.round(depth * 8))
+        el.style.setProperty('--dim', String(0.55 + 0.45 * depth))
+      })
+    }
+    const tick = (t: number) => {
+      if (!t0) t0 = t
+      place((t - t0) / 1000)
+      if (speed > 0 && !paused) raf = requestAnimationFrame(tick)
+    }
+    const onVis = () => {
+      paused = document.hidden
+      if (!paused && speed > 0) {
+        cancelAnimationFrame(raf)
+        raf = requestAnimationFrame(tick)
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+    // orbitOf only depends on box and bodies.length
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [box.w, box.h, bodies.length, motion, planets])
+
+  return (
+    <div className="system" ref={stage} role="group" aria-label={label}>
+      <svg className="system-rings" width={box.w} height={box.h} aria-hidden="true">
+        {box.w > 0 &&
+          Array.from({ length: rings }, (_, r) => {
+            const o = orbitOf(r)
+            return <ellipse key={r} cx={box.w / 2} cy={box.h / 2} rx={o.a} ry={o.b} />
+          })}
+      </svg>
+      <div className="star" style={{ width: star * 2, height: star * 2 }} aria-hidden="true" />
+      {bodies.map((b, i) => (
+        <button
+          key={b.key}
+          ref={(el) => void (els.current[i] = el)}
+          className="body"
+          style={{ ['--i' as string]: i }}
+          onClick={(e) => diveTo(e.currentTarget.querySelector('canvas') ?? e.currentTarget, atmOf(theme, b.kind), b.route)}
+        >
+          <Planet kind={b.kind} size={b.big ? (wide ? 92 : 62) : wide ? 70 : 46} />
+          <b>{b.label}</b>
+          <span className="small muted">{b.stat}</span>
+        </button>
+      ))}
+    </div>
+  )
+}

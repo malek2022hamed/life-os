@@ -148,4 +148,41 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX sets_by_session ON workout_sets (session_id, deleted_at);
   `,
+  `
+  CREATE TABLE worlds (
+    id          TEXT PRIMARY KEY,
+    title       TEXT NOT NULL,
+    style       TEXT NOT NULL DEFAULT 'ocean',
+    description TEXT NOT NULL DEFAULT '',
+    sort        REAL NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  ALTER TABLE projects ADD COLUMN world_id TEXT;
+  ALTER TABLE paths ADD COLUMN world_id TEXT;
+  ALTER TABLE routines ADD COLUMN world_id TEXT;
+  `,
+  `
+  CREATE TABLE entries (
+    id          TEXT PRIMARY KEY,
+    owner_type  TEXT NOT NULL CHECK (owner_type IN ('project','path','world')),
+    owner_id    TEXT NOT NULL,
+    kind        TEXT NOT NULL CHECK (kind IN ('note','link','resource','idea','milestone')),
+    subtype     TEXT NOT NULL DEFAULT '',
+    title       TEXT NOT NULL DEFAULT '',
+    body        TEXT NOT NULL DEFAULT '',
+    url         TEXT NOT NULL DEFAULT '',
+    due_date    TEXT,
+    done_at     INTEGER,
+    pinned      INTEGER NOT NULL DEFAULT 0,
+    sort        REAL NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  CREATE INDEX entries_by_owner ON entries (owner_type, owner_id, deleted_at, kind);
+  `,
 ]

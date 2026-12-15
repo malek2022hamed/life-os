@@ -1,0 +1,40 @@
+{
+  "name": "life-os",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@fontsource/audiowide": "^5.3.1",
+    "@fontsource/lalezar": "^5.3.1",
+    "@fontsource/pixelify-sans": "^5.3.1",
+    "@fontsource/readex-pro": "^5.3.1",
+    "@fontsource/reem-kufi": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

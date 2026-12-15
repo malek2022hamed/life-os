@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="cosmos" data-mode="dark" data-motion="expressive">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#05060d" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <title>Life OS</title>
+    <script>
+      // Apply saved look before first paint (no theme flash). Mirrors src/state/prefs.ts.
+      try {
+        var p = (JSON.parse(localStorage.getItem('lifeos-prefs')) || {}).state || {}
+        var h = document.documentElement
+        if (p.theme) h.dataset.theme = p.theme
+        if (p.mode) h.dataset.mode = p.mode
+        if (p.motion) h.dataset.motion = p.motion
+        if (p.lang) { h.lang = p.lang; h.dir = p.lang === 'ar' ? 'rtl' : 'ltr' }
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

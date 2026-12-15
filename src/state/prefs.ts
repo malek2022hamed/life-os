@@ -1,0 +1,71 @@
+// UI preferences (not user data): kept in localStorage so the theme applies before
+// React starts, with no flash. index.html reads the same key in a tiny inline script.
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+export type Theme = 'cosmos' | 'pixel' | 'neon'
+export type Mode = 'dark' | 'light'
+export type Motion = 'expressive' | 'balanced' | 'subtle' | 'reduced'
+export type Lang = 'ar' | 'en'
+
+export const THEMES: Theme[] = ['cosmos', 'pixel', 'neon']
+export const MOTIONS: Motion[] = ['expressive', 'balanced', 'subtle', 'reduced']
+export const PREFS_KEY = 'lifeos-prefs'
+export type SpaceKey = 'projects' | 'learning' | 'fitness'
+export const SPACES: SpaceKey[] = ['projects', 'learning', 'fitness']
+
+interface Prefs {
+  theme: Theme
+  mode: Mode
+  motion: Motion
+  lang: Lang
+  onboarded: boolean
+  lastExport: number | null
+  spaces: Record<SpaceKey, boolean>
+  planets: boolean
+  focusMin: number
+  syncOn: boolean
+  lastSync: number | null
+  set: (p: Partial<Omit<Prefs, 'set'>>) => void
+}
+
+const systemMotion = (): Motion =>
+  typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'expressive'
+
+export const usePrefs = create<Prefs>()(
+  persist(
+    (set) => ({
+      theme: 'cosmos',
+      mode: 'dark',
+      motion: systemMotion(),
+      lang: 'ar',
+      onboarded: false,
+      lastExport: null,
+      spaces: { projects: true, learning: true, fitness: true },
+      planets: true,
+      focusMin: 25,
+      syncOn: false,
+      lastSync: null,
+      set: (p) => set(p),
+    }),
+    {
+      name: PREFS_KEY,
+      version: 2,
+      // v1 → v2 only added fields; keep everything the user already chose.
+      migrate: (old) => old as Prefs,
+      merge: (persisted, current) => ({ ...current, ...(persisted as Partial<Prefs>) }),
+    },
+  ),
+)
+
+/** Mirrors preferences onto <html> so CSS tokens switch instantly. */
+export function applyPrefsToDocument(p: Pick<Prefs, 'theme' | 'mode' | 'motion' | 'lang'>) {
+  const el = document.documentElement
+  el.dataset.theme = p.theme
+  el.dataset.mode = p.mode
+  el.dataset.motion = p.motion
+  el.lang = p.lang
+  el.dir = p.lang === 'ar' ? 'rtl' : 'ltr'
+  const bg = getComputedStyle(el).getPropertyValue('--bg').trim()
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg || '#05060d')
+}

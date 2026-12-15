@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useState } from 'react'
+import { openWorkerDb } from './db/client'
+import { createRepo, T_PROJECTS, type Repo } from './db/repo'
+import { useT } from './lib/i18n'
+import { uuidv7 } from './lib/id'
+import { Calendar } from './screens/Calendar'
+import { Fitness, RoutinePage } from './screens/Fitness'
+import { Focus } from './screens/Focus'
+import { Learning, PathPage } from './screens/Learning'
+import { Onboarding } from './screens/Onboarding'
+import { Spaces } from './screens/Spaces'
+import { ProjectPage } from './screens/ProjectPage'
+import { Projects } from './screens/Projects'
+import { Settings } from './screens/Settings'
+import { Today } from './screens/Today'
+import { RepoProvider, useLive, useRepo } from './state/data'
+import { usePrefs } from './state/prefs'
+import { IcCalendar, IcPlus, IcSettings, IcSpaces, IcToday } from './ui/icons'
+import { Sheet, ToastHost } from './ui/kit'
+import { go, tabOf, useRoute } from './ui/router'
+import { NowPlaying } from './ui/session'
+import { Sky } from './ui/Sky'
+
+const DEVICE_KEY = 'lifeos-device'
+function deviceId() {
+  let id = localStorage.getItem(DEVICE_KEY)
+  if (!id) localStorage.setItem(DEVICE_KEY, (id = uuidv7()))
+  return id
+}
+
+type Boot = { s: 'loading' } | { s: 'ok'; repo: Repo } | { s: 'locked' | 'failed'; msg: string }
+
+export default function App() {
+  const [boot, setBoot] = useState<Boot>({ s: 'loading' })
+  const start = useCallback(() => {
+    setBoot({ s: 'loading' })
+    openWorkerDb().then((r) => {
+      if (r.ok) setBoot({ s: 'ok', repo: createRepo(r.db, deviceId()) })
+      else setBoot({ s: r.reason, msg: r.message })
+    })
+  }, [])
+  useEffect(start, [start])
+
+  return (
+    <div className="app">
+      <Sky />
+      {boot.s === 'loading' && <Splash />}
+      {(boot.s === 'locked' || boot.s === 'failed') && <BootError kind={boot.s} onRetry={() => location.reload()} />}
+      {boot.s === 'ok' && (
+        <RepoProvider value={boot.repo}>
+          <Gate />
+        </RepoProvider>
+      )}
+      <ToastHost />
+    </div>
+  )
+}
+
+function Splash() {
+  const t = useT()
+  return (
+    <main className="full" aria-busy="true">
+      <p className="muted" style={{ textAlign: 'center' }}>{t('loading')}</p>
+    </main>
+  )
+}
+
+function BootError({ kind, onRetry }: { kind: 'locked' | 'failed'; onRetry: () => void }) {
+  const t = useT()
+  return (
+    <main className="full">
+      <div className="card stack">
+        <h1 className="h2">{kind === 'locked' ? t('lockedTitle') : t('failedTitle')}</h1>
+        <p className="muted" style={{ margin: 0 }}>{kind === 'locked' ? t('lockedBody') : t('failedBody')}</p>
+        <button className="btn pri" onClick={onRetry}>{t('retry')}</button>
+      </div>
+    </main>
+  )
+}
+
+function Gate() {
+  const onboarded = usePrefs((p) => p.onboarded)
+  const set = usePrefs((p) => p.set)
+  const counts = useLive((r) => r.counts(), [T_PROJECTS])
+  // Preferences were cleared but data exists: don't show first-run again.
+  useEffect(() => {
+    if (!onboarded && counts && counts.projects + counts.tasks > 0) set({ onboarded: true })
+  }, [onboarded, counts, set])
+  if (!counts) return null
+  return onboarded ? <Shell /> : <Onboarding />
+}
+
+function Shell() {
+  const t = useT()
+  const route = useRoute()
+  const [adding, setAdding] = useState<null | 'task' | 'project'>(null)
+  const cur = tabOf(route)
+  const pageKey = 'id' in route ? `${route.name}:${route.id}` : route.name + ('day' in route ? route.day ?? '' : '')
+
+  useEffect(() => {
+    document.querySelector('.main')?.scrollTo(0, 0)
+  }, [pageKey])
+
+  return (
+    <>
+      <main className="main" key={pageKey}>
+        {route.name === 'today' && <Today onAdd={setAdding} />}
+        {route.name === 'calendar' && <Calendar day={route.day} />}
+        {route.name === 'spaces' && <Spaces />}
+        {route.name === 'settings' && <Settings />}
+        {route.name === 'projects' && <Projects onNew={() => setAdding('project')} />}
+        {route.name === 'project' && <ProjectPage id={route.id} />}
+        {route.name === 'learning' && <Learning />}
+        {route.name === 'path' && <PathPage id={route.id} />}
+        {route.name === 'fitness' && <Fitness />}
+        {route.name === 'routine' && <RoutinePage id={route.id} />}
+        {route.name === 'focus' && <Focus />}
+      </main>
+
+      <NowPlaying hidden={route.name === 'focus' || route.name === 'routine'} />
+
+      <nav className="tabbar" aria-label="Main">
+        <Tab label={t('today')} on={cur === 'today'} onClick={() => go({ name: 'today' })} icon={<IcToday />} />
+        <Tab label={t('calendar')} on={cur === 'calendar'} onClick={() => go({ name: 'calendar' })} icon={<IcCalendar />} />
+        <button className="fab" aria-label={t('add')} onClick={() => setAdding('task')}>
+          <IcPlus />
+        </button>
+        <Tab label={t('spaces')} on={cur === 'spaces'} onClick={() => go({ name: 'spaces' })} icon={<IcSpaces />} />
+        <Tab label={t('settings')} on={cur === 'settings'} onClick={() => go({ name: 'settings' })} icon={<IcSettings />} />
+      </nav>
+
+      {adding && <QuickAdd initial={adding} projectId={route.name === 'project' ? route.id : null} onClose={() => setAdding(null)} />}
+    </>
+  )
+}
+
+function Tab({ label, on, onClick, icon }: { label: string; on: boolean; onClick: () => void; icon: React.ReactNode }) {
+  return (
+    <button className="tab" aria-current={on ? 'page' : undefined} onClick={onClick}>
+      {icon}
+      <span>{label}</span>
+    </button>
+  )
+}
+
+/** The (+) sheet: add a task (optionally into a project) or a new project. */
+function QuickAdd({ initial, projectId, onClose }: { initial: 'task' | 'project'; projectId: string | null; onClose: () => void }) {
+  const t = useT()
+  const repo = useRepo()
+  const [kind, setKind] = useState(initial)
+  const [title, setTitle] = useState('')
+  const [desc, setDesc] = useState('')
+  const [proj, setProj] = useState<string>(projectId ?? '')
+  const projects = useLive((r) => r.listProjects(), [T_PROJECTS])
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!title.trim()) return
+    if (kind === 'project') {
+      const id = await repo.createProject({ title, description: desc })
+      onClose()
+      go({ name: 'project', id })
+    } else {
+      await repo.createTask(proj || null, title)
+      onClose()
+    }
+  }
+
+  return (
+    <Sheet title={kind === 'task' ? t('quickTask') : t('newProject')} onClose={onClose}>
+      <div className="pills">
+        <button className="pill" aria-pressed={kind === 'task'} onClick={() => setKind('task')}>{t('quickTask')}</button>
+        <button className="pill" aria-pressed={kind === 'project'} onClick={() => setKind('project')}>{t('newProject')}</button>
+      </div>
+      <form className="stack" onSubmit={submit}>
+        <input
+          className="input"
+          autoFocus
+          value={title}
+          maxLength={500}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={kind === 'task' ? t('addTask') : t('projectName')}
+          aria-label={kind === 'task' ? t('addTask') : t('projectName')}
+        />
+        {kind === 'project' ? (
+          <textarea className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t('projectDesc')} aria-label={t('projectDesc')} />
+        ) : (
+          projects && projects.length > 0 && (
+            <select className="input" value={proj} onChange={(e) => setProj(e.target.value)} aria-label={t('projects')}>
+              <option value="">{t('noProject')}</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.title}</option>
+              ))}
+            </select>
+          )
+        )}
+        <button className="btn pri block" disabled={!title.trim()}>{t('add')}</button>
+      </form>
+    </Sheet>
+  )
+}

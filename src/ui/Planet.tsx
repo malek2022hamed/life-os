@@ -1,0 +1,257 @@
+// Procedural rotating planets, one per space. Textures come from 3D value noise sampled
+// on the sphere (no seams), lit from the top-left, with relief shading and a soft atmosphere.
+// Decorative only: aria-hidden, paused when off screen, still when motion is reduced.
+import { useEffect, useRef } from 'react'
+import { usePrefs, type Theme } from '../state/prefs'
+
+export type PlanetKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'focus' | 'settings'
+
+type Stop = [number, string]
+type Style = { stops: Stop[]; freq: number; bands?: number; warp?: number; ring?: string; atm: string; night?: string; spin: number }
+
+const STYLES: Record<Theme, Record<PlanetKind, Style>> = {
+  cosmos: {
+    projects: { stops: [[0, '#2a1458'], [0.45, '#6d3fe0'], [0.6, '#a78bfa'], [0.75, '#e9d5ff'], [1, '#fff']], freq: 3, warp: 1.2, ring: '#c4b5fd', atm: '#a78bfa', spin: 0.018 },
+    learning: { stops: [[0, '#04233f'], [0.42, '#0369a1'], [0.5, '#38bdf8'], [0.56, '#e0f2fe'], [0.7, '#f8fafc'], [1, '#bae6fd']], freq: 2.4, warp: 0.6, atm: '#38bdf8', spin: 0.022 },
+    fitness: { stops: [[0, '#140400'], [0.45, '#3b0a02'], [0.62, '#b91c1c'], [0.72, '#fb923c'], [0.82, '#fde047'], [1, '#fff7cc']], freq: 3.5, warp: 1.6, atm: '#fb923c', night: '#ff6a00', spin: 0.026 },
+    calendar: { stops: [[0, '#3a2a12'], [0.3, '#a16207'], [0.5, '#f5c76b'], [0.7, '#fde68a'], [1, '#fff7e0']], freq: 1.2, bands: 9, warp: 0.9, atm: '#f5c76b', spin: 0.03 },
+    focus: { stops: [[0, '#012a3a'], [0.4, '#0e7490'], [0.55, '#22e1ff'], [0.7, '#a5f3fc'], [1, '#ecfeff']], freq: 2, bands: 5, warp: 2.2, atm: '#22e1ff', spin: 0.02 },
+    settings: { stops: [[0, '#1e1b2e'], [0.5, '#4b4870'], [0.7, '#9a9db6'], [1, '#e5e7f0']], freq: 4, atm: '#9a9db6', spin: 0.012 },
+  },
+  pixel: {
+    projects: { stops: [[0, '#5b1050'], [0.5, '#ff4fd8'], [0.7, '#ffb3f0'], [1, '#fff']], freq: 3, ring: '#ffd25a', atm: '#ff4fd8', spin: 0.02 },
+    learning: { stops: [[0, '#0b3a7a'], [0.48, '#5bc0ff'], [0.55, '#3df59a'], [0.75, '#1e7a3a'], [1, '#f2f0e6']], freq: 2.2, atm: '#5bc0ff', spin: 0.022 },
+    fitness: { stops: [[0, '#3a1100'], [0.5, '#f28c28'], [0.7, '#ffd25a'], [1, '#fff']], freq: 3.2, warp: 1.2, atm: '#f28c28', spin: 0.026 },
+    calendar: { stops: [[0, '#2b2466'], [0.5, '#b9a6ff'], [1, '#fff']], freq: 1, bands: 7, atm: '#b9a6ff', spin: 0.03 },
+    focus: { stops: [[0, '#5a4700'], [0.5, '#ffd25a'], [1, '#fff8e7']], freq: 2, bands: 4, warp: 1.5, atm: '#ffd25a', spin: 0.02 },
+    settings: { stops: [[0, '#1a1f4d'], [0.6, '#bdbbda'], [1, '#fff']], freq: 4, atm: '#bdbbda', spin: 0.012 },
+  },
+  neon: {
+    projects: { stops: [[0, '#1a0b24'], [0.5, '#ff5ca8'], [0.65, '#ffb3d6'], [1, '#fff']], freq: 2.6, warp: 1.4, ring: '#00f0ff', atm: '#ff5ca8', spin: 0.018 },
+    learning: { stops: [[0, '#00222b'], [0.45, '#007a94'], [0.6, '#00f0ff'], [1, '#e0ffff']], freq: 1.4, bands: 6, warp: 1.1, atm: '#00f0ff', spin: 0.022 },
+    fitness: { stops: [[0, '#0d1a00'], [0.5, '#4d7a00'], [0.68, '#b6ff3b'], [1, '#f4ffd6']], freq: 3.2, warp: 1.5, atm: '#b6ff3b', night: '#b6ff3b', spin: 0.026 },
+    calendar: { stops: [[0, '#2a1400'], [0.5, '#ffb86b'], [0.7, '#ffe66b'], [1, '#fff']], freq: 1, bands: 8, warp: 0.8, atm: '#ffb86b', spin: 0.03 },
+    focus: { stops: [[0, '#1a0033'], [0.5, '#bc6cff'], [0.7, '#e2c2ff'], [1, '#fff']], freq: 2, bands: 5, warp: 2, atm: '#bc6cff', spin: 0.02 },
+    settings: { stops: [[0, '#0b0f2b'], [0.6, '#c6b9e2'], [1, '#fff']], freq: 4, atm: '#c6b9e2', spin: 0.012 },
+  },
+}
+
+// ---------- noise ----------
+const P = new Uint8Array(512)
+{
+  let s = 1337
+  const p = Array.from({ length: 256 }, (_, i) => i)
+  for (let i = 255; i > 0; i--) {
+    s = (s * 16807) % 2147483647
+    const j = s % (i + 1)
+    ;[p[i], p[j]] = [p[j], p[i]]
+  }
+  for (let i = 0; i < 512; i++) P[i] = p[i & 255]
+}
+const fade = (t: number) => t * t * (3 - 2 * t)
+const hash = (x: number, y: number, z: number) => P[(P[(P[x & 255] + y) & 511] + z) & 511] / 255
+function vnoise(x: number, y: number, z: number) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z)
+  const xf = fade(x - xi), yf = fade(y - yi), zf = fade(z - zi)
+  const l = (a: number, b: number, t: number) => a + (b - a) * t
+  const c = (dx: number, dy: number, dz: number) => hash(xi + dx, yi + dy, zi + dz)
+  return l(
+    l(l(c(0, 0, 0), c(1, 0, 0), xf), l(c(0, 1, 0), c(1, 1, 0), xf), yf),
+    l(l(c(0, 0, 1), c(1, 0, 1), xf), l(c(0, 1, 1), c(1, 1, 1), xf), yf),
+    zf,
+  )
+}
+function fbm(x: number, y: number, z: number, oct = 5) {
+  let a = 0.5, f = 1, s = 0, n = 0
+  for (let i = 0; i < oct; i++) {
+    s += a * vnoise(x * f, y * f, z * f)
+    n += a
+    a *= 0.5
+    f *= 2.03
+  }
+  return s / n
+}
+
+const hex = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
+function ramp(stops: Stop[], v: number) {
+  for (let i = 1; i < stops.length; i++) {
+    if (v <= stops[i][0]) {
+      const [p0, c0] = stops[i - 1], [p1, c1] = stops[i]
+      const t = (v - p0) / (p1 - p0 || 1)
+      const a = hex(c0), b = hex(c1)
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+    }
+  }
+  return hex(stops[stops.length - 1][1])
+}
+
+// ---------- textures (equirectangular, cached) ----------
+const TW = 256, TH = 128
+type Tex = { col: Uint8ClampedArray; h: Float32Array }
+const TEX = new Map<string, Tex>()
+function texture(theme: Theme, kind: PlanetKind): Tex {
+  const key = theme + kind
+  const hit = TEX.get(key)
+  if (hit) return hit
+  const st = STYLES[theme][kind]
+  const col = new Uint8ClampedArray(TW * TH * 3)
+  const h = new Float32Array(TW * TH)
+  const seed = kind.length * 7.3 + theme.length * 3.1
+  for (let y = 0; y < TH; y++) {
+    const lat = (y / (TH - 1) - 0.5) * Math.PI
+    for (let x = 0; x < TW; x++) {
+      const lon = (x / TW) * Math.PI * 2
+      const nx = Math.cos(lat) * Math.cos(lon), ny = Math.sin(lat), nz = Math.cos(lat) * Math.sin(lon)
+      const f = st.freq
+      const w = st.warp ? fbm(nx * f + seed, ny * f, nz * f, 3) * st.warp : 0
+      let v = fbm(nx * f + w + seed, ny * f + w, nz * f - w)
+      if (st.bands) v = 0.5 + 0.5 * Math.sin(ny * st.bands * Math.PI + (v - 0.5) * 6 * (st.warp ?? 1))
+      v = Math.min(1, Math.max(0, (v - 0.5) * 1.6 + 0.5))
+      const c = ramp(st.stops, v)
+      const i = y * TW + x
+      col[i * 3] = c[0]
+      col[i * 3 + 1] = c[1]
+      col[i * 3 + 2] = c[2]
+      h[i] = v
+    }
+  }
+  const tex = { col, h }
+  TEX.set(key, tex)
+  return tex
+}
+
+// ---------- per-size lookup: sphere coords + lighting ----------
+type Lut = { idx: Int32Array; u: Float32Array; v: Int32Array; light: Float32Array; rim: Float32Array; n: number }
+const LUTS = new Map<number, Lut>()
+function lut(S: number): Lut {
+  const hit = LUTS.get(S)
+  if (hit) return hit
+  const r = S / 2
+  const idx: number[] = [], u: number[] = [], v: number[] = [], light: number[] = [], rim: number[] = []
+  const L = [-0.55, -0.5, 0.67] // light from top-left, towards viewer
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const dx = (x + 0.5 - r) / r, dy = (y + 0.5 - r) / r
+      const d2 = dx * dx + dy * dy
+      if (d2 > 1) continue
+      const dz = Math.sqrt(1 - d2)
+      idx.push(y * S + x)
+      // tilt the axis a little for a natural look
+      const tilt = 0.25
+      const yy = dy * Math.cos(tilt) - dz * Math.sin(tilt)
+      const zz = dy * Math.sin(tilt) + dz * Math.cos(tilt)
+      u.push(Math.atan2(dx, zz) / (Math.PI * 2))
+      v.push(Math.min(TH - 1, Math.max(0, Math.round((Math.asin(-yy) / Math.PI + 0.5) * (TH - 1)))))
+      light.push(dx * L[0] + dy * L[1] + dz * L[2])
+      rim.push(Math.pow(1 - dz, 3))
+    }
+  const out = { idx: Int32Array.from(idx), u: Float32Array.from(u), v: Int32Array.from(v), light: Float32Array.from(light), rim: Float32Array.from(rim), n: idx.length }
+  LUTS.set(S, out)
+  return out
+}
+
+export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size: number; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const { theme, motion, planets } = usePrefs()
+
+  useEffect(() => {
+    const cv = ref.current!
+    const ctx = cv.getContext('2d')!
+    const pixel = theme === 'pixel'
+    const st = STYLES[theme][kind]
+    const ringPad = st.ring ? 1.7 : 1
+    const dpr = pixel ? 0.25 : Math.min(devicePixelRatio || 1, 2)
+    const S = Math.max(16, Math.round(size * dpr))
+    const W = Math.round(S * ringPad)
+    cv.width = W
+    cv.height = W
+    const tex = texture(theme, kind)
+    const L = lut(S)
+    const img = ctx.createImageData(S, S)
+    const off = new OffscreenCanvas(S, S)
+    const octx = off.getContext('2d')!
+    const atm = hex(st.atm)
+    const night = st.night ? hex(st.night) : null
+    const speed = !planets ? 0 : { expressive: 1, balanced: 0.8, subtle: 0.5, reduced: 0 }[motion]
+    let raf = 0, visible = true, last = 0
+    let rot = (kind.length * 0.13) % 1
+
+    const ring = (front: boolean) => {
+      if (!st.ring) return
+      ctx.save()
+      ctx.translate(W / 2, W / 2)
+      ctx.rotate(-0.35)
+      ctx.scale(1, 0.28)
+      ctx.beginPath()
+      ctx.arc(0, 0, S * 0.78, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2)
+      ctx.strokeStyle = st.ring
+      ctx.globalAlpha = 0.85
+      ctx.lineWidth = Math.max(1, S * 0.07)
+      ctx.stroke()
+      ctx.globalAlpha = 0.35
+      ctx.lineWidth = Math.max(1, S * 0.025)
+      ctx.beginPath()
+      ctx.arc(0, 0, S * 0.92, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2)
+      ctx.stroke()
+      ctx.restore()
+    }
+
+    const draw = (t: number) => {
+      if (speed > 0) rot = (rot + ((t - (last || t)) / 1000) * st.spin * speed) % 1
+      last = t
+      const d = img.data
+      const { col, h } = tex
+      for (let k = 0; k < L.n; k++) {
+        const tx = (((L.u[k] + rot) % 1) + 1) % 1
+        const xi = Math.floor(tx * TW) % TW
+        const ti = L.v[k] * TW + xi
+        // relief: compare height with the neighbour towards the light
+        const bump = (h[ti] - h[L.v[k] * TW + ((xi + 1) % TW)]) * 2.2
+        const lit = Math.max(0, L.light[k] + bump)
+        const shade = 0.08 + 0.95 * Math.pow(lit, 0.8)
+        const o = L.idx[k] * 4
+        let r = col[ti * 3] * shade, g = col[ti * 3 + 1] * shade, b = col[ti * 3 + 2] * shade
+        if (night && L.light[k] < 0.05 && h[ti] > 0.72) {
+          const e = Math.min(1, (h[ti] - 0.72) * 4) * Math.min(1, (0.05 - L.light[k]) * 4)
+          r += night[0] * e; g += night[1] * e; b += night[2] * e
+        }
+        const rm = L.rim[k] * 0.9
+        d[o] = r + (atm[0] - r) * rm
+        d[o + 1] = g + (atm[1] - g) * rm
+        d[o + 2] = b + (atm[2] - b) * rm
+        d[o + 3] = 255
+      }
+      octx.putImageData(img, 0, 0)
+      ctx.clearRect(0, 0, W, W)
+      ring(false)
+      const p = (W - S) / 2
+      ctx.drawImage(off, p, p)
+      ring(true)
+      if (speed > 0 && visible) raf = requestAnimationFrame(draw)
+    }
+
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting && !document.hidden
+      cancelAnimationFrame(raf)
+      last = 0
+      if (visible) raf = requestAnimationFrame(draw)
+    })
+    io.observe(cv)
+    draw(0)
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+    }
+  }, [theme, kind, size, motion, planets])
+
+  const st = STYLES[theme][kind]
+  const box = Math.round(size * (st.ring ? 1.7 : 1))
+  return (
+    <canvas
+      ref={ref}
+      aria-hidden="true"
+      className={`planet ${className}`}
+      style={{ width: box, height: box, ['--atm' as string]: st.atm, margin: st.ring ? -(box - size) / 2 : 0 }}
+    />
+  )
+}

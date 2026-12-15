@@ -9,6 +9,7 @@ import { AddRow, Bar, Check, ConfirmButton, Empty, Sheet, toast } from '../ui/ki
 import { go } from '../ui/router'
 import { startFocus } from '../ui/session'
 import { Details, WorldPicker } from '../ui/Details'
+import { LinksCard } from '../ui/Links'
 import { BackBtn, ModuleHeader } from '../ui/ModuleHeader'
 
 export function Learning() {
@@ -133,6 +134,7 @@ export function PathPage({ id }: { id: string }) {
       </section>
 
       <Details owner="path" id={p.id} />
+      <LinksCard type="path" id={p.id} />
 
       {editing && (
         <NameSheet

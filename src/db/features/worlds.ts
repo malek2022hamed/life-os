@@ -1,9 +1,10 @@
 // Worlds the user creates. A world groups projects, learning paths and routines under one planet.
 // Deleting a world never deletes its contents: they just leave the world.
 import { T, type Ctx } from '../core'
+import { unlinkAll } from './links'
 import type { Path, Project, Routine } from '../types'
 
-export const WORLD_STYLES = ['ocean', 'ember', 'moss', 'rose', 'storm', 'gold', 'ice', 'violet'] as const
+export const WORLD_STYLES = ['ocean', 'ember', 'moss', 'rose', 'storm', 'gold', 'ice', 'violet', 'sand', 'coral', 'teal', 'lime', 'night', 'aurora', 'mint'] as const
 export type WorldStyle = (typeof WORLD_STYLES)[number]
 
 export interface World {
@@ -22,7 +23,7 @@ export function worlds(c: Ctx) {
     if (!(WORLD_STYLES as readonly string[]).includes(s)) throw new Error('bad style')
     return s
   }
-  const worldSql = `SELECT w.id,w.title,w.style,w.description,w.sort, ${COUNT('projects')} + ${COUNT('paths')} + ${COUNT('routines')} AS items
+  const worldSql = `SELECT w.id,w.title,w.style,w.description,w.sort, ${COUNT('projects')} + ${COUNT('paths')} + ${COUNT('routines')} + ${COUNT('hobbies')} + ${COUNT('media')} AS items
     FROM worlds w WHERE w.deleted_at IS NULL`
 
   return {
@@ -43,9 +44,9 @@ export function worlds(c: Ctx) {
         sql: `UPDATE ${t} SET world_id = NULL, updated_at = ?, device_id = ? WHERE world_id = ?`,
         params: [c.hlc(), c.deviceId, id],
       })
-      await c.db.batch([stamp(T.projects), stamp(T.paths), stamp(T.routines), c.softDelete(T.entries, "owner_type = 'world' AND owner_id = ?", [id]), c.softDelete(T.worlds, 'id = ?', [id])], [T.worlds, T.projects, T.paths, T.routines, T.entries])
+      await c.db.batch([stamp(T.projects), stamp(T.paths), stamp(T.routines), stamp(T.hobbies), stamp(T.media), unlinkAll(c, 'world', id), c.softDelete(T.entries, "owner_type = 'world' AND owner_id = ?", [id]), c.softDelete(T.worlds, 'id = ?', [id])], [T.worlds, T.projects, T.paths, T.routines, T.hobbies, T.media, T.links, T.entries])
     },
-    moveToWorld: (table: 'projects' | 'paths' | 'routines', id: string, worldId: string | null) => c.update(table, id, { world_id: worldId }, [T.worlds]),
+    moveToWorld: (table: 'projects' | 'paths' | 'routines' | 'hobbies' | 'media', id: string, worldId: string | null) => c.update(table, id, { world_id: worldId }, [T.worlds]),
 
     projectsIn: (worldId: string) =>
       c.all<Project>(

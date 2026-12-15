@@ -1,4 +1,5 @@
 import { T, type Ctx } from '../core'
+import { unlinkAll } from './links'
 import type { Exercise, Routine, WorkoutSet } from '../types'
 
 const DAYS_RE = /^([0-6](,[0-6])*)?$/
@@ -23,7 +24,7 @@ export function fitness(c: Ctx) {
       await c.update(T.routines, id, { title: patch.title === undefined ? undefined : c.need(patch.title), days })
     },
     deleteRoutine: (id: string) =>
-      c.db.batch([c.softDelete(T.exercises, 'routine_id = ?', [id]), c.softDelete(T.routines, 'id = ?', [id])], [T.routines, T.exercises]).then(() => undefined),
+      c.db.batch([c.softDelete(T.exercises, 'routine_id = ?', [id]), c.softDelete(T.entries, "owner_type = 'routine' AND owner_id = ?", [id]), unlinkAll(c, 'routine', id), c.softDelete(T.routines, 'id = ?', [id])], [T.routines, T.exercises, T.entries, T.links]).then(() => undefined),
 
     listExercises: (routineId: string) =>
       c.all<Exercise>(`SELECT id,routine_id,name,sets,reps,weight,sort FROM exercises WHERE routine_id = ? AND deleted_at IS NULL ORDER BY sort, created_at`, [routineId]),

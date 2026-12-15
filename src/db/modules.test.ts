@@ -261,3 +261,91 @@ describe('project details (entries)', () => {
     expect(await A.listEntries('project', p)).toEqual([])
   })
 })
+
+describe('hobbies', () => {
+  it('creates a hobby from a template, logs time and items', async () => {
+    const { repo } = await fresh()
+    const h = await repo.createHobby({ title: 'Guitar', template: 'music', style: 'rose', days: [0, 2, 0] })
+    expect((await repo.getHobby(h))?.days).toBe('0,2')
+    const it = await repo.addHobbyItem(h, 'skills', 'G to C fast')
+    await repo.setHobbyItemDone(it, true)
+    await repo.logTime({ minutes: 25, label: 'Guitar', hobby_id: h })
+    const got = await repo.getHobby(h)
+    expect(got).toMatchObject({ items: 1, done_items: 1, week_min: 25 })
+    expect(await repo.sessionsFor('hobby_id', h)).toHaveLength(1)
+    await expect(repo.createHobby({ title: 'x', template: 'skydiving' as never, style: 'rose' })).rejects.toThrow()
+    await expect(repo.addHobbyItem(h, 'Bad Section!', 'x')).rejects.toThrow()
+    await expect(repo.logTime({ minutes: 0, label: 'x', hobby_id: h })).rejects.toThrow()
+  })
+
+  it('a focus session note becomes the hobby "stopped at"', async () => {
+    const { repo } = await fresh()
+    const h = await repo.createHobby({ title: 'Drawing', template: 'drawing', style: 'coral' })
+    const s = await repo.startSession({ kind: 'focus', label: 'Drawing', hobby_id: h })
+    await repo.finishSession(s, 'Shading spheres')
+    expect((await repo.getHobby(h))?.stopped_at).toBe('Shading spheres')
+  })
+})
+
+describe('library', () => {
+  it('progress moves status and sets dates', async () => {
+    const { repo } = await fresh()
+    const m = await repo.createMedia({ title: 'Stats book', type: 'book', total: 10, unit: 'chapters' })
+    expect((await repo.getMedia(m))?.status).toBe('queued')
+    await repo.setProgress(m, 3)
+    expect(await repo.getMedia(m)).toMatchObject({ status: 'active', cur: 3 })
+    expect((await repo.getMedia(m))?.started_on).toMatch(/^\d{4}-/)
+    await repo.setProgress(m, 99)
+    expect(await repo.getMedia(m)).toMatchObject({ status: 'done', cur: 10 })
+    expect((await repo.getMedia(m))?.finished_on).toMatch(/^\d{4}-/)
+    await expect(repo.createMedia({ title: 'x', type: 'book', url: 'javascript:x' })).rejects.toThrow()
+    await expect(repo.setProgress(m, -1)).rejects.toThrow()
+  })
+})
+
+describe('links between worlds and items', () => {
+  it('links both ways, dedupes, and draws planet edges', async () => {
+    const { repo } = await fresh()
+    const music = await repo.createWorld('Music', 'rose')
+    const p = await repo.createProject({ title: 'Album', world_id: music })
+    const course = await repo.createMedia({ title: 'Mixing course', type: 'course' })
+    const l = await repo.addLink('project', p, 'media', course)
+    expect(await repo.addLink('media', course, 'project', p)).toBe(l)
+    await expect(repo.addLink('project', p, 'project', p)).rejects.toThrow()
+    await expect(repo.addLink('space', 'nowhere', 'project', p)).rejects.toThrow()
+    expect((await repo.linksOf('media', course)).map((x) => x.title)).toEqual(['Album'])
+    expect(await repo.worldEdges()).toEqual([{ a: music, b: 'library', n: 1 }].map((e) => ({ ...e, a: [e.a, e.b].sort()[0], b: [e.a, e.b].sort()[1] })))
+    await repo.deleteMedia(course)
+    expect(await repo.linksOf('project', p)).toEqual([])
+  })
+
+  it('time by planet counts sessions per world or space', async () => {
+    const { repo } = await fresh()
+    const w = await repo.createWorld('Garden', 'moss')
+    const h = await repo.createHobby({ title: 'Herbs', template: 'gardening', style: 'moss', world_id: w })
+    await repo.logTime({ minutes: 30, label: 'Herbs', hobby_id: h })
+    await repo.logTime({ minutes: 20, label: 'Free focus' })
+    const r = await repo.timeByBody(0, Number.MAX_SAFE_INTEGER)
+    expect(r.bodies).toEqual([{ body: w, min: 30, n: 1 }, { body: 'focus', min: 20, n: 1 }])
+  })
+
+  it('weekly review saves once per week', async () => {
+    const { repo } = await fresh()
+    await repo.saveReview('2026-12-12', { went_well: 'Shipped' })
+    await repo.saveReview('2026-12-12', { stuck: 'Sleep' })
+    expect(await repo.getReview('2026-12-12')).toMatchObject({ went_well: 'Shipped', stuck: 'Sleep' })
+    expect(await repo.recentReviews()).toHaveLength(1)
+  })
+
+  it('migrated entries accept hobby and media owners and sync everything', async () => {
+    const { repo: A } = await fresh()
+    const h = await A.createHobby({ title: 'Chess', template: 'chess', style: 'night' })
+    await A.addEntry('hobby', h, 'link', { url: 'lichess.org' })
+    await A.addLink('hobby', h, 'space', 'learning')
+    const { repo: B } = await fresh('dev-b')
+    await B.mergeAll(await A.exportAll())
+    expect(await B.listEntries('hobby', h)).toHaveLength(1)
+    expect(await B.linksOf('space', 'learning')).toHaveLength(1)
+    expect((await B.listHobbies()).map((x) => x.title)).toEqual(['Chess'])
+  })
+})

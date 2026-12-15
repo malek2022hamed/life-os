@@ -11,8 +11,8 @@ export type Lang = 'ar' | 'en'
 export const THEMES: Theme[] = ['cosmos', 'pixel', 'neon']
 export const MOTIONS: Motion[] = ['expressive', 'balanced', 'subtle', 'reduced']
 export const PREFS_KEY = 'lifeos-prefs'
-export type SpaceKey = 'projects' | 'learning' | 'fitness'
-export const SPACES: SpaceKey[] = ['projects', 'learning', 'fitness']
+export type SpaceKey = 'projects' | 'learning' | 'fitness' | 'hobbies' | 'library' | 'insights'
+export const SPACES: SpaceKey[] = ['projects', 'learning', 'fitness', 'hobbies', 'library', 'insights']
 
 interface Prefs {
   theme: Theme
@@ -23,6 +23,8 @@ interface Prefs {
   lastExport: number | null
   spaces: Record<SpaceKey, boolean>
   planets: boolean
+  /** Inside a world, the whole app takes that planet's colours, backdrop and particles. */
+  worldLook: boolean
   focusMin: number
   syncOn: boolean
   lastSync: number | null
@@ -41,8 +43,9 @@ export const usePrefs = create<Prefs>()(
       lang: 'ar',
       onboarded: false,
       lastExport: null,
-      spaces: { projects: true, learning: true, fitness: true },
+      spaces: { projects: true, learning: true, fitness: true, hobbies: true, library: true, insights: true },
       planets: true,
+      worldLook: true,
       focusMin: 25,
       syncOn: false,
       lastSync: null,
@@ -53,7 +56,11 @@ export const usePrefs = create<Prefs>()(
       version: 2,
       // v1 → v2 only added fields; keep everything the user already chose.
       migrate: (old) => old as Prefs,
-      merge: (persisted, current) => ({ ...current, ...(persisted as Partial<Prefs>) }),
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<Prefs>
+        // New spaces added in later versions start visible.
+        return { ...current, ...p, spaces: { ...current.spaces, ...(p.spaces ?? {}) } }
+      },
     },
   ),
 )

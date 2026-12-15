@@ -1,7 +1,7 @@
 // Details attached to a project, a learning path or a world: notes, links, resources, ideas, milestones.
 import { T, type Ctx } from '../core'
 
-export type OwnerType = 'project' | 'path' | 'world'
+export type OwnerType = 'project' | 'path' | 'world' | 'hobby' | 'media' | 'routine'
 export type EntryKind = 'note' | 'link' | 'resource' | 'idea' | 'milestone'
 export const ENTRY_KINDS: EntryKind[] = ['milestone', 'note', 'link', 'resource', 'idea']
 export const RESOURCE_TYPES = ['book', 'course', 'video', 'article', 'tool', 'file', 'person'] as const

@@ -6,6 +6,9 @@ import { uuidv7 } from './lib/id'
 import { Calendar } from './screens/Calendar'
 import { Fitness, RoutinePage } from './screens/Fitness'
 import { Focus } from './screens/Focus'
+import { Hobbies, HobbyPage } from './screens/Hobbies'
+import { Insights } from './screens/Insights'
+import { Library, MediaPage } from './screens/Library'
 import { Learning, PathPage } from './screens/Learning'
 import { Onboarding } from './screens/Onboarding'
 import { Spaces, WorldPage } from './screens/Spaces'
@@ -19,8 +22,10 @@ import { IcCalendar, IcPlus, IcSettings, IcSpaces, IcToday } from './ui/icons'
 import { Sheet, ToastHost } from './ui/kit'
 import { go, tabOf, useRoute } from './ui/router'
 import { DiveLayer } from './ui/dive'
+import { tabTransition } from './ui/vt'
 import { NowPlaying } from './ui/session'
 import { Sky } from './ui/Sky'
+import { SkinApplier } from './ui/ModuleHeader'
 
 const DEVICE_KEY = 'lifeos-device'
 function deviceId() {
@@ -44,6 +49,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <SkinApplier />
       <Sky />
       {boot.s === 'loading' && <Splash />}
       {(boot.s === 'locked' || boot.s === 'failed') && <BootError kind={boot.s} onRetry={() => location.reload()} />}
@@ -118,19 +124,24 @@ function Shell() {
         {route.name === 'routine' && <RoutinePage id={route.id} />}
         {route.name === 'focus' && <Focus />}
         {route.name === 'world' && <WorldPage id={route.id} />}
+        {route.name === 'hobbies' && <Hobbies />}
+        {route.name === 'hobby' && <HobbyPage id={route.id} />}
+        {route.name === 'library' && <Library />}
+        {route.name === 'media' && <MediaPage id={route.id} />}
+        {route.name === 'insights' && <Insights />}
       </main>
 
       <NowPlaying hidden={route.name === 'focus' || route.name === 'routine'} />
 
       <nav className="tabbar" aria-label="Main">
         <span className="rail-brand" aria-hidden="true">Life OS</span>
-        <Tab label={t('today')} on={cur === 'today'} onClick={() => go({ name: 'today' })} icon={<IcToday />} />
-        <Tab label={t('calendar')} on={cur === 'calendar'} onClick={() => go({ name: 'calendar' })} icon={<IcCalendar />} />
+        <Tab label={t('today')} on={cur === 'today'} onClick={() => tabTransition(() => go({ name: 'today' }))} icon={<IcToday />} />
+        <Tab label={t('calendar')} on={cur === 'calendar'} onClick={() => tabTransition(() => go({ name: 'calendar' }))} icon={<IcCalendar />} />
         <button className="fab" aria-label={t('add')} onClick={() => setAdding('task')}>
           <IcPlus />
         </button>
-        <Tab label={t('spaces')} on={cur === 'spaces'} onClick={() => go({ name: 'spaces' })} icon={<IcSpaces />} />
-        <Tab label={t('settings')} on={cur === 'settings'} onClick={() => go({ name: 'settings' })} icon={<IcSettings />} />
+        <Tab label={t('spaces')} on={cur === 'spaces'} onClick={() => tabTransition(() => go({ name: 'spaces' }))} icon={<IcSpaces />} />
+        <Tab label={t('settings')} on={cur === 'settings'} onClick={() => tabTransition(() => go({ name: 'settings' }))} icon={<IcSettings />} />
       </nav>
 
       {adding && <QuickAdd initial={adding} projectId={route.name === 'project' ? route.id : null} onClose={() => setAdding(null)} />}

@@ -6,11 +6,31 @@ import { go, type Route } from './router'
 
 type Dive = { x: number; y: number; r: number; color: string; route: Route; phase: 'in' | 'out' }
 let set: ((d: Dive | null) => void) | null = null
+let dived = false
+/** True once, on the page that a dive just landed on (it plays its arrival animation). */
+export const consumeDive = () => {
+  const d = dived
+  dived = false
+  return d
+}
 
 export function diveTo(el: Element, color: string, route: Route) {
   const { motion } = usePrefs.getState()
   if (motion === 'reduced' || !set) return go(route)
   const b = el.getBoundingClientRect()
+  const main = document.querySelector<HTMLElement>('.main')
+  if (main) {
+    const theme = usePrefs.getState().theme
+    const m = main.getBoundingClientRect()
+    main.style.transformOrigin = `${b.left + b.width / 2 - m.left}px ${b.top + b.height / 2 - m.top + main.scrollTop}px`
+    main.animate(
+      [
+        { transform: 'scale(1)', opacity: 1, filter: 'blur(0)' },
+        { transform: 'scale(2.6)', opacity: 0, filter: 'blur(8px)' },
+      ],
+      { duration: IN[motion] * 1.1, easing: theme === 'pixel' ? 'steps(7)' : 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' },
+    )
+  }
   set({ x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width / 2, color, route, phase: 'in' })
 }
 
@@ -27,6 +47,7 @@ export function DiveLayer() {
     if (!d) return
     if (d.phase === 'in') {
       const id = setTimeout(() => {
+        dived = true
         go(d.route)
         setD({ ...d, phase: 'out' })
       }, IN[motion])

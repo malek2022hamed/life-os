@@ -32,18 +32,23 @@ function Setup() {
       d.setHours(0, 0, 0, 0)
       const dayStart = d.getTime()
       const weekStart = dayStart - ((d.getDay() + 1) % 7) * 86400000 // week starts Saturday (D10 default)
-      const [tasks, projects, paths, recent, today, week] = await Promise.all([
+      const [tasks, projects, paths, recent, today, week, hobbies, media] = await Promise.all([
         r.openTasks(50),
         r.listProjects(),
         r.listPaths(),
         r.recentSessions(8),
         r.focusMinutes(dayStart, dayStart + 86400000),
         r.focusMinutes(weekStart, dayStart + 86400000),
+        r.listHobbies(),
+        r.listMedia(),
       ])
       const nexts = await Promise.all(paths.filter((p) => p.status === 'active').map(async (p) => ({ p, step: await r.nextStep(p.id) })))
-      return { tasks, projects: projects.filter((p) => p.status === 'active'), nexts: nexts.filter((x) => x.step), recent, today, week }
+      return {
+        tasks, projects: projects.filter((p) => p.status === 'active'), nexts: nexts.filter((x) => x.step), recent, today, week,
+        hobbies: hobbies.filter((h) => h.status === 'active'), media: media.filter((m) => m.status === 'active'),
+      }
     },
-    [T.tasks, T.projects, T.paths, T.steps, T.sessions],
+    [T.tasks, T.projects, T.paths, T.steps, T.sessions, T.hobbies, T.media],
   )
   if (!data) return null
 
@@ -52,6 +57,8 @@ function Setup() {
     ...data.tasks.map((x) => ({ key: `t:${x.id}`, label: x.title, sub: x.project_title ?? t('noProject'), input: { kind: 'focus' as const, label: x.title, task_id: x.id, project_id: x.project_id } })),
     ...data.projects.map((p) => ({ key: `p:${p.id}`, label: p.title, sub: t('projects'), input: { kind: 'focus' as const, label: p.title, project_id: p.id } })),
     ...data.nexts.map(({ p, step }) => ({ key: `s:${step!.id}`, label: step!.title, sub: `${t('learning')} · ${p.title}`, input: { kind: 'focus' as const, label: step!.title, path_id: p.id, step_id: step!.id } })),
+    ...data.hobbies.map((h) => ({ key: `h:${h.id}`, label: h.title, sub: t('hobbies'), input: { kind: 'focus' as const, label: h.title, hobby_id: h.id } })),
+    ...data.media.map((m) => ({ key: `m:${m.id}`, label: m.title, sub: t('library'), input: { kind: 'focus' as const, label: m.title, media_id: m.id } })),
   ]
   const chosen = options.find((o) => o.key === target) ?? options[0]
 

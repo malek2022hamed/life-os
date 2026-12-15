@@ -1,4 +1,5 @@
 import { T, type Ctx } from '../core'
+import { unlinkAll } from './links'
 import type { Path, Phase, ProjectStatus, Step, StepKind } from '../types'
 
 const ALSO = [T.paths]
@@ -27,7 +28,7 @@ export function learning(c: Ctx) {
     },
     deletePath: (id: string) =>
       c.db
-        .batch([c.softDelete(T.steps, 'path_id = ?', [id]), c.softDelete(T.phases, 'path_id = ?', [id]), c.softDelete(T.entries, "owner_type = 'path' AND owner_id = ?", [id]), c.softDelete(T.paths, 'id = ?', [id])], [T.paths, T.phases, T.steps, T.entries])
+        .batch([c.softDelete(T.steps, 'path_id = ?', [id]), c.softDelete(T.phases, 'path_id = ?', [id]), c.softDelete(T.entries, "owner_type = 'path' AND owner_id = ?", [id]), unlinkAll(c, 'path', id), c.softDelete(T.paths, 'id = ?', [id])], [T.paths, T.phases, T.steps, T.entries, T.links])
         .then(() => undefined),
 
     listPhases: (pathId: string) => c.all<Phase>(`SELECT id,path_id,title,sort FROM phases WHERE path_id = ? AND deleted_at IS NULL ORDER BY sort, created_at`, [pathId]),

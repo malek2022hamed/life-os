@@ -4,6 +4,7 @@ import { disconnect, syncConfigured, syncNow } from '../sync/drive'
 import { useT } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
 import { MOTIONS, SPACES, THEMES, usePrefs, type Lang, type Mode } from '../state/prefs'
+import { themeTransition } from '../ui/vt'
 import { IcDownload, IcUpload } from '../ui/icons'
 import { toast } from '../ui/kit'
 
@@ -67,7 +68,7 @@ export function Settings() {
           <b>{t('theme')}</b>
           <div className="themes">
             {THEMES.map((th) => (
-              <button key={th} className="theme-card" aria-pressed={prefs.theme === th} onClick={() => prefs.set({ theme: th })}>
+              <button key={th} className="theme-card" aria-pressed={prefs.theme === th} onClick={(e) => th !== prefs.theme && themeTransition(e, () => prefs.set({ theme: th }))}>
                 <i className={`sw ${th}`} />
                 <span>{THEME_NAMES[th]}</span>
               </button>
@@ -130,6 +131,7 @@ export function Settings() {
           </div>
         </div>
         <Choice label={t('planetsOn')} value={prefs.planets ? 'on' : 'off'} options={[['on', '✓'], ['off', '✕']]} onPick={(v) => prefs.set({ planets: v === 'on' })} />
+        <Choice label={t('worldLookToggle')} value={prefs.worldLook ? 'on' : 'off'} options={[['on', '✓'], ['off', '✕']]} onPick={(v) => prefs.set({ worldLook: v === 'on' })} />
       </section>
 
       <section className="card set-group">

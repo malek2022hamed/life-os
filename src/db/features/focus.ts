@@ -3,7 +3,7 @@
 import { T, type Ctx } from '../core'
 import { activeMs, type Session } from '../types'
 
-const ALSO = [T.projects, T.paths]
+const ALSO = [T.projects, T.paths, T.hobbies]
 
 export function focus(c: Ctx) {
   const api = {
@@ -19,6 +19,8 @@ export function focus(c: Ctx) {
       path_id?: string | null
       step_id?: string | null
       routine_id?: string | null
+      hobby_id?: string | null
+      media_id?: string | null
     }) {
       if (await api.activeSession()) throw new Error('a session is already running')
       return c.insert(T.sessions, {
@@ -30,6 +32,8 @@ export function focus(c: Ctx) {
         path_id: input.path_id ?? null,
         step_id: input.step_id ?? null,
         routine_id: input.routine_id ?? null,
+        hobby_id: input.hobby_id ?? null,
+        media_id: input.media_id ?? null,
         started_at: c.clock(),
       })
     },
@@ -59,6 +63,7 @@ export function focus(c: Ctx) {
       await c.update(T.sessions, id, { ended_at: now, paused_at: null, paused_ms, note: n }, ALSO)
       if (n && s.project_id) await c.update(T.projects, s.project_id, { stopped_at: n })
       if (n && s.path_id) await c.update(T.paths, s.path_id, { stopped_at: n })
+      if (n && s.hobby_id) await c.update(T.hobbies, s.hobby_id, { stopped_at: n })
     },
 
     /** Drops a session started by mistake (soft delete, with its logged sets). */

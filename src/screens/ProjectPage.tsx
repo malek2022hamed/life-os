@@ -6,6 +6,7 @@ import { useLive, useRepo } from '../state/data'
 import { usePrefs } from '../state/prefs'
 import { IcEdit } from '../ui/icons'
 import { Details, WorldPicker } from '../ui/Details'
+import { LinksCard } from '../ui/Links'
 import { BackBtn, ModuleHeader } from '../ui/ModuleHeader'
 import { startFocus } from '../ui/session'
 import { AddRow, Bar, ConfirmButton, Sheet } from '../ui/kit'
@@ -89,6 +90,7 @@ export function ProjectPage({ id }: { id: string }) {
       </section>
 
       <Details owner="project" id={p.id} />
+      <LinksCard type="project" id={p.id} />
 
       {editing && <EditProject p={p} onClose={() => setEditing(false)} />}
     </div>

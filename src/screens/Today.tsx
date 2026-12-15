@@ -18,17 +18,23 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
   const [picking, setPicking] = useState(false)
   const data = useLive(
     async (r) => {
-      const [main, open, counts, blocks, routines, paths] = await Promise.all([r.getMain(day), r.openTasks(50), r.counts(), r.blocksOn(day), r.listRoutines(), r.listPaths()])
+      const [main, open, counts, blocks, routines, paths, hobbies, media] = await Promise.all([
+        r.getMain(day), r.openTasks(50), r.counts(), r.blocksOn(day), r.listRoutines(), r.listPaths(), r.listHobbies(), r.listMedia(),
+      ])
       const dow = String(new Date().getDay())
       const path = paths.find((p) => p.status === 'active')
       const next = path ? await r.nextStep(path.id) : null
-      return { main, open, counts, blocks, routines: routines.filter((x) => x.days.split(',').includes(dow)), path, next }
+      return {
+        main, open, counts, blocks, routines: routines.filter((x) => x.days.split(',').includes(dow)), path, next,
+        hobbies: hobbies.filter((h) => h.status === 'active' && h.days.split(',').includes(dow)),
+        reading: media.filter((m) => m.status === 'active').slice(0, 2),
+      }
     },
-    [T_TASKS, T_PROJECTS, T_META, T.blocks, T.routines, T.paths, T.steps, T.sessions],
+    [T_TASKS, T_PROJECTS, T_META, T.blocks, T.routines, T.paths, T.steps, T.sessions, T.hobbies, T.media],
     [day],
   )
   if (!data) return null
-  const { main, open, counts, blocks, routines, path, next } = data
+  const { main, open, counts, blocks, routines, path, next, hobbies, reading } = data
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes()
   const isEmpty = Object.values(counts).every((n) => n === 0)
   const hour = new Date().getHours()
@@ -102,7 +108,7 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
             </section>
           )}
 
-          {(routines.length > 0 || next) && (
+          {(routines.length > 0 || next || hobbies.length > 0 || reading.length > 0) && (
             <div className="row wrap">
               {routines.map((r) => (
                 <a key={r.id} className="card grow mini" href={`#/fitness/${r.id}`}>
@@ -116,6 +122,18 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
                   <b>{next.title}</b>
                 </a>
               )}
+              {hobbies.map((h) => (
+                <a key={h.id} className="card grow mini" href={`#/hobbies/${h.id}`}>
+                  <span className="muted small">{t('hobbiesToday')}</span>
+                  <b>{h.title}</b>
+                </a>
+              ))}
+              {reading.map((m) => (
+                <a key={m.id} className="card grow mini" href={`#/library/${m.id}`}>
+                  <span className="muted small">{t('readingNow')}{m.total ? ` · ${m.cur}/${m.total}` : ''}</span>
+                  <b>{m.title}</b>
+                </a>
+              ))}
             </div>
           )}
 

@@ -6,7 +6,8 @@ import { useLive, useRepo } from '../state/data'
 import { usePrefs } from '../state/prefs'
 import { IcEdit, IcPlus } from '../ui/icons'
 import { AddRow, ConfirmButton, Empty, Sheet, toast } from '../ui/kit'
-import { WorldPicker } from '../ui/Details'
+import { Details, WorldPicker } from '../ui/Details'
+import { LinksCard } from '../ui/Links'
 import { BackBtn, ModuleHeader } from '../ui/ModuleHeader'
 import { go } from '../ui/router'
 import { fmtClock, useActiveSession, useNow } from '../ui/session'
@@ -137,6 +138,8 @@ export function RoutinePage({ id }: { id: string }) {
             )}
             <div style={{ marginTop: 8 }}><AddRow placeholder={t('addExercise')} onAdd={(v) => repo.createExercise(id, v)} /></div>
           </section>
+          <Details owner="routine" id={id} />
+          <LinksCard type="routine" id={id} />
         </>
       )}
 

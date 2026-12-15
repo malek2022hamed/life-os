@@ -185,4 +185,105 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX entries_by_owner ON entries (owner_type, owner_id, deleted_at, kind);
   `,
+  `
+  CREATE TABLE hobbies (
+    id          TEXT PRIMARY KEY,
+    title       TEXT NOT NULL,
+    template    TEXT NOT NULL DEFAULT 'custom',
+    style       TEXT NOT NULL DEFAULT 'ember',
+    description TEXT NOT NULL DEFAULT '',
+    status      TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','idea','done')),
+    days        TEXT NOT NULL DEFAULT '',
+    weekly_min  INTEGER NOT NULL DEFAULT 0 CHECK (weekly_min >= 0),
+    stopped_at  TEXT NOT NULL DEFAULT '',
+    world_id    TEXT,
+    sort        REAL NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  CREATE TABLE hobby_items (
+    id          TEXT PRIMARY KEY,
+    hobby_id    TEXT NOT NULL REFERENCES hobbies(id),
+    section     TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    note        TEXT NOT NULL DEFAULT '',
+    done_at     INTEGER,
+    sort        REAL NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  CREATE INDEX hobby_items_by_hobby ON hobby_items (hobby_id, deleted_at, section);
+  CREATE TABLE media (
+    id          TEXT PRIMARY KEY,
+    title       TEXT NOT NULL,
+    type        TEXT NOT NULL DEFAULT 'book' CHECK (type IN ('book','course','video','article','podcast','film','series','game','other')),
+    creator     TEXT NOT NULL DEFAULT '',
+    url         TEXT NOT NULL DEFAULT '',
+    status      TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','active','done','dropped')),
+    cur         REAL NOT NULL DEFAULT 0 CHECK (cur >= 0),
+    total       REAL NOT NULL DEFAULT 0 CHECK (total >= 0),
+    unit        TEXT NOT NULL DEFAULT '',
+    started_on  TEXT,
+    finished_on TEXT,
+    world_id    TEXT,
+    sort        REAL NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  CREATE TABLE links (
+    id          TEXT PRIMARY KEY,
+    a_type      TEXT NOT NULL,
+    a_id        TEXT NOT NULL,
+    b_type      TEXT NOT NULL,
+    b_id        TEXT NOT NULL,
+    note        TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  CREATE INDEX links_a ON links (a_type, a_id, deleted_at);
+  CREATE INDEX links_b ON links (b_type, b_id, deleted_at);
+  CREATE TABLE reviews (
+    id          TEXT PRIMARY KEY,
+    week        TEXT NOT NULL,
+    went_well   TEXT NOT NULL DEFAULT '',
+    stuck       TEXT NOT NULL DEFAULT '',
+    next_main   TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  ALTER TABLE sessions ADD COLUMN hobby_id TEXT;
+  ALTER TABLE sessions ADD COLUMN media_id TEXT;
+  CREATE TABLE entries_v2 (
+    id          TEXT PRIMARY KEY,
+    owner_type  TEXT NOT NULL CHECK (owner_type IN ('project','path','world','hobby','media','routine')),
+    owner_id    TEXT NOT NULL,
+    kind        TEXT NOT NULL CHECK (kind IN ('note','link','resource','idea','milestone')),
+    subtype     TEXT NOT NULL DEFAULT '',
+    title       TEXT NOT NULL DEFAULT '',
+    body        TEXT NOT NULL DEFAULT '',
+    url         TEXT NOT NULL DEFAULT '',
+    due_date    TEXT,
+    done_at     INTEGER,
+    pinned      INTEGER NOT NULL DEFAULT 0,
+    sort        REAL NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  INSERT INTO entries_v2 SELECT id,owner_type,owner_id,kind,subtype,title,body,url,due_date,done_at,pinned,sort,created_at,updated_at,deleted_at,device_id FROM entries;
+  DROP TABLE entries;
+  ALTER TABLE entries_v2 RENAME TO entries;
+  CREATE INDEX entries_by_owner ON entries (owner_type, owner_id, deleted_at, kind);
+  `,
 ]

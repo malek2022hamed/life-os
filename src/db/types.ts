@@ -50,6 +50,8 @@ export interface Session {
   path_id: string | null
   step_id: string | null
   routine_id: string | null
+  hobby_id?: string | null
+  media_id?: string | null
   started_at: number
   paused_at: number | null
   paused_ms: number

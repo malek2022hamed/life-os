@@ -4,10 +4,12 @@ import { useT, type Key } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
 import { usePrefs } from '../state/prefs'
 import { Details } from '../ui/Details'
+import { LinksCard } from '../ui/Links'
 import { IcEdit, IcPlus } from '../ui/icons'
 import { AddRow, ConfirmButton, Sheet } from '../ui/kit'
 import { ModuleHeader, BackBtn } from '../ui/ModuleHeader'
 import { Orbit, type Body } from '../ui/Orbit'
+import { StylePicker } from './Hobbies'
 import { Planet, atmOf } from '../ui/Planet'
 import { diveTo } from '../ui/dive'
 import { go } from '../ui/router'
@@ -19,16 +21,26 @@ export function Spaces() {
   const theme = usePrefs((p) => p.theme)
   const active = useActiveSession()
   const [adding, setAdding] = useState(false)
-  const data = useLive(async (r) => ({ c: await r.counts(), worlds: await r.listWorlds() }), [T.projects, T.tasks, T.paths, T.routines, T.blocks, T.sessions, T.worlds])
+  const data = useLive(
+    async (r) => {
+      const [c, worlds, edges, hobbies, media] = await Promise.all([r.counts(), r.listWorlds(), r.worldEdges(), r.listHobbies(), r.listMedia()])
+      return { c, worlds, edges, hobbies, media }
+    },
+    [T.projects, T.tasks, T.paths, T.routines, T.blocks, T.sessions, T.worlds, T.hobbies, T.hobbyItems, T.media, T.links],
+  )
   if (!data) return null
-  const { c, worlds } = data
+  const { c, worlds, edges, hobbies, media } = data
+  const reading = media.filter((m) => m.status === 'active').length
 
   const bodies: Body[] = [
     spaces.projects && { key: 'projects', kind: 'projects', label: t('projects'), route: { name: 'projects' }, stat: `${c.projects} · ${c.tasks}`, big: true },
     spaces.learning && { key: 'learning', kind: 'learning', label: t('learning'), route: { name: 'learning' }, stat: String(c.paths) },
     { key: 'focus', kind: 'focus', label: t('focus'), route: { name: 'focus' }, stat: active && active.kind === 'focus' ? t('running') : String(c.sessions) },
     spaces.fitness && { key: 'fitness', kind: 'fitness', label: t('fitness'), route: { name: 'fitness' }, stat: String(c.routines) },
+    spaces.hobbies && { key: 'hobbies', kind: 'hobbies', label: t('hobbies'), route: { name: 'hobbies' }, stat: String(hobbies.length) },
     { key: 'calendar', kind: 'calendar', label: t('calendar'), route: { name: 'calendar' }, stat: String(c.blocks) },
+    spaces.library && { key: 'library', kind: 'library', label: t('library'), route: { name: 'library' }, stat: reading ? `${reading} · ${media.length}` : String(media.length) },
+    spaces.insights && { key: 'insights', kind: 'insights', label: t('insights'), route: { name: 'insights' }, stat: String(c.sessions) },
     ...worlds.map((w): Body => ({ key: w.id, kind: w.style, label: w.title, route: { name: 'world', id: w.id }, stat: t('items', { n: w.items }) })),
   ].filter(Boolean) as Body[]
 
@@ -44,7 +56,8 @@ export function Spaces() {
         </button>
       </header>
 
-      <Orbit bodies={bodies} label={t('spaces')} />
+      <Orbit bodies={bodies} label={t('spaces')} edges={edges} />
+      {edges.length > 0 && <p className="muted small orbit-legend"><i className="tether-key" aria-hidden="true" /> {t('linksLegend', { n: edges.length })}</p>}
 
       <ul className="worldlist">
         {bodies.map((b, n) => (
@@ -91,17 +104,7 @@ function WorldSheet({ world, onClose }: { world?: World; onClose: () => void }) 
           <span>{t('worldName')}</span>
           <input className="input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
         </label>
-        <div className="field">
-          <span>{t('worldLook')}</span>
-          <div className="looks" role="radiogroup" aria-label={t('worldLook')}>
-            {WORLD_STYLES.map((s) => (
-              <button type="button" key={s} role="radio" aria-checked={style === s} className="look" onClick={() => setStyle(s)}>
-                <Planet kind={s} size={38} />
-                <span className="small">{t(`w_${s}` as Key)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <StylePicker value={style} onChange={setStyle} />
         <label className="field">
           <span>{t('worldDesc')}</span>
           <textarea className="input" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} />
@@ -127,24 +130,25 @@ function WorldSheet({ world, onClose }: { world?: World; onClose: () => void }) 
   )
 }
 
-type AddKind = 'project' | 'path' | 'routine'
+type AddKind = 'project' | 'path' | 'routine' | 'hobby' | 'media'
+const ADD_LABEL: Record<AddKind, Key> = { project: 'addProjectHere', path: 'addPathHere', routine: 'addRoutineHere', hobby: 'addHobbyHere', media: 'addMediaHere' }
 
 export function WorldPage({ id }: { id: string }) {
   const t = useT()
   const repo = useRepo()
   const data = useLive(
     async (r) => {
-      const [w, projects, paths, routines] = await Promise.all([r.getWorld(id), r.projectsIn(id), r.pathsIn(id), r.routinesIn(id)])
-      return { w, projects, paths, routines }
+      const [w, projects, paths, routines, hobbies, media] = await Promise.all([r.getWorld(id), r.projectsIn(id), r.pathsIn(id), r.routinesIn(id), r.hobbiesIn(id), r.mediaIn(id)])
+      return { w, projects, paths, routines, hobbies, media }
     },
-    [T.worlds, T.projects, T.tasks, T.paths, T.steps, T.routines, T.exercises],
+    [T.worlds, T.projects, T.tasks, T.paths, T.steps, T.routines, T.exercises, T.hobbies, T.hobbyItems, T.media],
     [id],
   )
   const [editing, setEditing] = useState(false)
   const [moving, setMoving] = useState(false)
   const [kind, setKind] = useState<AddKind>('project')
   if (!data) return null
-  const { w, projects, paths, routines } = data
+  const { w, projects, paths, routines, hobbies, media } = data
   if (!w)
     return (
       <div className="page page-enter">
@@ -152,11 +156,13 @@ export function WorldPage({ id }: { id: string }) {
         <p className="muted">{t('notFound')}</p>
       </div>
     )
-  const empty = projects.length + paths.length + routines.length === 0
+  const empty = projects.length + paths.length + routines.length + hobbies.length + media.length === 0
   const add = async (title: string) => {
     if (kind === 'project') await repo.createProject({ title, world_id: id })
     else if (kind === 'path') await repo.createPath({ title, world_id: id })
-    else await repo.createRoutine(title, id)
+    else if (kind === 'routine') await repo.createRoutine(title, id)
+    else if (kind === 'hobby') await repo.createHobby({ title, template: 'custom', style: w.style, world_id: id })
+    else await repo.createMedia({ title, type: 'other', world_id: id })
   }
 
   return (
@@ -191,10 +197,24 @@ export function WorldPage({ id }: { id: string }) {
             ))}
           </Group>
         )}
+        {hobbies.length > 0 && (
+          <Group title={t('hobbies')} kind="hobbies">
+            {hobbies.map((h) => (
+              <Item key={h.id} title={h.title} meta={t(`st_${h.status}` as Key)} onClick={() => go({ name: 'hobby', id: h.id })} />
+            ))}
+          </Group>
+        )}
+        {media.length > 0 && (
+          <Group title={t('library')} kind="library">
+            {media.map((m) => (
+              <Item key={m.id} title={m.title} meta={m.total ? `${m.cur}/${m.total}` : t(`ms_${m.status}` as Key)} onClick={() => go({ name: 'media', id: m.id })} />
+            ))}
+          </Group>
+        )}
         <div className="pills" role="group" aria-label={t('addHere')}>
-          {(['project', 'path', 'routine'] as AddKind[]).map((k) => (
+          {(Object.keys(ADD_LABEL) as AddKind[]).map((k) => (
             <button key={k} className="pill" aria-pressed={kind === k} onClick={() => setKind(k)}>
-              {t(k === 'project' ? 'addProjectHere' : k === 'path' ? 'addPathHere' : 'addRoutineHere')}
+              {t(ADD_LABEL[k])}
             </button>
           ))}
         </div>
@@ -203,6 +223,7 @@ export function WorldPage({ id }: { id: string }) {
       </section>
 
       <Details owner="world" id={w.id} />
+      <LinksCard type="world" id={w.id} />
 
       {editing && <WorldSheet world={w} onClose={() => setEditing(false)} />}
       {moving && <MoveSheet worldId={w.id} onClose={() => setMoving(false)} />}
@@ -210,7 +231,7 @@ export function WorldPage({ id }: { id: string }) {
   )
 }
 
-function Group({ title, kind, children }: { title: string; kind: 'projects' | 'learning' | 'fitness'; children: React.ReactNode }) {
+function Group({ title, kind, children }: { title: string; kind: 'projects' | 'learning' | 'fitness' | 'hobbies' | 'library'; children: React.ReactNode }) {
   return (
     <div className="stack" style={{ gap: 6 }}>
       <div className="row" style={{ gap: 8 }}>
@@ -239,14 +260,16 @@ function MoveSheet({ worldId, onClose }: { worldId: string; onClose: () => void 
   const repo = useRepo()
   const all = useLive(
     async (r) => {
-      const [p, l, f] = await Promise.all([r.listProjects(), r.listPaths(), r.listRoutines()])
+      const [p, l, f, h, m] = await Promise.all([r.listProjects(), r.listPaths(), r.listRoutines(), r.listHobbies(), r.listMedia()])
       return [
+        ...h.map((x) => ({ table: 'hobbies' as const, id: x.id, title: x.title, in: x.world_id, kind: 'hobbies' as const })),
+        ...m.map((x) => ({ table: 'media' as const, id: x.id, title: x.title, in: x.world_id, kind: 'library' as const })),
         ...p.map((x) => ({ table: 'projects' as const, id: x.id, title: x.title, in: x.world_id, kind: 'projects' as const })),
         ...l.map((x) => ({ table: 'paths' as const, id: x.id, title: x.title, in: x.world_id, kind: 'learning' as const })),
         ...f.map((x) => ({ table: 'routines' as const, id: x.id, title: x.title, in: x.world_id, kind: 'fitness' as const })),
       ].filter((x) => x.in !== worldId)
     },
-    [T.projects, T.paths, T.routines],
+    [T.projects, T.paths, T.routines, T.hobbies, T.media],
     [worldId],
   )
   return (

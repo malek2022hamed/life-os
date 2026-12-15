@@ -192,7 +192,7 @@ function EntrySheet({ owner, ownerId, kind, entry, onClose }: { owner: OwnerType
 }
 
 /** Pills to put a project, path or routine inside one of the user's worlds. Hidden until a world exists. */
-export function WorldPicker({ table, id, worldId }: { table: 'projects' | 'paths' | 'routines'; id: string; worldId?: string | null }) {
+export function WorldPicker({ table, id, worldId }: { table: 'projects' | 'paths' | 'routines' | 'hobbies' | 'media'; id: string; worldId?: string | null }) {
   const t = useT()
   const repo = useRepo()
   const worlds = useLive((r) => r.listWorlds(), [T.worlds])

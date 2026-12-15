@@ -14,15 +14,20 @@ export type Route =
   | { name: 'routine'; id: string }
   | { name: 'focus' }
   | { name: 'world'; id: string }
+  | { name: 'hobbies' }
+  | { name: 'hobby'; id: string }
+  | { name: 'library' }
+  | { name: 'media'; id: string }
+  | { name: 'insights' }
 
-const WITH_ID = { projects: 'project', learning: 'path', fitness: 'routine', spaces: 'world' } as const
-const PARENT = { project: 'projects', path: 'learning', routine: 'fitness', world: 'spaces' } as const
+const WITH_ID = { projects: 'project', learning: 'path', fitness: 'routine', spaces: 'world', hobbies: 'hobby', library: 'media' } as const
+const PARENT = { project: 'projects', path: 'learning', routine: 'fitness', world: 'spaces', hobby: 'hobbies', media: 'library' } as const
 
 export function parse(hash: string): Route {
   const [a, b] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
   if (a in WITH_ID && b) return { name: WITH_ID[a as keyof typeof WITH_ID], id: b }
   if (a === 'calendar') return /^\d{4}-\d{2}-\d{2}$/.test(b ?? '') ? { name: 'calendar', day: b } : { name: 'calendar' }
-  if (['spaces', 'settings', 'projects', 'learning', 'fitness', 'focus'].includes(a)) return { name: a } as Route
+  if (['spaces', 'settings', 'projects', 'learning', 'fitness', 'focus', 'hobbies', 'library', 'insights'].includes(a)) return { name: a } as Route
   return { name: 'today' }
 }
 

@@ -26,3 +26,17 @@ export const IcIdea = I('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.5 1.4 1.
 export const IcFlag = I('M5 21V4M5 4h11l-2 4 2 4H5')
 export const IcPin = I('M9 4h6l-1 6 3 3H7l3-3zM12 13v8')
 export const IcOpen = I('M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5')
+export const IcLib = I('M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 2 15-3.5 1z')
+export const IcInsights = I('M4 20V10M10 20V4M16 20v-7M22 20H2')
+export const IcHobby = I('M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.4 7.2 17.9l.9-5.4L4.2 8.7l5.4-.8z')
+export const IcPlay = I('M7 4v16l13-8z')
+export const IcClock = I('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2')
+export const IcX = I('M6 6l12 12M18 6 6 18')
+export const IcSearch = I('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4')
+export const IcMinus = I('M5 12h14')
+/** Any 24×24 stroke path, for template icons. */
+export const Svg = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" {...P}>
+    <path d={d} />
+  </svg>
+)

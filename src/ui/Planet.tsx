@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import type { WorldStyle } from '../db/repo'
 import { usePrefs, type Theme } from '../state/prefs'
 
-export type BuiltinKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'focus' | 'settings'
+export type BuiltinKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'focus' | 'settings' | 'hobbies' | 'library' | 'insights'
 export type PlanetKind = BuiltinKind | WorldStyle
 
 type Stop = [number, string]
@@ -19,6 +19,9 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     calendar: { stops: [[0, '#3a2a12'], [0.3, '#a16207'], [0.5, '#f5c76b'], [0.7, '#fde68a'], [1, '#fff7e0']], freq: 1.2, bands: 9, warp: 0.9, atm: '#f5c76b', spin: 0.03 },
     focus: { stops: [[0, '#012a3a'], [0.4, '#0e7490'], [0.55, '#22e1ff'], [0.7, '#a5f3fc'], [1, '#ecfeff']], freq: 2, bands: 5, warp: 2.2, atm: '#22e1ff', spin: 0.02 },
     settings: { stops: [[0, '#1e1b2e'], [0.5, '#4b4870'], [0.7, '#9a9db6'], [1, '#e5e7f0']], freq: 4, atm: '#9a9db6', spin: 0.012 },
+    hobbies: { stops: [[0, '#1f0600'], [0.42, '#7c2d12'], [0.58, '#fb923c'], [0.72, '#fed7aa'], [1, '#fff7ed']], freq: 2.8, warp: 2, atm: '#fb923c', night: '#ff8a3d', spin: 0.024 },
+    library: { stops: [[0, '#1c1300'], [0.4, '#7a5a12'], [0.55, '#f5c76b'], [0.62, '#2f9e8f'], [0.8, '#fde68a'], [1, '#fffbeb']], freq: 3.6, warp: 0.8, atm: '#f5c76b', spin: 0.02 },
+    insights: { stops: [[0, '#2a0618'], [0.45, '#9d174d'], [0.6, '#f472b6'], [0.75, '#fbcfe8'], [1, '#fff']], freq: 1.6, bands: 6, warp: 1.8, atm: '#f472b6', spin: 0.028 },
   },
   pixel: {
     projects: { stops: [[0, '#5b1050'], [0.5, '#ff4fd8'], [0.7, '#ffb3f0'], [1, '#fff']], freq: 3, ring: '#ffd25a', atm: '#ff4fd8', spin: 0.02 },
@@ -27,6 +30,9 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     calendar: { stops: [[0, '#2b2466'], [0.5, '#b9a6ff'], [1, '#fff']], freq: 1, bands: 7, atm: '#b9a6ff', spin: 0.03 },
     focus: { stops: [[0, '#5a4700'], [0.5, '#ffd25a'], [1, '#fff8e7']], freq: 2, bands: 4, warp: 1.5, atm: '#ffd25a', spin: 0.02 },
     settings: { stops: [[0, '#1a1f4d'], [0.6, '#bdbbda'], [1, '#fff']], freq: 4, atm: '#bdbbda', spin: 0.012 },
+    hobbies: { stops: [[0, '#4a1400'], [0.5, '#f28c28'], [0.72, '#ffd25a'], [1, '#fff']], freq: 2.6, warp: 1.6, atm: '#f28c28', spin: 0.024 },
+    library: { stops: [[0, '#2b2466'], [0.5, '#b9a6ff'], [0.62, '#ffd25a'], [1, '#fff']], freq: 3, atm: '#b9a6ff', spin: 0.02 },
+    insights: { stops: [[0, '#5a0f14'], [0.5, '#ff7a7a'], [0.7, '#ffd0d0'], [1, '#fff']], freq: 1.4, bands: 5, atm: '#ff7a7a', spin: 0.028 },
   },
   neon: {
     projects: { stops: [[0, '#1a0b24'], [0.5, '#ff5ca8'], [0.65, '#ffb3d6'], [1, '#fff']], freq: 2.6, warp: 1.4, ring: '#00f0ff', atm: '#ff5ca8', spin: 0.018 },
@@ -35,6 +41,9 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     calendar: { stops: [[0, '#2a1400'], [0.5, '#ffb86b'], [0.7, '#ffe66b'], [1, '#fff']], freq: 1, bands: 8, warp: 0.8, atm: '#ffb86b', spin: 0.03 },
     focus: { stops: [[0, '#1a0033'], [0.5, '#bc6cff'], [0.7, '#e2c2ff'], [1, '#fff']], freq: 2, bands: 5, warp: 2, atm: '#bc6cff', spin: 0.02 },
     settings: { stops: [[0, '#0b0f2b'], [0.6, '#c6b9e2'], [1, '#fff']], freq: 4, atm: '#c6b9e2', spin: 0.012 },
+    hobbies: { stops: [[0, '#2a1000'], [0.5, '#ff8a3d'], [0.68, '#ffb86b'], [1, '#fff3e0']], freq: 2.4, warp: 2.2, atm: '#ffb86b', night: '#ff5ca8', spin: 0.024 },
+    library: { stops: [[0, '#1a1600'], [0.5, '#c9a800'], [0.66, '#ffe66b'], [1, '#fffbe0']], freq: 1.2, bands: 9, warp: 0.6, atm: '#ffe66b', spin: 0.02 },
+    insights: { stops: [[0, '#2a0a00'], [0.5, '#ff5c3d'], [0.68, '#ff8c6b'], [1, '#fff']], freq: 1.6, bands: 7, warp: 1.6, atm: '#ff8c6b', spin: 0.028 },
   },
 }
 
@@ -47,9 +56,16 @@ const WORLD: Record<WorldStyle, Style> = {
   storm: { stops: [[0, '#0d1220'], [0.45, '#2b3a55'], [0.6, '#6b7fa3'], [0.75, '#c9d6ea'], [1, '#fff']], freq: 1.6, bands: 4, warp: 2.4, atm: '#93a8cf', spin: 0.03 },
   gold: { stops: [[0, '#2a1a00'], [0.4, '#7a5200'], [0.58, '#e0a82e'], [0.72, '#ffe08a'], [1, '#fffbe6']], freq: 1.1, bands: 10, warp: 0.7, atm: '#ffd166', spin: 0.028 },
   ice: { stops: [[0, '#0b2a40'], [0.45, '#3f88b5'], [0.6, '#bfe6ff'], [0.75, '#eef9ff'], [1, '#fff']], freq: 3, warp: 0.9, atm: '#bfe6ff', spin: 0.016 },
+  sand: { stops: [[0, '#2a1c0a'], [0.45, '#9c6b30'], [0.6, '#e8c48a'], [0.78, '#f7e6c4'], [1, '#fffaf0']], freq: 1.4, bands: 5, warp: 2.6, atm: '#f0c987', spin: 0.02 },
+  coral: { stops: [[0, '#2a0808'], [0.45, '#c2410c'], [0.58, '#ff7f6e'], [0.72, '#ffd0c4'], [1, '#fff']], freq: 3, warp: 1.4, atm: '#ff8a7a', spin: 0.024 },
+  teal: { stops: [[0, '#012624'], [0.45, '#0f766e'], [0.56, '#2dd4bf'], [0.64, '#e7d8a8'], [0.8, '#99f6e4'], [1, '#f0fdfa']], freq: 2.6, warp: 1, atm: '#2dd4bf', spin: 0.022 },
+  lime: { stops: [[0, '#121a00'], [0.45, '#4d7c0f'], [0.6, '#a3e635'], [0.76, '#ecfccb'], [1, '#fff']], freq: 2, bands: 6, warp: 1.5, atm: '#a3e635', spin: 0.03 },
+  night: { stops: [[0, '#05070f'], [0.5, '#1e293b'], [0.62, '#475569'], [0.8, '#94a3b8'], [1, '#e2e8f0']], freq: 3.2, warp: 1, atm: '#7dd3fc', night: '#fde68a', spin: 0.016 },
+  aurora: { stops: [[0, '#06121f'], [0.4, '#134e4a'], [0.55, '#34d399'], [0.66, '#a78bfa'], [0.8, '#f0abfc'], [1, '#fff']], freq: 1.2, bands: 4, warp: 2.8, atm: '#5eead4', spin: 0.026 },
+  mint: { stops: [[0, '#06201a'], [0.45, '#15803d'], [0.6, '#6ee7b7'], [0.75, '#fef3c7'], [1, '#fff']], freq: 3.4, warp: 0.9, atm: '#6ee7b7', spin: 0.02 },
   violet: { stops: [[0, '#12052a'], [0.45, '#4c1d95'], [0.6, '#8b5cf6'], [0.72, '#c4b5fd'], [1, '#fff']], freq: 2.4, warp: 2, atm: '#a78bfa', night: '#c4b5fd', spin: 0.022 },
 }
-const styleOf = (theme: Theme, kind: PlanetKind): Style => (kind in WORLD ? WORLD[kind as WorldStyle] : STYLES[theme][kind as BuiltinKind])
+export const styleOf = (theme: Theme, kind: PlanetKind): Style => (kind in WORLD ? WORLD[kind as WorldStyle] : STYLES[theme][kind as BuiltinKind])
 export const atmOf = (theme: Theme, kind: PlanetKind) => styleOf(theme, kind).atm
 
 // ---------- noise ----------
@@ -134,6 +150,28 @@ function texture(theme: Theme, kind: PlanetKind): Tex {
   const tex = { col, h }
   TEX.set(key, tex)
   return tex
+}
+
+/** Paints the planet's flat surface map (its texture, lit from above) into a canvas: the backdrop of a world page. */
+export function paintSurface(cv: HTMLCanvasElement, theme: Theme, kind: PlanetKind) {
+  const tex = texture(theme, kind)
+  const W = theme === 'pixel' ? 96 : TW, H = theme === 'pixel' ? 48 : TH
+  cv.width = W
+  cv.height = H
+  const ctx = cv.getContext('2d')!
+  const img = ctx.createImageData(W, H)
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const tx = Math.floor((x / W) * TW), ty = Math.floor((y / H) * TH)
+      const i = ty * TW + tx, o = (y * W + x) * 4
+      const bump = (tex.h[i] - tex.h[ty * TW + ((tx + 1) % TW)]) * 2.4
+      const k = 0.78 + bump + 0.22 * (1 - y / H)
+      img.data[o] = tex.col[i * 3] * k
+      img.data[o + 1] = tex.col[i * 3 + 1] * k
+      img.data[o + 2] = tex.col[i * 3 + 2] * k
+      img.data[o + 3] = 255
+    }
+  ctx.putImageData(img, 0, 0)
 }
 
 // ---------- per-size lookup: sphere coords + lighting ----------

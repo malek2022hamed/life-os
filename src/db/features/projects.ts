@@ -1,4 +1,5 @@
 import { T, type Ctx } from '../core'
+import { unlinkAll } from './links'
 import type { Project, ProjectStatus, Task } from '../types'
 
 const PROJECT_COLS = 'p.id,p.title,p.description,p.status,p.stopped_at,p.due_date,p.sort,p.created_at,p.updated_at,p.world_id'
@@ -30,7 +31,7 @@ export function projects(c: Ctx) {
     },
 
     deleteProject: (id: string) =>
-      c.db.batch([c.softDelete(T.tasks, 'project_id = ?', [id]), c.softDelete(T.entries, "owner_type = 'project' AND owner_id = ?", [id]), c.softDelete(T.projects, 'id = ?', [id])], [T.projects, T.tasks, T.entries]).then(() => undefined),
+      c.db.batch([c.softDelete(T.tasks, 'project_id = ?', [id]), c.softDelete(T.entries, "owner_type = 'project' AND owner_id = ?", [id]), unlinkAll(c, 'project', id), c.softDelete(T.projects, 'id = ?', [id])], [T.projects, T.tasks, T.entries, T.links]).then(() => undefined),
 
     listTasks: (projectId: string | null) =>
       c.all<Task>(

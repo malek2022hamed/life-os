@@ -2,12 +2,15 @@
 // and pauses when the tab is hidden.
 import { useEffect, useRef } from 'react'
 import { usePrefs } from '../state/prefs'
+import { useSkin } from '../state/skin'
 
 type Star = { x: number; y: number; r: number; tw: number; hue: number }
 
 export function Sky() {
   const ref = useRef<HTMLCanvasElement>(null)
-  const { theme, mode, motion } = usePrefs()
+  const { theme, mode, motion, worldLook } = usePrefs()
+  // Re-read the colours when a world's palette is put on or taken off.
+  const skin = useSkin((s) => (worldLook ? s.kind : null))
 
   useEffect(() => {
     const cv = ref.current!
@@ -112,7 +115,7 @@ export function Sky() {
       removeEventListener('resize', onResize)
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [theme, mode, motion])
+  }, [theme, mode, motion, skin])
 
   return <canvas ref={ref} className="sky" aria-hidden="true" style={{ width: '100%', height: '100%' }} />
 }

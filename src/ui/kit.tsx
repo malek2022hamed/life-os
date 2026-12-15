@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useT } from '../lib/i18n'
 import { IcCheck } from './icons'
@@ -14,14 +15,17 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       prev?.focus?.()
     }
   }, [onClose])
-  return (
+  // Rendered on <body>: cards use backdrop-filter and pages animate transforms, and either
+  // would trap a fixed-position sheet inside them.
+  return createPortal(
     <>
       <div className="scrim" onClick={onClose} />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
         <h2 className="h2">{title}</h2>
         {children}
       </div>
-    </>
+    </>,
+    document.body,
   )
 }
 

@@ -12,9 +12,14 @@ export type Body = { key: string; kind: PlanetKind; label: string; stat: string;
 const SPEED = { expressive: 1, balanced: 0.7, subtle: 0.4, reduced: 0 }
 const GOLDEN = 2.39996
 
-export function Orbit({ bodies, label }: { bodies: Body[]; label: string }) {
+export type Edge = { a: string; b: string; n: number }
+
+export function Orbit({ bodies, label, edges = [] }: { bodies: Body[]; label: string; edges?: Edge[] }) {
   const stage = useRef<HTMLDivElement>(null)
   const els = useRef<(HTMLButtonElement | null)[]>([])
+  const lines = useRef<(SVGLineElement | null)[]>([])
+  const shown = edges.filter((e) => bodies.some((b) => b.key === e.a) && bodies.some((b) => b.key === e.b))
+  const edgeKey = shown.map((e) => `${e.a}|${e.b}`).join(',')
   const [box, setBox] = useState({ w: 0, h: 0 })
   const motion = usePrefs((p) => p.motion)
   const planets = usePrefs((p) => p.planets)
@@ -46,7 +51,8 @@ export function Orbit({ bodies, label }: { bodies: Body[]; label: string }) {
     let raf = 0, t0 = 0, paused = false
     const cx = box.w / 2, cy = box.h / 2
     const place = (sec: number) => {
-      bodies.forEach((_, i) => {
+      const pos = new Map<string, [number, number]>()
+      bodies.forEach((body, i) => {
         const el = els.current[i]
         if (!el) return
         const o = orbitOf(i)
@@ -54,9 +60,18 @@ export function Orbit({ bodies, label }: { bodies: Body[]; label: string }) {
         const depth = (Math.sin(th) + 1) / 2 // 0 = far side, 1 = near side
         const x = cx + o.a * Math.cos(th)
         const y = cy + o.b * Math.sin(th)
+        pos.set(body.key, [x, y])
         el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${0.74 + 0.36 * depth})`
         el.style.zIndex = String(Math.sin(th) > 0 ? 30 + Math.round(depth * 20) : 1 + Math.round(depth * 8))
         el.style.setProperty('--dim', String(0.55 + 0.45 * depth))
+      })
+      shown.forEach((e, i) => {
+        const l = lines.current[i], p = pos.get(e.a), q = pos.get(e.b)
+        if (!l || !p || !q) return
+        l.setAttribute('x1', p[0].toFixed(1))
+        l.setAttribute('y1', p[1].toFixed(1))
+        l.setAttribute('x2', q[0].toFixed(1))
+        l.setAttribute('y2', q[1].toFixed(1))
       })
     }
     const tick = (t: number) => {
@@ -79,7 +94,7 @@ export function Orbit({ bodies, label }: { bodies: Body[]; label: string }) {
     }
     // orbitOf only depends on box and bodies.length
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [box.w, box.h, bodies.length, motion, planets])
+  }, [box.w, box.h, bodies.length, motion, planets, edgeKey])
 
   return (
     <div className="system" ref={stage} role="group" aria-label={label}>
@@ -89,6 +104,9 @@ export function Orbit({ bodies, label }: { bodies: Body[]; label: string }) {
             const o = orbitOf(r)
             return <ellipse key={r} cx={box.w / 2} cy={box.h / 2} rx={o.a} ry={o.b} />
           })}
+        {shown.map((e, i) => (
+          <line key={e.a + e.b} ref={(el) => void (lines.current[i] = el)} className="tether" style={{ strokeWidth: Math.min(4.5, 1.8 + e.n * 0.6) }} />
+        ))}
       </svg>
       <div className="star" style={{ width: star * 2, height: star * 2 }} aria-hidden="true" />
       {bodies.map((b, i) => (

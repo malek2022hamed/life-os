@@ -26,6 +26,7 @@ import { tabTransition } from './ui/vt'
 import { NowPlaying } from './ui/session'
 import { Sky } from './ui/Sky'
 import { SkinApplier } from './ui/ModuleHeader'
+import { AutoSync } from './ui/AutoSync'
 
 const DEVICE_KEY = 'lifeos-device'
 function deviceId() {
@@ -131,6 +132,7 @@ function Shell() {
         {route.name === 'insights' && <Insights />}
       </main>
 
+      <AutoSync />
       <NowPlaying hidden={route.name === 'focus' || route.name === 'routine'} />
 
       <nav className="tabbar" aria-label="Main">

@@ -27,6 +27,9 @@ interface Prefs {
   worldLook: boolean
   focusMin: number
   syncOn: boolean
+  /** Shown in Settings so you can see which Google account holds the copy. Stays on this device. */
+  account: { email: string; name: string; picture: string } | null
+  autoSync: boolean
   lastSync: number | null
   set: (p: Partial<Omit<Prefs, 'set'>>) => void
 }
@@ -48,6 +51,8 @@ export const usePrefs = create<Prefs>()(
       worldLook: true,
       focusMin: 25,
       syncOn: false,
+      account: null,
+      autoSync: true,
       lastSync: null,
       set: (p) => set(p),
     }),

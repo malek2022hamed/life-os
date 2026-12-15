@@ -13,6 +13,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { applyPrefsToDocument, usePrefs } from './state/prefs'
+import { listenForInstall } from './ui/install'
+
+listenForInstall()
 
 applyPrefsToDocument(usePrefs.getState())
 usePrefs.subscribe((p) => applyPrefsToDocument(p))

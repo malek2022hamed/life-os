@@ -30,7 +30,8 @@ npm run preview    # serve the build on http://localhost:4173
 - **Library:** books, courses, videos, articles, podcasts, films, series, games: status (queued / in progress / done / dropped), progress with units, dates set automatically, links, focus and time log.
 - **Links:** connect any project, path, routine, hobby, library item, world or space to any other. Links show on both sides and as lines between planets in the orbit.
 - **Insights:** time per planet over 7 / 30 / 90 days and plain patterns (evening/morning sessions, longest session, busiest day). Descriptive only: no scores. Weekly review with three questions, kept per week.
-- **Sync (optional):** Google Drive app-data folder, needs a Client ID: see `../docs/setup-google-sync.md`.
+- **Google account (optional):** sign in with Google to keep a copy in your own Drive (hidden app-data folder) and restore it on any device, including from the welcome screen. Saves automatically while the app is open (after changes, on leave/return, every 5 min). Without a server there is no refresh token, so about once an hour Google needs one tap: a small banner asks for it. Needs a Client ID (`VITE_GOOGLE_CLIENT_ID`, a repository variable for the Pages build): see `../docs/setup-google-sync.md`.
+- **Install as an app:** Settings → App installs it (Chrome/Edge on Android, Windows, Mac); on iPhone use Safari → Share → Add to Home Screen. Opens on its own and works offline.
 - Themes Cosmos / Pixel / Neon Drive × dark / light, four motion levels, Arabic (RTL) / English. Export/import of everything.
 
 On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (for example `npm.cmd run dev`).
@@ -47,4 +48,4 @@ On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (
 
 ## Not yet
 
-Natural-language quick capture, background notifications, automatic sync. See `../docs/phase-0/01-validation-research-ia-plan.md` §9.2.
+Natural-language quick capture, background notifications, sync while the app is closed. See `../docs/phase-0/01-validation-research-ia-plan.md` §9.2.

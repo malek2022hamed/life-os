@@ -9,7 +9,12 @@
 import type { Repo } from '../db/repo'
 
 const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim()
-const SCOPE = 'https://www.googleapis.com/auth/drive.appdata'
+// drive.appdata: the app's own hidden folder. userinfo email/profile: only to show which account is connected.
+const SCOPE = [
+  'https://www.googleapis.com/auth/drive.appdata',
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/userinfo.profile',
+].join(' ')
 const FILE = 'lifeos-sync.json'
 const API = 'https://www.googleapis.com/drive/v3'
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3'
@@ -21,7 +26,7 @@ type TokenClient = { requestAccessToken: (o?: { prompt?: string }) => void; call
 type Gis = {
   accounts: {
     oauth2: {
-      initTokenClient: (o: { client_id: string; scope: string; callback: (r: TokenResponse) => void; error_callback?: (e: { type: string }) => void }) => TokenClient
+      initTokenClient: (o: { client_id: string; scope: string; login_hint?: string; callback: (r: TokenResponse) => void; error_callback?: (e: { type: string }) => void }) => TokenClient
       revoke: (token: string, done?: () => void) => void
     }
   }
@@ -51,14 +56,23 @@ function loadGis() {
   return gisLoading
 }
 
-async function getToken(): Promise<string> {
-  if (token && token.exp > Date.now() + 60_000) return token.value
+export const hasToken = () => !!token && token.exp > Date.now() + 60_000
+
+/**
+ * A valid access token. Without a server there is no refresh token, so a new one needs the
+ * Google window, which browsers only allow right after a tap: background syncs pass
+ * interactive = false and get 'needs-tap' instead of a blocked popup.
+ */
+async function getToken(interactive = true, hint?: string): Promise<string> {
+  if (token && hasToken()) return token.value
   if (!CLIENT_ID) throw new Error('not configured')
+  if (!interactive) throw new Error('needs-tap')
   await loadGis()
   return new Promise((resolve, reject) => {
     const client = window.google!.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
       scope: SCOPE,
+      ...(hint ? { login_hint: hint } : {}),
       callback: (r) => {
         if (r.error || !r.access_token) return reject(new Error(r.error ?? 'no token'))
         token = { value: r.access_token, exp: Date.now() + (r.expires_in ?? 3600) * 1000 }
@@ -71,8 +85,10 @@ async function getToken(): Promise<string> {
   })
 }
 
+let mode: { interactive: boolean; hint?: string } = { interactive: true }
+
 async function api(path: string, init: RequestInit = {}, base = API) {
-  const tok = await getToken()
+  const tok = await getToken(mode.interactive, mode.hint)
   const res = await fetch(base + path, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${tok}` } })
   if (res.status === 401) token = null
   if (!res.ok) throw new Error(`Drive ${res.status}`)
@@ -86,9 +102,22 @@ async function findFile(): Promise<string | null> {
   return j.files?.[0]?.id ?? null
 }
 
-/** Pull, merge, push. Returns how many rows were read from Drive. */
-export async function syncNow(repo: Repo): Promise<number> {
+export type Account = { email: string; name: string; picture: string }
+
+/** Opens the Google window (call from a tap) and returns the signed-in account. */
+export async function signIn(hint?: string): Promise<Account> {
   if (!navigator.onLine) throw new Error('offline')
+  await getToken(true, hint)
+  const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', { headers: { Authorization: `Bearer ${token!.value}` } })
+  if (!r.ok) throw new Error(`userinfo ${r.status}`)
+  const j = (await r.json()) as { email?: string; name?: string; picture?: string }
+  return { email: j.email ?? '', name: j.name ?? '', picture: j.picture ?? '' }
+}
+
+/** Pull, merge, push. Returns how many rows were read from Drive. */
+export async function syncNow(repo: Repo, opts: { interactive?: boolean; hint?: string } = {}): Promise<number> {
+  if (!navigator.onLine) throw new Error('offline')
+  mode = { interactive: opts.interactive ?? true, hint: opts.hint }
   const id = await findFile()
   let read = 0
   if (id) {

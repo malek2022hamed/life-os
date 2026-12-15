@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { T, T_PROJECTS, T_TASKS } from '../db/repo'
-import { disconnect, syncConfigured, syncNow } from '../sync/drive'
+import { disconnect, signIn, syncConfigured } from '../sync/drive'
+import { runSync, useSync } from '../state/sync'
+import { install, isIOS, useInstall } from '../ui/install'
 import { useT } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
 import { MOTIONS, SPACES, THEMES, usePrefs, type Lang, type Mode } from '../state/prefs'
@@ -15,20 +17,24 @@ export function Settings() {
   const repo = useRepo()
   const prefs = usePrefs()
   const counts = useLive((r) => r.counts(), [T_PROJECTS, T_TASKS, T.paths, T.routines, T.blocks, T.sessions])
-  const [syncing, setSyncing] = useState(false)
-  const doSync = async () => {
-    setSyncing(true)
+  const syncStatus = useSync((s) => s.status)
+  const syncing = syncStatus === 'syncing'
+  const inst = useInstall()
+  const fail = (e: unknown) => {
+    const msg = String((e as Error).message)
+    toast(msg === 'offline' ? t('syncOffline') : t('syncFail', { e: msg }))
+  }
+  const doSignIn = async () => {
     try {
-      const n = await syncNow(repo)
-      prefs.set({ syncOn: true, lastSync: Date.now() })
+      const account = await signIn(prefs.account?.email)
+      prefs.set({ account })
+      const n = await runSync(repo, true)
       toast(t('syncOk', { n }))
     } catch (e) {
-      const msg = String((e as Error).message)
-      toast(msg === 'offline' ? t('syncOffline') : t('syncFail', { e: msg }))
-    } finally {
-      setSyncing(false)
+      fail(e)
     }
   }
+  const doSync = () => runSync(repo, true).then((n) => toast(t('syncOk', { n })), fail)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -135,22 +141,53 @@ export function Settings() {
       </section>
 
       <section className="card set-group">
-        <h2 className="h2">{t('sync')}</h2>
+        <h2 className="h2">{t('account')}</h2>
         {!syncConfigured ? (
           <p className="note">{t('syncSetupNeeded')}</p>
-        ) : (
+        ) : !prefs.syncOn || !prefs.account ? (
           <div className="stack">
             <p className="note">{t('syncExplain')}</p>
-            <button className="btn pri block" disabled={syncing} onClick={doSync}>
-              {syncing ? t('syncing') : prefs.syncOn ? t('syncNow') : t('syncConnect')}
+            <button className="btn block gbtn" disabled={syncing} onClick={doSignIn}>
+              <GoogleG /> {syncing ? t('syncing') : t('signInGoogle')}
             </button>
-            {prefs.lastSync && <p className="note">{t('syncLast', { d: new Date(prefs.lastSync).toLocaleString(prefs.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB') })}</p>}
-            {prefs.syncOn && (
-              <button className="btn block ghost" onClick={async () => (await disconnect(), prefs.set({ syncOn: false }))}>
-                {t('syncDisconnect')}
-              </button>
-            )}
           </div>
+        ) : (
+          <div className="stack">
+            <div className="acct">
+              {prefs.account.picture ? <img src={prefs.account.picture} alt="" referrerPolicy="no-referrer" /> : <span className="acct-ph">{(prefs.account.name || prefs.account.email).slice(0, 1)}</span>}
+              <div className="grow">
+                <b>{prefs.account.name || prefs.account.email}</b>
+                <span className="muted small" style={{ display: 'block' }} dir="ltr">{prefs.account.email}</span>
+              </div>
+              <span className={`sync-dot s-${syncStatus}`} aria-label={t(`ss_${syncStatus}`)} title={t(`ss_${syncStatus}`)} />
+            </div>
+            <p className="note">
+              {t(`ss_${syncStatus}`)}
+              {prefs.lastSync ? ` · ${t('syncLast', { d: new Date(prefs.lastSync).toLocaleString(prefs.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB') })}` : ''}
+            </p>
+            <Choice label={t('autoSync')} value={prefs.autoSync ? 'on' : 'off'} options={[['on', '✓'], ['off', '✕']]} onPick={(v) => prefs.set({ autoSync: v === 'on' })} />
+            <button className="btn pri block" disabled={syncing} onClick={doSync}>
+              {syncing ? t('syncing') : t('syncNow')}
+            </button>
+            <button className="btn block ghost" onClick={async () => (await disconnect(), prefs.set({ syncOn: false, account: null }))}>
+              {t('signOut')}
+            </button>
+            <p className="note">{t('signOutNote')}</p>
+          </div>
+        )}
+      </section>
+
+      <section className="card set-group">
+        <h2 className="h2">{t('appTitle')}</h2>
+        {inst.installed ? (
+          <p className="note">{t('appInstalled')}</p>
+        ) : inst.prompt ? (
+          <>
+            <p className="note">{t('appInstallBody')}</p>
+            <button className="btn pri block" onClick={() => install()}>{t('appInstall')}</button>
+          </>
+        ) : (
+          <p className="note">{isIOS() ? t('appInstallIOS') : t('appInstallManual')}</p>
         )}
       </section>
 
@@ -176,5 +213,17 @@ function Choice<V extends string>({ label, value, options, onPick }: { label: st
         ))}
       </div>
     </div>
+  )
+}
+
+/** Google's "G" mark, as on Google's own sign-in buttons. */
+export function GoogleG() {
+  return (
+    <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
   )
 }

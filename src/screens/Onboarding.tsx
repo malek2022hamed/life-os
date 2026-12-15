@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { useT } from '../lib/i18n'
 import { useRepo } from '../state/data'
 import { THEMES, usePrefs, type Lang } from '../state/prefs'
+import { runSync } from '../state/sync'
+import { signIn, syncConfigured } from '../sync/drive'
+import { toast } from '../ui/kit'
+import { GoogleG } from './Settings'
 
 const THEME_NAMES = { cosmos: 'Cosmos', pixel: 'Pixel', neon: 'Neon Drive' }
 
@@ -68,6 +72,32 @@ export function Onboarding() {
       >
         {t('begin')}
       </button>
+
+      {syncConfigured && (
+        <div className="set-row" style={{ textAlign: 'center' }}>
+          <span className="muted small">{t('haveBackup')}</span>
+          <button
+            className="btn block gbtn"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              try {
+                const account = await signIn()
+                prefs.set({ account })
+                await runSync(repo, true)
+                prefs.set({ onboarded: true })
+                location.hash = '#/today'
+              } catch (e) {
+                const msg = String((e as Error).message)
+                toast(msg === 'offline' ? t('syncOffline') : t('syncFail', { e: msg }))
+                setBusy(false)
+              }
+            }}
+          >
+            <GoogleG /> {t('restoreGoogle')}
+          </button>
+        </div>
+      )}
     </main>
   )
 }

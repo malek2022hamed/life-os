@@ -53,3 +53,15 @@ On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (
 ## Not yet
 
 Natural-language quick capture, background notifications, sync while the app is closed. See `../docs/phase-0/01-validation-research-ia-plan.md` §9.2.
+
+## Android app
+
+`android/` is a Capacitor project: the built web app is packed inside the APK, so the app opens
+without a browser and works offline, with data kept on the phone (Android cloud backup is off;
+use Export). `npm run build:native` builds the app files (no service worker) and copies them into
+the project. The **Android app** workflow builds and signs `life-os.apk`, installs it on an
+emulator for a first-launch check, then attaches it to a GitHub release. The signing key lives
+only in the repository secrets `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASSWORD` and in a
+private backup: every update must be signed with the same key. Google Drive sync is web-only
+(Google blocks its sign-in inside app web views); the app uses file Export/Import through the
+Android share sheet instead. Raise `versionCode` in `android/app/build.gradle` for each release.

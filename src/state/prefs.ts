@@ -2,6 +2,7 @@
 // React starts, with no flash. index.html reads the same key in a tiny inline script.
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { setBarsFor } from '../lib/native'
 
 export type Theme = 'cosmos' | 'pixel' | 'neon' | 'eclipse' | 'sanctum'
 export type Mode = 'dark' | 'light'
@@ -92,4 +93,5 @@ export function applyPrefsToDocument(p: Pick<Prefs, 'theme' | 'mode' | 'motion' 
   el.dir = p.lang === 'ar' ? 'rtl' : 'ltr'
   const bg = getComputedStyle(el).getPropertyValue('--bg').trim()
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg || '#05060d')
+  setBarsFor(p.mode)
 }

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Installs the APK on the CI emulator, walks through first launch (example project, skip tour)
+# and saves screenshots plus the app's console log, so a broken build shows up before release.
+set -u
+APK=$1; OUT=$2; PKG=io.github.malek2022hamed.lifeos
+mkdir -p "$OUT"
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+# Taps the on-screen element whose text contains $1, scrolling down until it is visible.
+tap_text() {
+  for i in 1 2 3 4 5 6; do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
+    xy=$(python3 - "$1" "$OUT/ui.xml" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+want, path = sys.argv[1], sys.argv[2]
+H = 2400
+for n in ET.parse(path).iter('node'):
+    label = (n.get('text') or '') + ' ' + (n.get('content-desc') or '')
+    if want in label:
+        x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        if y2 > y1 and 80 < (y1 + y2) // 2 < H - 200:
+            print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+)
+    if [ -n "$xy" ]; then adb shell input tap $xy; echo "tapped '$1' at $xy"; return 0; fi
+    adb shell input swipe 540 1700 540 700 300; sleep 1
+  done
+  echo "could not find '$1'"; return 1
+}
+adb install -r "$APK"
+adb logcat -c
+adb shell am start -n $PKG/.MainActivity
+sleep 20; shot 1-welcome
+tap_text 'أبدأ بمشروع تجريبي' || tap_text 'Start with an example project'
+tap_text 'يلا نبدأ' || tap_text "Let's go"
+sleep 6; shot 2-after-start
+tap_text 'تخطّي' || tap_text 'Skip' || true
+sleep 4; shot 3-app
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 4-after-back
+adb shell am force-stop $PKG; sleep 2
+adb shell am start -n $PKG/.MainActivity; sleep 15; shot 5-relaunch
+adb logcat -d | grep -iE "Capacitor|chromium|Console|lifeos" > "$OUT/logcat.txt" || true
+grep -iE "error|uncaught|exception" "$OUT/logcat.txt" | head -40 || true

@@ -1,0 +1,29 @@
+// The Android app (Capacitor) runs the same web code from files inside the APK.
+// A few things work differently there; this module keeps those differences in one place.
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
+
+export const isNative = Capacitor.isNativePlatform()
+
+/** Light or dark icons in the status and navigation bars, to match the theme. */
+export function setBarsFor(mode: 'dark' | 'light') {
+  if (!isNative) return
+  SystemBars.setStyle({ style: mode === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
+}
+
+/**
+ * Saves a text file. On the web it downloads; in the app it opens Android's share sheet,
+ * so the backup can go to Files, Google Drive, email… wherever the user picks.
+ */
+export async function saveTextFile(name: string, text: string, title: string) {
+  if (!isNative) {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+    a.download = name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+    return
+  }
+  const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')])
+  const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 })
+  await Share.share({ title, files: [uri] })
+}

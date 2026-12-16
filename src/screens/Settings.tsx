@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { T, T_PROJECTS, T_TASKS } from '../db/repo'
 import { disconnect, signIn, syncConfigured } from '../sync/drive'
+import { isNative, saveTextFile } from '../lib/native'
 import { runSync, useSync } from '../state/sync'
 import { install, isIOS, useInstall } from '../ui/install'
 import { useT } from '../lib/i18n'
@@ -43,12 +44,11 @@ export function Settings() {
 
   const doExport = async () => {
     const data = await repo.exportAll()
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `life-os-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+    try {
+      await saveTextFile(`life-os-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'Life OS')
+    } catch {
+      return // the share sheet was closed without saving
+    }
     prefs.set({ lastExport: Date.now() })
     toast(t('exported'))
   }
@@ -141,7 +141,9 @@ export function Settings() {
 
       <section className="card set-group">
         <h2 className="h2">{t('account')}</h2>
-        {!syncConfigured ? (
+        {isNative ? (
+          <p className="note">{t('syncInApp')}</p>
+        ) : !syncConfigured ? (
           <p className="note">{t('syncSetupNeeded')}</p>
         ) : !prefs.syncOn || !prefs.account ? (
           <div className="stack">

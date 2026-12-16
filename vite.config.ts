@@ -5,12 +5,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
 // Static, offline-first build: no server of our own (see docs/phase-0/02-local-first-architecture.md).
-export default defineConfig({
+// `vite build --mode native` builds the files packed into the Android app: no service worker
+// (the app's files are already on the phone).
+export default defineConfig(({ mode }) => ({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     VitePWA({
+      disable: mode === 'native',
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: ['favicon.svg'],
@@ -44,4 +47,4 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
   },
-})
+}))

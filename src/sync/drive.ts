@@ -7,6 +7,7 @@
 //   the same moment one upload can replace the other, but nothing is lost: each device still
 //   has its own rows and puts them back on its next sync.
 import type { Repo } from '../db/repo'
+import { Capacitor } from '@capacitor/core'
 
 const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim()
 // drive.appdata: the app's own hidden folder. userinfo email/profile: only to show which account is connected.
@@ -19,7 +20,8 @@ const FILE = 'lifeos-sync.json'
 const API = 'https://www.googleapis.com/drive/v3'
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3'
 
-export const syncConfigured = !!CLIENT_ID
+// Google blocks its sign-in inside app web views, so the Android app uses file backups instead.
+export const syncConfigured = !!CLIENT_ID && !Capacitor.isNativePlatform()
 
 type TokenResponse = { access_token?: string; expires_in?: number; error?: string }
 type TokenClient = { requestAccessToken: (o?: { prompt?: string }) => void; callback: (r: TokenResponse) => void }

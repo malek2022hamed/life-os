@@ -1,10 +1,12 @@
 name: Android app
 
+# Builds the real Android app: the web app packed inside the APK (Capacitor), so it opens
+# with no browser and works offline. Signed with the key from repository secrets.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/android.yml']
+    paths: ['android/**', 'src/**', 'capacitor.config.ts', 'package.json', '.github/workflows/android.yml', '.github/scripts/android-smoke.sh']
 
 permissions:
   contents: write
@@ -14,60 +16,80 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Point Bubblewrap at the JDK and the Android SDK
-        run: |
-          mkdir -p ~/.bubblewrap
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
-          # Bubblewrap looks for sdkmanager under tools/bin; the runner ships it under cmdline-tools/latest.
-          [ -e "$ANDROID_HOME/tools" ] || ln -s "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.1.0" "platforms;android-36" > /dev/null
-
+          java-version: '21'
+      - run: npm ci
+      - run: npm test
+      - name: Build the app files and copy them into the Android project
+        run: npm run build:native
       - name: Signing key (from secrets, never committed)
-        working-directory: android
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-        run: echo "$KS" | base64 -d > android.keystore
-
-      - name: Generate the Android project
-        working-directory: android
-        run: npx --yes @bubblewrap/cli@1.28.1 update --skipVersionUpgrade --manifest=./twa-manifest.json
-
-      - name: Build and sign
+        run: echo "$KS" | base64 -d > "$RUNNER_TEMP/lifeos.p12"
+      - name: Build and sign the APK
         working-directory: android
         env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          LIFEOS_KEYSTORE: ${{ runner.temp }}/lifeos.p12
+          LIFEOS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          npx --yes @bubblewrap/cli@1.28.1 build --skipPwaValidation --manifest=./twa-manifest.json
-          cp app-release-signed.apk life-os.apk
-
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/life-os.apk"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$GITHUB_WORKSPACE/life-os.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: life-os-android
-          path: |
-            android/life-os.apk
-            android/app-release-bundle.aab
+          name: life-os-apk
+          path: life-os.apk
 
+  emulator-check:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: life-os-apk
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash .github/scripts/android-smoke.sh life-os.apk smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-screens
+          path: smoke
+
+  release:
+    needs: emulator-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: life-os-apk
       - name: Attach the APK to a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(node -p "require('./android/twa-manifest.json').appVersionName")
+          v=$(node -p "require('./package.json').version")
           tag="android-v$v"
-          notes="Install on Android: open this page on the phone, download life-os.apk, open it and allow installing from this source. The app opens the live site full screen; your data stays on the phone."
+          notes="Life OS for Android. Install: open this page on the phone, download life-os.apk, open it and allow installing from this source. Everything is inside the app and works offline; your data stays on the phone."
           if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" android/life-os.apk --clobber
+            gh release upload "$tag" life-os.apk --clobber
           else
-            gh release create "$tag" android/life-os.apk --title "Life OS $v for Android" --notes "$notes"
+            gh release create "$tag" life-os.apk --title "Life OS $v for Android" --notes "$notes" --latest
           fi

@@ -11,6 +11,8 @@ import type { Repo } from '../db/repo'
 import { Capacitor } from '@capacitor/core'
 
 const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim()
+// The iPhone app signs in with its own (public) iOS client of the same Google Cloud project.
+const IOS_CLIENT_ID = (import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID as string | undefined)?.trim()
 // drive.appdata: the app's own hidden folder. userinfo email/profile: only to show which account is connected.
 const SCOPE = [
   'https://www.googleapis.com/auth/drive.appdata',
@@ -24,12 +26,12 @@ const UPLOAD = 'https://www.googleapis.com/upload/drive/v3'
 const NATIVE = Capacitor.isNativePlatform()
 export const syncConfigured = !!CLIENT_ID
 
-// ---- Android app: Google's native sign-in and authorization (same web client, same scopes) ----
+// ---- Android and iPhone apps: Google's native sign-in and authorization (same web client, same scopes) ----
 type Social = typeof import('@capgo/capacitor-social-login').SocialLogin
 let social: Promise<Social> | null = null
 function nativeGoogle() {
   social ??= import('@capgo/capacitor-social-login').then(async ({ SocialLogin }) => {
-    await SocialLogin.initialize({ google: { webClientId: CLIENT_ID, mode: 'online' } })
+    await SocialLogin.initialize({ google: { webClientId: CLIENT_ID, iOSClientId: IOS_CLIENT_ID, mode: 'online' } })
     return SocialLogin
   })
   return social
@@ -37,7 +39,7 @@ function nativeGoogle() {
 async function nativeToken(interactive: boolean): Promise<string> {
   const g = await nativeGoogle()
   if (!interactive) {
-    // Android hands out a fresh token without any window once the user has said yes before.
+    // Once the user has said yes, the phone hands out a fresh token without any window.
     const logged = await g.isLoggedIn({ provider: 'google' }).catch(() => ({ isLoggedIn: false }))
     if (!logged.isLoggedIn) throw new Error('needs-tap')
     const r = await g.getAuthorizationCode({ provider: 'google' }).catch(() => null)

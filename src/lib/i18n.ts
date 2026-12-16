@@ -15,6 +15,7 @@ const ar = {
   // onboarding
   welcomeTitle: 'أهلاً بيك',
   welcomeBody: 'بياناتك بتتحفظ على جهازك. ولو حبيت، تقدر تحفظ نسخة على Google Drive بتاعك.',
+  welcomeBodyApp: 'بياناتك بتتحفظ على موبايلك بس. وتقدر تاخد منها نسخة من الإعدادات وقت ما تحب.',
   pickLook: 'اختار الشكل',
   howStart: 'تحب تبدأ إزاي؟',
   startEmpty: 'أبدأ فاضي',
@@ -470,6 +471,7 @@ const en: Dict = {
   edit: 'Edit',
   welcomeTitle: 'Welcome',
   welcomeBody: 'Your data is stored on this device. If you like, you can keep a copy in your own Google Drive.',
+  welcomeBodyApp: 'Your data stays on this phone. You can save a copy from Settings whenever you like.',
   pickLook: 'Pick a look',
   howStart: 'How do you want to start?',
   startEmpty: 'Start empty',

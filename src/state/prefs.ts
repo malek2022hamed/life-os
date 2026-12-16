@@ -3,14 +3,17 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type Theme = 'cosmos' | 'pixel' | 'neon'
+export type Theme = 'cosmos' | 'pixel' | 'neon' | 'renaissance'
 export type Mode = 'dark' | 'light'
 export type Motion = 'expressive' | 'balanced' | 'subtle' | 'reduced'
 export type Lang = 'ar' | 'en'
 
-export const THEMES: Theme[] = ['cosmos', 'pixel', 'neon']
+export const THEMES: Theme[] = ['cosmos', 'pixel', 'neon', 'renaissance']
+export const THEME_NAMES: Record<Theme, string> = { cosmos: 'Cosmos', pixel: 'Pixel', neon: 'Neon Drive', renaissance: 'Renaissance' }
 export const MOTIONS: Motion[] = ['expressive', 'balanced', 'subtle', 'reduced']
 export const PREFS_KEY = 'lifeos-prefs'
+/** First word of a Google display name, used for the greeting. */
+export const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? ''
 export type SpaceKey = 'projects' | 'learning' | 'fitness' | 'hobbies' | 'library' | 'insights'
 export const SPACES: SpaceKey[] = ['projects', 'learning', 'fitness', 'hobbies', 'library', 'insights']
 
@@ -20,6 +23,10 @@ interface Prefs {
   motion: Motion
   lang: Lang
   onboarded: boolean
+  /** What the app calls you (greeting, tour). Stays on this device. */
+  name: string
+  /** The animated walkthrough has been shown once. */
+  tourSeen: boolean
   lastExport: number | null
   spaces: Record<SpaceKey, boolean>
   planets: boolean
@@ -45,6 +52,8 @@ export const usePrefs = create<Prefs>()(
       motion: systemMotion(),
       lang: 'ar',
       onboarded: false,
+      name: '',
+      tourSeen: false,
       lastExport: null,
       spaces: { projects: true, learning: true, fitness: true, hobbies: true, library: true, insights: true },
       planets: true,

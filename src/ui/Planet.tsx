@@ -45,6 +45,17 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     library: { stops: [[0, '#1a1600'], [0.5, '#c9a800'], [0.66, '#ffe66b'], [1, '#fffbe0']], freq: 1.2, bands: 9, warp: 0.6, atm: '#ffe66b', spin: 0.02 },
     insights: { stops: [[0, '#2a0a00'], [0.5, '#ff5c3d'], [0.68, '#ff8c6b'], [1, '#fff']], freq: 1.6, bands: 7, warp: 1.6, atm: '#ff8c6b', spin: 0.028 },
   },
+  renaissance: {
+    projects: { stops: [[0, '#0f1a3d'], [0.45, '#1f3a8a'], [0.6, '#3b5bb8'], [0.72, '#d9a843'], [1, '#fff1c1']], freq: 2.6, warp: 1.6, ring: '#d9a843', atm: '#8fa8e8', spin: 0.016 },
+    learning: { stops: [[0, '#0d2a26'], [0.45, '#2f6f62'], [0.6, '#7fb8a4'], [0.75, '#e8dcc0'], [1, '#fff8e6']], freq: 2.4, warp: 0.9, atm: '#7fb8a4', spin: 0.02 },
+    fitness: { stops: [[0, '#2a0c05'], [0.45, '#8c2f1c'], [0.62, '#c8553a'], [0.78, '#e8a06a'], [1, '#fbe3c0']], freq: 3, warp: 1.6, atm: '#e07a55', night: '#ffb070', spin: 0.024 },
+    calendar: { stops: [[0, '#3a2608'], [0.4, '#8a6420'], [0.55, '#d9a843'], [0.7, '#f7e3a3'], [1, '#fffaf0']], freq: 1.1, bands: 9, warp: 0.8, atm: '#e8c060', spin: 0.028 },
+    focus: { stops: [[0, '#0b1433'], [0.45, '#1f3a8a'], [0.6, '#5878c8'], [0.72, '#f2d27a'], [1, '#fff6cc']], freq: 1.6, bands: 4, warp: 3, atm: '#f2d27a', spin: 0.02 },
+    settings: { stops: [[0, '#7d776c'], [0.35, '#cfc8b8'], [0.6, '#eee8dc'], [1, '#ffffff']], freq: 2.2, bands: 3, warp: 3.2, atm: '#e8e0cc', spin: 0.012 },
+    hobbies: { stops: [[0, '#2a1405'], [0.45, '#8a4a1a'], [0.62, '#c98a3a'], [0.78, '#eac07a'], [1, '#fff2d6']], freq: 2.6, warp: 2, atm: '#e0a050', spin: 0.022 },
+    library: { stops: [[0, '#3a2a18'], [0.45, '#7a5a36'], [0.62, '#c8a878'], [0.78, '#eadbb8'], [1, '#fbf4e2']], freq: 3.4, warp: 0.8, atm: '#d8bc8a', spin: 0.018 },
+    insights: { stops: [[0, '#2a0610'], [0.45, '#7a1a2e'], [0.62, '#b8405a'], [0.76, '#e8a0a8'], [1, '#fff']], freq: 1.5, bands: 6, warp: 1.8, atm: '#e07a8a', spin: 0.026 },
+  },
 }
 
 /** Looks for user-created worlds: the same in every theme (Pixel still renders them pixelated). */
@@ -64,6 +75,17 @@ const WORLD: Record<WorldStyle, Style> = {
   aurora: { stops: [[0, '#06121f'], [0.4, '#134e4a'], [0.55, '#34d399'], [0.66, '#a78bfa'], [0.8, '#f0abfc'], [1, '#fff']], freq: 1.2, bands: 4, warp: 2.8, atm: '#5eead4', spin: 0.026 },
   mint: { stops: [[0, '#06201a'], [0.45, '#15803d'], [0.6, '#6ee7b7'], [0.75, '#fef3c7'], [1, '#fff']], freq: 3.4, warp: 0.9, atm: '#6ee7b7', spin: 0.02 },
   violet: { stops: [[0, '#12052a'], [0.45, '#4c1d95'], [0.6, '#8b5cf6'], [0.72, '#c4b5fd'], [1, '#fff']], freq: 2.4, warp: 2, atm: '#a78bfa', night: '#c4b5fd', spin: 0.022 },
+  // Added with the Renaissance theme: painters' pigments and a few more skies.
+  starry: { stops: [[0, '#0b1433'], [0.42, '#1f3a8a'], [0.58, '#4f6fc4'], [0.7, '#9fb4e6'], [0.8, '#f2d27a'], [1, '#fff6cc']], freq: 1.4, bands: 3, warp: 3.4, atm: '#f2d27a', night: '#f2d27a', spin: 0.02 },
+  marble: { stops: [[0, '#6f695e'], [0.3, '#bdb5a4'], [0.55, '#ece6da'], [1, '#ffffff']], freq: 2.2, bands: 3, warp: 3.2, atm: '#e8e0cc', spin: 0.012 },
+  fresco: { stops: [[0, '#3a1a0c'], [0.42, '#9a4a2a'], [0.56, '#d08a5a'], [0.68, '#8fb3a8'], [0.82, '#efe0c0'], [1, '#fff8ea']], freq: 2.6, warp: 1.4, atm: '#e0a07a', spin: 0.018 },
+  gilded: { stops: [[0, '#2a1a04'], [0.35, '#7a5410'], [0.5, '#d9a843'], [0.6, '#1f1a12'], [0.7, '#f2d27a'], [1, '#fffaf0']], freq: 4.2, warp: 0.4, ring: '#f2d27a', atm: '#f2c04a', spin: 0.02 },
+  sepia: { stops: [[0, '#2e2012'], [0.45, '#6e5032'], [0.62, '#b8966a'], [0.78, '#e6d4b0'], [1, '#fbf4e2']], freq: 3.2, warp: 1, atm: '#d8bc8a', spin: 0.016 },
+  lapis: { stops: [[0, '#060c26'], [0.45, '#14307a'], [0.6, '#2f56c0'], [0.7, '#d9b44a'], [0.76, '#2f56c0'], [1, '#c9d6f5']], freq: 3.6, warp: 1.2, atm: '#6f8fe0', spin: 0.02 },
+  nebula: { stops: [[0, '#0a0418'], [0.4, '#3b0f5c'], [0.55, '#b0306a'], [0.68, '#f08a4b'], [0.82, '#fde2b0'], [1, '#fff']], freq: 1.6, warp: 2.8, atm: '#f08aa8', night: '#ffd6a0', spin: 0.024 },
+  jade: { stops: [[0, '#03201a'], [0.45, '#0b6b4f'], [0.6, '#3fb58a'], [0.74, '#bfeadb'], [1, '#f4fff9']], freq: 2.8, bands: 2, warp: 2.2, atm: '#5fd3a8', spin: 0.02 },
+  crimson: { stops: [[0, '#1f0306'], [0.45, '#7a0f1e'], [0.6, '#c0283a'], [0.74, '#f08a8a'], [1, '#fff0f0']], freq: 2, bands: 5, warp: 1.6, atm: '#f06a7a', spin: 0.026 },
+  obsidian: { stops: [[0, '#050507'], [0.5, '#16161c'], [0.62, '#34343f'], [0.7, '#9a7dff'], [0.74, '#22222a'], [1, '#5a5a66']], freq: 3, warp: 1.8, ring: '#9a7dff', atm: '#9a7dff', night: '#b9a4ff', spin: 0.018 },
 }
 export const styleOf = (theme: Theme, kind: PlanetKind): Style => (kind in WORLD ? WORLD[kind as WorldStyle] : STYLES[theme][kind as BuiltinKind])
 export const atmOf = (theme: Theme, kind: PlanetKind) => styleOf(theme, kind).atm
@@ -129,6 +151,7 @@ function texture(theme: Theme, kind: PlanetKind): Tex {
   const col = new Uint8ClampedArray(TW * TH * 3)
   const h = new Float32Array(TW * TH)
   const seed = kind.length * 7.3 + theme.length * 3.1
+  const paint = theme === 'renaissance'
   for (let y = 0; y < TH; y++) {
     const lat = (y / (TH - 1) - 0.5) * Math.PI
     for (let x = 0; x < TW; x++) {
@@ -138,6 +161,8 @@ function texture(theme: Theme, kind: PlanetKind): Tex {
       const w = st.warp ? fbm(nx * f + seed, ny * f, nz * f, 3) * st.warp : 0
       let v = fbm(nx * f + w + seed, ny * f + w, nz * f - w)
       if (st.bands) v = 0.5 + 0.5 * Math.sin(ny * st.bands * Math.PI + (v - 0.5) * 6 * (st.warp ?? 1))
+      // Renaissance: visible brushwork — short streaks running along the planet's turn.
+      if (paint) v += (vnoise(nx * 5 + seed, ny * 46, nz * 5) - 0.5) * 0.16
       v = Math.min(1, Math.max(0, (v - 0.5) * 1.6 + 0.5))
       const c = ramp(st.stops, v)
       const i = y * TW + x

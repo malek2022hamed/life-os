@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { useT } from '../lib/i18n'
 import { useRepo } from '../state/data'
-import { THEMES, usePrefs, type Lang } from '../state/prefs'
+import { firstName, THEMES, THEME_NAMES, usePrefs, type Lang } from '../state/prefs'
 import { runSync } from '../state/sync'
 import { signIn, syncConfigured } from '../sync/drive'
 import { toast } from '../ui/kit'
 import { GoogleG } from './Settings'
 
-const THEME_NAMES = { cosmos: 'Cosmos', pixel: 'Pixel', neon: 'Neon Drive' }
 
 /** First run. The database is empty; the user chooses whether to add one labelled example. */
 export function Onboarding() {
@@ -28,6 +27,11 @@ export function Onboarding() {
       </div>
       <h1 className="h1">{t('welcomeTitle')}</h1>
       <p className="muted" style={{ margin: 0 }}>{t('welcomeBody')}</p>
+
+      <label className="set-row name-field">
+        <b>{t('yourName')}</b>
+        <input className="input" value={prefs.name} maxLength={40} autoComplete="given-name" placeholder={t('namePh')} onChange={(e) => prefs.set({ name: e.target.value })} />
+      </label>
 
       <div className="set-row">
         <b>{t('pickLook')}</b>
@@ -66,7 +70,7 @@ export function Onboarding() {
         onClick={async () => {
           setBusy(true)
           if (example) await repo.addExample(prefs.lang)
-          prefs.set({ onboarded: true })
+          prefs.set({ onboarded: true, name: prefs.name.trim() })
           location.hash = example ? '#/projects' : '#/today'
         }}
       >
@@ -83,7 +87,7 @@ export function Onboarding() {
               setBusy(true)
               try {
                 const account = await signIn()
-                prefs.set({ account })
+                prefs.set({ account, name: prefs.name || firstName(account.name) })
                 await runSync(repo, true)
                 prefs.set({ onboarded: true })
                 location.hash = '#/today'

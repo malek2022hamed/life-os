@@ -4,7 +4,7 @@ import { T, type Ctx } from '../core'
 import { unlinkAll } from './links'
 import type { Path, Project, Routine } from '../types'
 
-export const WORLD_STYLES = ['ocean', 'ember', 'moss', 'rose', 'storm', 'gold', 'ice', 'violet', 'sand', 'coral', 'teal', 'lime', 'night', 'aurora', 'mint'] as const
+export const WORLD_STYLES = ['ocean', 'ember', 'moss', 'rose', 'storm', 'gold', 'ice', 'violet', 'sand', 'coral', 'teal', 'lime', 'night', 'aurora', 'mint', 'starry', 'marble', 'fresco', 'gilded', 'sepia', 'lapis', 'nebula', 'jade', 'crimson', 'obsidian'] as const
 export type WorldStyle = (typeof WORLD_STYLES)[number]
 
 export interface World {

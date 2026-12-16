@@ -40,7 +40,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: 'drawing', name: l('رسم', 'Drawing'), blurb: l('اسكتشات، تمارين، وأفكار رسم', 'Sketches, drills and ideas'),
-    style: 'coral', icon: 'M12 19l7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6M11 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', days: [1, 3, 5], minutes: 30,
+    style: 'fresco', icon: 'M12 19l7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6M11 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', days: [1, 3, 5], minutes: 30,
     sections: [
       S('skills', l('تمارين ومهارات', 'Drills & skills'), l('اتعلمتها', 'Learned'), [l('خطوط وأشكال أساسية', 'Lines and basic shapes'), l('منظور بنقطة واحدة', 'One-point perspective'), l('ظل ونور', 'Light and shadow'), l('نِسَب الوجه', 'Face proportions'), l('رسم سريع للحركة (Gesture)', 'Gesture drawing')]),
       S('ideas', l('أفكار رسم', 'Drawing ideas'), l('رسمتها', 'Drawn'), [l('كوب على الترابيزة', 'A cup on the table'), l('اسكتش في الشارع', 'A street sketch'), l('إيدك في 3 أوضاع', 'Your hand in 3 poses')]),
@@ -88,7 +88,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: 'writing', name: l('كتابة', 'Writing'), blurb: l('كتابات، عادات كتابة، وأفكار', 'Pieces, habits and ideas'),
-    style: 'sand', icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', days: [0, 2, 4], minutes: 30,
+    style: 'sepia', icon: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', days: [0, 2, 4], minutes: 30,
     sections: [
       S('pieces', l('كتابات', 'Pieces'), l('خلصتها', 'Finished'), [l('مقال قصير', 'A short essay'), l('قصة قصيرة', 'A short story'), l('رسالة لنفسك بعد سنة', 'A letter to yourself in a year')]),
       S('habits', l('عادات', 'Habits'), l('ثابتة', 'Stuck'), [l('300 كلمة في اليوم', '300 words a day'), l('مراجعة مسودة كل أسبوع', 'Revise a draft weekly')]),

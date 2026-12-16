@@ -116,13 +116,14 @@ export function ModuleHeader({
   )
 }
 
-type Family = 'embers' | 'streaks' | 'orbit' | 'twinkle' | 'snow' | 'spores'
+type Family = 'embers' | 'streaks' | 'orbit' | 'twinkle' | 'snow' | 'spores' | 'leaf'
 const FAMILY: Record<string, Family> = {
   ember: 'embers', coral: 'embers', hobbies: 'embers', fitness: 'embers',
   storm: 'streaks', learning: 'streaks', focus: 'streaks', sand: 'streaks',
   violet: 'orbit', projects: 'orbit', night: 'orbit',
   rose: 'twinkle', gold: 'twinkle', insights: 'twinkle', library: 'twinkle', calendar: 'twinkle',
-  ice: 'snow', settings: 'snow',
+  ice: 'snow', settings: 'snow', marble: 'snow',
+  starry: 'twinkle', gilded: 'twinkle', lapis: 'twinkle', nebula: 'orbit', obsidian: 'orbit', crimson: 'embers', fresco: 'spores', sepia: 'streaks', jade: 'spores',
 }
 const SPEED = { expressive: 1, balanced: 0.7, subtle: 0.4, reduced: 0 }
 
@@ -137,7 +138,8 @@ function Particles({ kind }: { kind: PlanetKind }) {
     const W = (cv.width = Math.max(1, Math.round(cv.clientWidth * q)))
     const H = (cv.height = Math.max(1, Math.round(cv.clientHeight * q)))
     const c = cv.getContext('2d')!
-    const fam: Family = FAMILY[kind] ?? 'spores'
+    // Renaissance: flakes of gold leaf drift down in every world.
+    const fam: Family = theme === 'renaissance' ? 'leaf' : FAMILY[kind] ?? 'spores'
     const col = styleOf(theme, kind).atm
     let seed = String(kind).length * 977 + 13
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -177,6 +179,21 @@ function Particles({ kind }: { kind: PlanetKind }) {
         } else if (fam === 'twinkle') {
           const tw = Math.abs(Math.sin(T * 2.2 + p.p * 3))
           dot(p.x + Math.sin(T * 0.3 + p.p) * 10 * q, p.y, (0.8 + p.z * 1.5) * q, 0.12 + 0.75 * tw)
+        } else if (fam === 'leaf') {
+          const x = (p.x + Math.sin(T * 0.7 + p.p) * 22 * q + W) % W, y = (p.y + T * 9 * sp) % H
+          const flip = Math.cos(T * (1.2 + p.z) + p.p), s = (3 + p.z * 5) * q
+          c.globalAlpha = (0.35 + 0.5 * p.z) * (0.45 + 0.55 * Math.abs(flip))
+          c.fillStyle = p.z > 0.55 ? '#f2d27a' : col
+          c.save()
+          c.translate(x, y)
+          c.rotate(p.p + T * 0.5 * (p.z - 0.5))
+          c.scale(1, Math.max(0.15, Math.abs(flip)))
+          c.beginPath()
+          c.moveTo(-s, -s * 0.4); c.lineTo(s * 0.7, -s * 0.6); c.lineTo(s, s * 0.5); c.lineTo(-s * 0.6, s * 0.6)
+          c.closePath()
+          c.fill()
+          c.restore()
+          c.fillStyle = col
         } else if (fam === 'snow') {
           dot((p.x + Math.sin(T * 0.6 + p.p) * 14 * q + W) % W, (p.y + T * 14 * sp) % H, (1 + p.z * 1.6) * q, a + 0.2)
         } else {

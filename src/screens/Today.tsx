@@ -14,6 +14,7 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
   const t = useT()
   const repo = useRepo()
   const lang = usePrefs((p) => p.lang)
+  const name = usePrefs((p) => p.name.trim())
   const day = localDay()
   const [picking, setPicking] = useState(false)
   const data = useLive(
@@ -45,7 +46,7 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
     <div className="page page-enter">
       <header>
         <p className="eyebrow">{dateStr}</p>
-        <h1 className="h1">{hour < 15 ? t('goodMorning') : t('goodEvening')}</h1>
+        <h1 className="h1">{hour < 15 ? t('goodMorning') : t('goodEvening')}{name ? (lang === 'ar' ? ` يا ${name}` : `, ${name}`) : ''}</h1>
       </header>
 
       {isEmpty ? (

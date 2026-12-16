@@ -11,6 +11,7 @@ import { Insights } from './screens/Insights'
 import { Library, MediaPage } from './screens/Library'
 import { Learning, PathPage } from './screens/Learning'
 import { Onboarding } from './screens/Onboarding'
+import { Tour } from './screens/Tour'
 import { Spaces, WorldPage } from './screens/Spaces'
 import { ProjectPage } from './screens/ProjectPage'
 import { Projects } from './screens/Projects'
@@ -89,6 +90,7 @@ function BootError({ kind, onRetry }: { kind: 'locked' | 'failed'; onRetry: () =
 
 function Gate() {
   const onboarded = usePrefs((p) => p.onboarded)
+  const tourSeen = usePrefs((p) => p.tourSeen)
   const set = usePrefs((p) => p.set)
   const counts = useLive((r) => r.counts(), [T_PROJECTS])
   // Preferences were cleared but data exists: don't show first-run again.
@@ -96,7 +98,13 @@ function Gate() {
     if (!onboarded && counts && counts.projects + counts.tasks > 0) set({ onboarded: true })
   }, [onboarded, counts, set])
   if (!counts) return null
-  return onboarded ? <Shell /> : <Onboarding />
+  if (!onboarded) return <Onboarding />
+  return (
+    <>
+      <Shell />
+      {!tourSeen && <Tour />}
+    </>
+  )
 }
 
 function Shell() {

@@ -5,12 +5,11 @@ import { runSync, useSync } from '../state/sync'
 import { install, isIOS, useInstall } from '../ui/install'
 import { useT } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
-import { MOTIONS, SPACES, THEMES, usePrefs, type Lang, type Mode } from '../state/prefs'
+import { firstName, MOTIONS, SPACES, THEMES, THEME_NAMES, usePrefs, type Lang, type Mode } from '../state/prefs'
 import { themeTransition } from '../ui/vt'
 import { IcDownload, IcUpload } from '../ui/icons'
 import { toast } from '../ui/kit'
 
-const THEME_NAMES = { cosmos: 'Cosmos', pixel: 'Pixel', neon: 'Neon Drive' }
 
 export function Settings() {
   const t = useT()
@@ -27,7 +26,7 @@ export function Settings() {
   const doSignIn = async () => {
     try {
       const account = await signIn(prefs.account?.email)
-      prefs.set({ account })
+      prefs.set({ account, name: prefs.name || firstName(account.name) })
       const n = await runSync(repo, true)
       toast(t('syncOk', { n }))
     } catch (e) {
@@ -179,6 +178,11 @@ export function Settings() {
 
       <section className="card set-group">
         <h2 className="h2">{t('appTitle')}</h2>
+        <label className="set-row name-field">
+          <b>{t('yourName')}</b>
+          <input className="input" value={prefs.name} maxLength={40} autoComplete="given-name" placeholder={t('namePh')} onChange={(e) => prefs.set({ name: e.target.value })} />
+        </label>
+        <button className="btn block" onClick={() => prefs.set({ tourSeen: false })}>{t('tourReplay')}</button>
         {inst.installed ? (
           <p className="note">{t('appInstalled')}</p>
         ) : inst.prompt ? (
@@ -196,7 +200,9 @@ export function Settings() {
         <p className="note">{t('soonItems')}</p>
       </section>
 
-      <p className="note" style={{ textAlign: 'center' }}>{t('about', { v: __APP_VERSION__ })}</p>
+      <p className="note" style={{ textAlign: 'center' }}>
+        {t('about', { v: __APP_VERSION__ })} · <a href="./privacy.html" target="_blank" rel="noopener" style={{ color: 'inherit' }}>{t('privacy')}</a>
+      </p>
     </div>
   )
 }

@@ -18,7 +18,7 @@ for n in ET.parse(path).iter('node'):
     label = (n.get('text') or '') + ' ' + (n.get('content-desc') or '')
     if want in label:
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
-        if y2 > y1 and 80 < (y1 + y2) // 2 < H - 200:
+        if y2 > y1 and 80 < (y1 + y2) // 2 < H - 60:
             print((x1 + x2) // 2, (y1 + y2) // 2); break
 PY
 )

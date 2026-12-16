@@ -9,7 +9,71 @@ export type BuiltinKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'fo
 export type PlanetKind = BuiltinKind | WorldStyle
 
 type Stop = [number, string]
-type Style = { stops: Stop[]; freq: number; bands?: number; warp?: number; ring?: string; atm: string; night?: string; spin: number }
+type Style = {
+  stops: Stop[]; freq: number; bands?: number; warp?: number; ring?: string; atm: string; night?: string; spin: number
+  /** Glowing veins (lava, blood, gold) cut into the surface, and how brightly they glow (default 1). */
+  cracks?: string; crackGlow?: number
+  /** Impact craters, as a count. */
+  craters?: number
+  /** Rock or ice shards standing out of the surface, in this colour. */
+  spikes?: string
+  /** A wreath of thorny vines in place of a plain ring, in this colour. */
+  thorns?: string
+  /** A small moon on its own orbit, in this colour. */
+  moon?: string
+}
+
+/** Looks for user-created worlds: the same in every theme (Pixel still renders them pixelated). */
+const WORLD: Record<WorldStyle, Style> = {
+  ocean: { stops: [[0, '#031b3a'], [0.5, '#0a5bd8'], [0.56, '#2fd0c7'], [0.62, '#3c8a3a'], [0.8, '#7a6a3a'], [1, '#f4f4f4']], freq: 2.2, warp: 0.8, atm: '#5fb6ff', night: '#ffd27a', spin: 0.02 },
+  ember: { stops: [[0, '#1a0500'], [0.5, '#5a1300'], [0.66, '#e0401a'], [0.8, '#ffb02e'], [1, '#fff3b0']], freq: 3.4, warp: 1.8, atm: '#ff7a3d', night: '#ff5a00', spin: 0.024 },
+  moss: { stops: [[0, '#0e1f0a'], [0.45, '#2f5a1e'], [0.62, '#7cb342'], [0.78, '#c5e1a5'], [1, '#f1f8e9']], freq: 2.8, warp: 1.2, atm: '#9ccc65', spin: 0.02 },
+  rose: { stops: [[0, '#2a0a1e'], [0.45, '#9d2a6a'], [0.6, '#f472b6'], [0.75, '#fbcfe8'], [1, '#fff']], freq: 1.3, bands: 7, warp: 1.3, atm: '#f472b6', spin: 0.026 },
+  storm: { stops: [[0, '#0d1220'], [0.45, '#2b3a55'], [0.6, '#6b7fa3'], [0.75, '#c9d6ea'], [1, '#fff']], freq: 1.6, bands: 4, warp: 2.4, atm: '#93a8cf', spin: 0.03 },
+  gold: { stops: [[0, '#2a1a00'], [0.4, '#7a5200'], [0.58, '#e0a82e'], [0.72, '#ffe08a'], [1, '#fffbe6']], freq: 1.1, bands: 10, warp: 0.7, atm: '#ffd166', spin: 0.028 },
+  ice: { stops: [[0, '#0b2a40'], [0.45, '#3f88b5'], [0.6, '#bfe6ff'], [0.75, '#eef9ff'], [1, '#fff']], freq: 3, warp: 0.9, atm: '#bfe6ff', spin: 0.016 },
+  sand: { stops: [[0, '#2a1c0a'], [0.45, '#9c6b30'], [0.6, '#e8c48a'], [0.78, '#f7e6c4'], [1, '#fffaf0']], freq: 1.4, bands: 5, warp: 2.6, atm: '#f0c987', spin: 0.02 },
+  coral: { stops: [[0, '#2a0808'], [0.45, '#c2410c'], [0.58, '#ff7f6e'], [0.72, '#ffd0c4'], [1, '#fff']], freq: 3, warp: 1.4, atm: '#ff8a7a', spin: 0.024 },
+  teal: { stops: [[0, '#012624'], [0.45, '#0f766e'], [0.56, '#2dd4bf'], [0.64, '#e7d8a8'], [0.8, '#99f6e4'], [1, '#f0fdfa']], freq: 2.6, warp: 1, atm: '#2dd4bf', spin: 0.022 },
+  lime: { stops: [[0, '#121a00'], [0.45, '#4d7c0f'], [0.6, '#a3e635'], [0.76, '#ecfccb'], [1, '#fff']], freq: 2, bands: 6, warp: 1.5, atm: '#a3e635', spin: 0.03 },
+  night: { stops: [[0, '#05070f'], [0.5, '#1e293b'], [0.62, '#475569'], [0.8, '#94a3b8'], [1, '#e2e8f0']], freq: 3.2, warp: 1, atm: '#7dd3fc', night: '#fde68a', spin: 0.016 },
+  aurora: { stops: [[0, '#06121f'], [0.4, '#134e4a'], [0.55, '#34d399'], [0.66, '#a78bfa'], [0.8, '#f0abfc'], [1, '#fff']], freq: 1.2, bands: 4, warp: 2.8, atm: '#5eead4', spin: 0.026 },
+  mint: { stops: [[0, '#06201a'], [0.45, '#15803d'], [0.6, '#6ee7b7'], [0.75, '#fef3c7'], [1, '#fff']], freq: 3.4, warp: 0.9, atm: '#6ee7b7', spin: 0.02 },
+  violet: { stops: [[0, '#12052a'], [0.45, '#4c1d95'], [0.6, '#8b5cf6'], [0.72, '#c4b5fd'], [1, '#fff']], freq: 2.4, warp: 2, atm: '#a78bfa', night: '#c4b5fd', spin: 0.022 },
+  // Painters' pigments and a few more skies.
+  starry: { stops: [[0, '#0b1433'], [0.42, '#1f3a8a'], [0.58, '#4f6fc4'], [0.7, '#9fb4e6'], [0.8, '#f2d27a'], [1, '#fff6cc']], freq: 1.4, bands: 3, warp: 3.4, atm: '#f2d27a', night: '#f2d27a', spin: 0.02 },
+  marble: { stops: [[0, '#6f695e'], [0.3, '#bdb5a4'], [0.55, '#ece6da'], [1, '#ffffff']], freq: 2.2, bands: 3, warp: 3.2, atm: '#e8e0cc', spin: 0.012 },
+  fresco: { stops: [[0, '#3a1a0c'], [0.42, '#9a4a2a'], [0.56, '#d08a5a'], [0.68, '#8fb3a8'], [0.82, '#efe0c0'], [1, '#fff8ea']], freq: 2.6, warp: 1.4, atm: '#e0a07a', spin: 0.018 },
+  gilded: { stops: [[0, '#2a1a04'], [0.35, '#7a5410'], [0.5, '#d9a843'], [0.6, '#1f1a12'], [0.7, '#f2d27a'], [1, '#fffaf0']], freq: 4.2, warp: 0.4, ring: '#f2d27a', atm: '#f2c04a', spin: 0.02 },
+  sepia: { stops: [[0, '#2e2012'], [0.45, '#6e5032'], [0.62, '#b8966a'], [0.78, '#e6d4b0'], [1, '#fbf4e2']], freq: 3.2, warp: 1, atm: '#d8bc8a', spin: 0.016 },
+  lapis: { stops: [[0, '#060c26'], [0.45, '#14307a'], [0.6, '#2f56c0'], [0.7, '#d9b44a'], [0.76, '#2f56c0'], [1, '#c9d6f5']], freq: 3.6, warp: 1.2, atm: '#6f8fe0', spin: 0.02 },
+  nebula: { stops: [[0, '#0a0418'], [0.4, '#3b0f5c'], [0.55, '#b0306a'], [0.68, '#f08a4b'], [0.82, '#fde2b0'], [1, '#fff']], freq: 1.6, warp: 2.8, atm: '#f08aa8', night: '#ffd6a0', spin: 0.024 },
+  jade: { stops: [[0, '#03201a'], [0.45, '#0b6b4f'], [0.6, '#3fb58a'], [0.74, '#bfeadb'], [1, '#f4fff9']], freq: 2.8, bands: 2, warp: 2.2, atm: '#5fd3a8', spin: 0.02 },
+  crimson: { stops: [[0, '#1f0306'], [0.45, '#7a0f1e'], [0.6, '#c0283a'], [0.74, '#f08a8a'], [1, '#fff0f0']], freq: 2, bands: 5, warp: 1.6, atm: '#f06a7a', spin: 0.026 },
+  obsidian: { stops: [[0, '#050507'], [0.5, '#16161c'], [0.62, '#34343f'], [0.7, '#9a7dff'], [0.74, '#22222a'], [1, '#5a5a66']], freq: 3, warp: 1.8, ring: '#9a7dff', atm: '#9a7dff', night: '#b9a4ff', spin: 0.018 },
+  // Eclipse: abyssal black, arterial crimson, iron, tarnished gold, bone.
+  eclipse: { stops: [[0, '#0c0b0e'], [0.4, '#3a0a0e'], [0.55, '#7a0f14'], [0.68, '#c81d25'], [0.8, '#e2563a'], [1, '#f4b06a']], freq: 2.6, warp: 1.6, ring: '#e0402a', cracks: '#ff7a2a', crackGlow: 0.7, atm: '#ff4a3a', spin: 0.018 },
+  iron: { stops: [[0, '#0d0e10'], [0.45, '#2d3136'], [0.62, '#4a4f56'], [0.78, '#6b7078'], [1, '#9aa0a8']], freq: 3.6, warp: 1, spikes: '#3a3e44', cracks: '#ff5a1a', atm: '#ff6a3a', spin: 0.012 },
+  ovum: { stops: [[0, '#2a0a08'], [0.4, '#6e2a1e'], [0.56, '#a8503a'], [0.7, '#c8785a'], [0.85, '#e0a888'], [1, '#f0d0b8']], freq: 2.2, warp: 2.2, cracks: '#c81d25', crackGlow: 0.45, atm: '#e06a5a', spin: 0.02 },
+  paradise: { stops: [[0, '#5a5040'], [0.35, '#b8a888'], [0.55, '#e8dcc0'], [0.75, '#f6eedc'], [1, '#ffffff']], freq: 1.4, bands: 5, warp: 2, ring: '#e8e4dc', atm: '#f4ead0', spin: 0.02 },
+  sigil: { stops: [[0, '#08080a'], [0.5, '#1c1a1c'], [0.65, '#2e2a2a'], [1, '#4a4442']], freq: 3.2, warp: 1.2, cracks: '#ff6a1a', crackGlow: 1.2, atm: '#ff5a2a', spin: 0.02 },
+  abyss: { stops: [[0, '#050307'], [0.45, '#150a1c'], [0.6, '#341d3a'], [0.72, '#4a2650'], [1, '#7a4a80']], freq: 1.4, bands: 6, warp: 1.8, ring: '#b03a8a', atm: '#8a3aa0', spin: 0.016 },
+  bone: { stops: [[0, '#5a5650'], [0.35, '#9a958c'], [0.55, '#cfc8b8'], [0.75, '#e5dac7'], [1, '#fbf6ea']], freq: 3, warp: 0.8, craters: 16, ring: '#a8a8a8', atm: '#d8d0c0', spin: 0.014 },
+  astral: { stops: [[0, '#0e0618'], [0.4, '#2a1050'], [0.55, '#5a2a9a'], [0.68, '#8a4ad0'], [0.82, '#7ad04a'], [1, '#d8f0c0']], freq: 1.6, warp: 3, thorns: '#6a5262', atm: '#9a5ae0', spin: 0.022 },
+  wrath: { stops: [[0, '#0a0605'], [0.45, '#241612'], [0.6, '#3a2a24'], [0.75, '#4a3a32'], [1, '#6a5a50']], freq: 2.8, warp: 2, cracks: '#ff4a10', crackGlow: 1.3, night: '#ff7a1a', atm: '#ff5a1a', spin: 0.026 },
+  styx: { stops: [[0, '#02060c'], [0.42, '#0a1a3a'], [0.55, '#0f3a4a'], [0.66, '#1f8a9a'], [0.78, '#5ae8f0'], [1, '#e0ffff']], freq: 1.8, warp: 3, night: '#5ae8f0', atm: '#4ae0f0', spin: 0.02 },
+  // Sanctum: black stone, penitent crimson, sacred gold, ossuary bone, incense violet.
+  penance: { stops: [[0, '#2a2624'], [0.4, '#5a5450'], [0.6, '#8a8480'], [0.78, '#b0aaa4'], [1, '#d8d2cc']], freq: 3, warp: 1, cracks: '#b81d24', crackGlow: 0.85, thorns: '#8a6446', atm: '#c84a4a', spin: 0.016 },
+  guilt: { stops: [[0, '#0b0a0c'], [0.5, '#24262a'], [0.66, '#34373d'], [1, '#5a5e66']], freq: 3.6, spikes: '#3a3d44', cracks: '#e0202a', atm: '#e04040', spin: 0.012 },
+  ossuary: { stops: [[0, '#4a4038'], [0.35, '#8a8070'], [0.55, '#c8bca8'], [0.75, '#e4d8c1'], [1, '#fbf6ea']], freq: 2.6, warp: 1, craters: 12, ring: '#a89a88', atm: '#d8ccb8', spin: 0.014 },
+  bell: { stops: [[0, '#2a1a0a'], [0.35, '#6a4a20'], [0.5, '#9a6a30'], [0.62, '#c59b38'], [0.74, '#7a5a24'], [1, '#e8c878']], freq: 1, bands: 12, warp: 0.4, ring: '#b08a40', atm: '#d8a850', spin: 0.024 },
+  cathedral: { stops: [[0, '#3a2408'], [0.35, '#8a6418'], [0.5, '#c59b38'], [0.62, '#f0d070'], [0.7, '#7b1113'], [0.76, '#c59b38'], [1, '#fff4d0']], freq: 3.8, warp: 0.5, night: '#ffd27a', atm: '#f0c050', spin: 0.018 },
+  altar: { stops: [[0, '#1a2a40'], [0.4, '#5a7a9a'], [0.58, '#a8c4d8'], [0.74, '#d8e8f0'], [1, '#ffffff']], freq: 3, warp: 1, spikes: '#d4e8f4', ring: '#c8dce8', atm: '#bfe0f4', spin: 0.014 },
+  miracle: { stops: [[0, '#3a1008'], [0.4, '#7a2a1a'], [0.55, '#a85a40'], [0.7, '#d0a088'], [1, '#f0dcc8']], freq: 2.4, warp: 1.6, cracks: '#b81d24', crackGlow: 0.6, thorns: '#8a5232', atm: '#d04a3a', spin: 0.02 },
+  ink: { stops: [[0, '#03040a'], [0.45, '#0f1428'], [0.6, '#1c2448'], [0.7, '#1f4a54'], [0.8, '#3a3d48'], [1, '#8a90a0']], freq: 1.6, warp: 3.2, atm: '#4a6a8a', spin: 0.018 },
+  grief: { stops: [[0, '#2a0406'], [0.45, '#7b1113'], [0.6, '#b81d24'], [0.74, '#d84a3a'], [1, '#f0a080']], freq: 2.6, warp: 1.6, cracks: '#f0c040', atm: '#e04a3a', spin: 0.022 },
+  twinmoon: { stops: [[0, '#14102a'], [0.4, '#3c2242'], [0.56, '#6a6080'], [0.7, '#b8b4c8'], [0.85, '#e0dce8'], [1, '#ffffff']], freq: 2.4, warp: 1.2, craters: 8, ring: '#c8c0d8', moon: '#e8e0c8', atm: '#a89ad0', spin: 0.016 },
+}
 
 const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
   cosmos: {
@@ -45,50 +109,20 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     library: { stops: [[0, '#1a1600'], [0.5, '#c9a800'], [0.66, '#ffe66b'], [1, '#fffbe0']], freq: 1.2, bands: 9, warp: 0.6, atm: '#ffe66b', spin: 0.02 },
     insights: { stops: [[0, '#2a0a00'], [0.5, '#ff5c3d'], [0.68, '#ff8c6b'], [1, '#fff']], freq: 1.6, bands: 7, warp: 1.6, atm: '#ff8c6b', spin: 0.028 },
   },
-  renaissance: {
-    projects: { stops: [[0, '#0f1a3d'], [0.45, '#1f3a8a'], [0.6, '#3b5bb8'], [0.72, '#d9a843'], [1, '#fff1c1']], freq: 2.6, warp: 1.6, ring: '#d9a843', atm: '#8fa8e8', spin: 0.016 },
-    learning: { stops: [[0, '#0d2a26'], [0.45, '#2f6f62'], [0.6, '#7fb8a4'], [0.75, '#e8dcc0'], [1, '#fff8e6']], freq: 2.4, warp: 0.9, atm: '#7fb8a4', spin: 0.02 },
-    fitness: { stops: [[0, '#2a0c05'], [0.45, '#8c2f1c'], [0.62, '#c8553a'], [0.78, '#e8a06a'], [1, '#fbe3c0']], freq: 3, warp: 1.6, atm: '#e07a55', night: '#ffb070', spin: 0.024 },
-    calendar: { stops: [[0, '#3a2608'], [0.4, '#8a6420'], [0.55, '#d9a843'], [0.7, '#f7e3a3'], [1, '#fffaf0']], freq: 1.1, bands: 9, warp: 0.8, atm: '#e8c060', spin: 0.028 },
-    focus: { stops: [[0, '#0b1433'], [0.45, '#1f3a8a'], [0.6, '#5878c8'], [0.72, '#f2d27a'], [1, '#fff6cc']], freq: 1.6, bands: 4, warp: 3, atm: '#f2d27a', spin: 0.02 },
-    settings: { stops: [[0, '#7d776c'], [0.35, '#cfc8b8'], [0.6, '#eee8dc'], [1, '#ffffff']], freq: 2.2, bands: 3, warp: 3.2, atm: '#e8e0cc', spin: 0.012 },
-    hobbies: { stops: [[0, '#2a1405'], [0.45, '#8a4a1a'], [0.62, '#c98a3a'], [0.78, '#eac07a'], [1, '#fff2d6']], freq: 2.6, warp: 2, atm: '#e0a050', spin: 0.022 },
-    library: { stops: [[0, '#3a2a18'], [0.45, '#7a5a36'], [0.62, '#c8a878'], [0.78, '#eadbb8'], [1, '#fbf4e2']], freq: 3.4, warp: 0.8, atm: '#d8bc8a', spin: 0.018 },
-    insights: { stops: [[0, '#2a0610'], [0.45, '#7a1a2e'], [0.62, '#b8405a'], [0.76, '#e8a0a8'], [1, '#fff']], freq: 1.5, bands: 6, warp: 1.8, atm: '#e07a8a', spin: 0.026 },
+  // The two dark themes take their built-in planets from the worlds above.
+  eclipse: {
+    projects: WORLD.eclipse, learning: WORLD.astral, fitness: WORLD.wrath, calendar: WORLD.paradise, focus: WORLD.abyss,
+    settings: WORLD.iron, hobbies: WORLD.sigil, library: WORLD.bone, insights: WORLD.styx,
   },
-}
-
-/** Looks for user-created worlds: the same in every theme (Pixel still renders them pixelated). */
-const WORLD: Record<WorldStyle, Style> = {
-  ocean: { stops: [[0, '#031b3a'], [0.5, '#0a5bd8'], [0.56, '#2fd0c7'], [0.62, '#3c8a3a'], [0.8, '#7a6a3a'], [1, '#f4f4f4']], freq: 2.2, warp: 0.8, atm: '#5fb6ff', night: '#ffd27a', spin: 0.02 },
-  ember: { stops: [[0, '#1a0500'], [0.5, '#5a1300'], [0.66, '#e0401a'], [0.8, '#ffb02e'], [1, '#fff3b0']], freq: 3.4, warp: 1.8, atm: '#ff7a3d', night: '#ff5a00', spin: 0.024 },
-  moss: { stops: [[0, '#0e1f0a'], [0.45, '#2f5a1e'], [0.62, '#7cb342'], [0.78, '#c5e1a5'], [1, '#f1f8e9']], freq: 2.8, warp: 1.2, atm: '#9ccc65', spin: 0.02 },
-  rose: { stops: [[0, '#2a0a1e'], [0.45, '#9d2a6a'], [0.6, '#f472b6'], [0.75, '#fbcfe8'], [1, '#fff']], freq: 1.3, bands: 7, warp: 1.3, atm: '#f472b6', spin: 0.026 },
-  storm: { stops: [[0, '#0d1220'], [0.45, '#2b3a55'], [0.6, '#6b7fa3'], [0.75, '#c9d6ea'], [1, '#fff']], freq: 1.6, bands: 4, warp: 2.4, atm: '#93a8cf', spin: 0.03 },
-  gold: { stops: [[0, '#2a1a00'], [0.4, '#7a5200'], [0.58, '#e0a82e'], [0.72, '#ffe08a'], [1, '#fffbe6']], freq: 1.1, bands: 10, warp: 0.7, atm: '#ffd166', spin: 0.028 },
-  ice: { stops: [[0, '#0b2a40'], [0.45, '#3f88b5'], [0.6, '#bfe6ff'], [0.75, '#eef9ff'], [1, '#fff']], freq: 3, warp: 0.9, atm: '#bfe6ff', spin: 0.016 },
-  sand: { stops: [[0, '#2a1c0a'], [0.45, '#9c6b30'], [0.6, '#e8c48a'], [0.78, '#f7e6c4'], [1, '#fffaf0']], freq: 1.4, bands: 5, warp: 2.6, atm: '#f0c987', spin: 0.02 },
-  coral: { stops: [[0, '#2a0808'], [0.45, '#c2410c'], [0.58, '#ff7f6e'], [0.72, '#ffd0c4'], [1, '#fff']], freq: 3, warp: 1.4, atm: '#ff8a7a', spin: 0.024 },
-  teal: { stops: [[0, '#012624'], [0.45, '#0f766e'], [0.56, '#2dd4bf'], [0.64, '#e7d8a8'], [0.8, '#99f6e4'], [1, '#f0fdfa']], freq: 2.6, warp: 1, atm: '#2dd4bf', spin: 0.022 },
-  lime: { stops: [[0, '#121a00'], [0.45, '#4d7c0f'], [0.6, '#a3e635'], [0.76, '#ecfccb'], [1, '#fff']], freq: 2, bands: 6, warp: 1.5, atm: '#a3e635', spin: 0.03 },
-  night: { stops: [[0, '#05070f'], [0.5, '#1e293b'], [0.62, '#475569'], [0.8, '#94a3b8'], [1, '#e2e8f0']], freq: 3.2, warp: 1, atm: '#7dd3fc', night: '#fde68a', spin: 0.016 },
-  aurora: { stops: [[0, '#06121f'], [0.4, '#134e4a'], [0.55, '#34d399'], [0.66, '#a78bfa'], [0.8, '#f0abfc'], [1, '#fff']], freq: 1.2, bands: 4, warp: 2.8, atm: '#5eead4', spin: 0.026 },
-  mint: { stops: [[0, '#06201a'], [0.45, '#15803d'], [0.6, '#6ee7b7'], [0.75, '#fef3c7'], [1, '#fff']], freq: 3.4, warp: 0.9, atm: '#6ee7b7', spin: 0.02 },
-  violet: { stops: [[0, '#12052a'], [0.45, '#4c1d95'], [0.6, '#8b5cf6'], [0.72, '#c4b5fd'], [1, '#fff']], freq: 2.4, warp: 2, atm: '#a78bfa', night: '#c4b5fd', spin: 0.022 },
-  // Added with the Renaissance theme: painters' pigments and a few more skies.
-  starry: { stops: [[0, '#0b1433'], [0.42, '#1f3a8a'], [0.58, '#4f6fc4'], [0.7, '#9fb4e6'], [0.8, '#f2d27a'], [1, '#fff6cc']], freq: 1.4, bands: 3, warp: 3.4, atm: '#f2d27a', night: '#f2d27a', spin: 0.02 },
-  marble: { stops: [[0, '#6f695e'], [0.3, '#bdb5a4'], [0.55, '#ece6da'], [1, '#ffffff']], freq: 2.2, bands: 3, warp: 3.2, atm: '#e8e0cc', spin: 0.012 },
-  fresco: { stops: [[0, '#3a1a0c'], [0.42, '#9a4a2a'], [0.56, '#d08a5a'], [0.68, '#8fb3a8'], [0.82, '#efe0c0'], [1, '#fff8ea']], freq: 2.6, warp: 1.4, atm: '#e0a07a', spin: 0.018 },
-  gilded: { stops: [[0, '#2a1a04'], [0.35, '#7a5410'], [0.5, '#d9a843'], [0.6, '#1f1a12'], [0.7, '#f2d27a'], [1, '#fffaf0']], freq: 4.2, warp: 0.4, ring: '#f2d27a', atm: '#f2c04a', spin: 0.02 },
-  sepia: { stops: [[0, '#2e2012'], [0.45, '#6e5032'], [0.62, '#b8966a'], [0.78, '#e6d4b0'], [1, '#fbf4e2']], freq: 3.2, warp: 1, atm: '#d8bc8a', spin: 0.016 },
-  lapis: { stops: [[0, '#060c26'], [0.45, '#14307a'], [0.6, '#2f56c0'], [0.7, '#d9b44a'], [0.76, '#2f56c0'], [1, '#c9d6f5']], freq: 3.6, warp: 1.2, atm: '#6f8fe0', spin: 0.02 },
-  nebula: { stops: [[0, '#0a0418'], [0.4, '#3b0f5c'], [0.55, '#b0306a'], [0.68, '#f08a4b'], [0.82, '#fde2b0'], [1, '#fff']], freq: 1.6, warp: 2.8, atm: '#f08aa8', night: '#ffd6a0', spin: 0.024 },
-  jade: { stops: [[0, '#03201a'], [0.45, '#0b6b4f'], [0.6, '#3fb58a'], [0.74, '#bfeadb'], [1, '#f4fff9']], freq: 2.8, bands: 2, warp: 2.2, atm: '#5fd3a8', spin: 0.02 },
-  crimson: { stops: [[0, '#1f0306'], [0.45, '#7a0f1e'], [0.6, '#c0283a'], [0.74, '#f08a8a'], [1, '#fff0f0']], freq: 2, bands: 5, warp: 1.6, atm: '#f06a7a', spin: 0.026 },
-  obsidian: { stops: [[0, '#050507'], [0.5, '#16161c'], [0.62, '#34343f'], [0.7, '#9a7dff'], [0.74, '#22222a'], [1, '#5a5a66']], freq: 3, warp: 1.8, ring: '#9a7dff', atm: '#9a7dff', night: '#b9a4ff', spin: 0.018 },
+  sanctum: {
+    projects: WORLD.cathedral, learning: WORLD.twinmoon, fitness: WORLD.miracle, calendar: WORLD.bell, focus: WORLD.ink,
+    settings: WORLD.guilt, hobbies: WORLD.grief, library: WORLD.ossuary, insights: WORLD.altar,
+  },
 }
 export const styleOf = (theme: Theme, kind: PlanetKind): Style => (kind in WORLD ? WORLD[kind as WorldStyle] : STYLES[theme][kind as BuiltinKind])
 export const atmOf = (theme: Theme, kind: PlanetKind) => styleOf(theme, kind).atm
+/** How much room a planet needs around its disc for rings, wreaths, moons and shards. */
+const padOf = (st: Style) => (st.ring || st.thorns || st.moon ? 1.7 : st.spikes ? 1.45 : 1)
 
 // ---------- noise ----------
 const P = new Uint8Array(512)
@@ -141,7 +175,7 @@ function ramp(stops: Stop[], v: number) {
 
 // ---------- textures (equirectangular, cached) ----------
 const TW = 256, TH = 128
-type Tex = { col: Uint8ClampedArray; h: Float32Array }
+type Tex = { col: Uint8ClampedArray; h: Float32Array; e: Float32Array | null }
 const TEX = new Map<string, Tex>()
 function texture(theme: Theme, kind: PlanetKind): Tex {
   const key = theme + kind
@@ -151,7 +185,14 @@ function texture(theme: Theme, kind: PlanetKind): Tex {
   const col = new Uint8ClampedArray(TW * TH * 3)
   const h = new Float32Array(TW * TH)
   const seed = kind.length * 7.3 + theme.length * 3.1
-  const paint = theme === 'renaissance'
+  const e = st.cracks ? new Float32Array(TW * TH) : null
+  // Craters: random spots on the sphere (seeded, so a world always looks the same).
+  let rs = Math.floor(seed * 1000) + 11
+  const rand = () => (rs = (rs * 16807) % 2147483647) / 2147483647
+  const craters = Array.from({ length: st.craters ?? 0 }, () => {
+    const z = rand() * 2 - 1, a = rand() * Math.PI * 2, q = Math.sqrt(1 - z * z)
+    return { x: q * Math.cos(a), y: z, z: q * Math.sin(a), r: 0.1 + rand() * rand() * 0.32 }
+  })
   for (let y = 0; y < TH; y++) {
     const lat = (y / (TH - 1) - 0.5) * Math.PI
     for (let x = 0; x < TW; x++) {
@@ -161,18 +202,28 @@ function texture(theme: Theme, kind: PlanetKind): Tex {
       const w = st.warp ? fbm(nx * f + seed, ny * f, nz * f, 3) * st.warp : 0
       let v = fbm(nx * f + w + seed, ny * f + w, nz * f - w)
       if (st.bands) v = 0.5 + 0.5 * Math.sin(ny * st.bands * Math.PI + (v - 0.5) * 6 * (st.warp ?? 1))
-      // Renaissance: visible brushwork — short streaks running along the planet's turn.
-      if (paint) v += (vnoise(nx * 5 + seed, ny * 46, nz * 5) - 0.5) * 0.16
+      for (const k of craters) {
+        const d = Math.sqrt(Math.max(0, 2 - 2 * (nx * k.x + ny * k.y + nz * k.z))) / k.r
+        if (d < 1) v -= 0.2 * (1 - d * d)
+        else if (d < 1.35) v += 0.09 * (1 - (d - 1) / 0.35)
+      }
       v = Math.min(1, Math.max(0, (v - 0.5) * 1.6 + 0.5))
-      const c = ramp(st.stops, v)
       const i = y * TW + x
+      if (e) {
+        // Veins follow a level line of a second noise field: thin, branching, never repeating.
+        const n = fbm(nx * 2.2 - seed, ny * 2.2 + 5.1, nz * 2.2 + 2.3, 3)
+        const m = Math.max(0, 1 - Math.abs(n - 0.5) / 0.022)
+        e[i] = m * m * (st.crackGlow ?? 1)
+        v *= 1 - 0.5 * m
+      }
+      const c = ramp(st.stops, v)
       col[i * 3] = c[0]
       col[i * 3 + 1] = c[1]
       col[i * 3 + 2] = c[2]
       h[i] = v
     }
   }
-  const tex = { col, h }
+  const tex = { col, h, e }
   TEX.set(key, tex)
   return tex
 }
@@ -180,6 +231,8 @@ function texture(theme: Theme, kind: PlanetKind): Tex {
 /** Paints the planet's flat surface map (its texture, lit from above) into a canvas: the backdrop of a world page. */
 export function paintSurface(cv: HTMLCanvasElement, theme: Theme, kind: PlanetKind) {
   const tex = texture(theme, kind)
+  const st = styleOf(theme, kind)
+  const glowC = st.cracks ? hex(st.cracks) : [0, 0, 0]
   const W = theme === 'pixel' ? 96 : TW, H = theme === 'pixel' ? 48 : TH
   cv.width = W
   cv.height = H
@@ -191,9 +244,10 @@ export function paintSurface(cv: HTMLCanvasElement, theme: Theme, kind: PlanetKi
       const i = ty * TW + tx, o = (y * W + x) * 4
       const bump = (tex.h[i] - tex.h[ty * TW + ((tx + 1) % TW)]) * 2.4
       const k = 0.78 + bump + 0.22 * (1 - y / H)
-      img.data[o] = tex.col[i * 3] * k
-      img.data[o + 1] = tex.col[i * 3 + 1] * k
-      img.data[o + 2] = tex.col[i * 3 + 2] * k
+      const em = tex.e ? tex.e[i] : 0
+      img.data[o] = tex.col[i * 3] * k + glowC[0] * em
+      img.data[o + 1] = tex.col[i * 3 + 1] * k + glowC[1] * em
+      img.data[o + 2] = tex.col[i * 3 + 2] * k + glowC[2] * em
       img.data[o + 3] = 255
     }
   ctx.putImageData(img, 0, 0)
@@ -238,7 +292,7 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
     const ctx = cv.getContext('2d')!
     const pixel = theme === 'pixel'
     const st = styleOf(theme, kind)
-    const ringPad = st.ring ? 1.7 : 1
+    const ringPad = padOf(st)
     const dpr = pixel ? 0.25 : Math.min(devicePixelRatio || 1, 2)
     const S = Math.max(16, Math.round(size * dpr))
     const W = Math.round(S * ringPad)
@@ -251,11 +305,112 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
     const octx = off.getContext('2d')!
     const atm = hex(st.atm)
     const night = st.night ? hex(st.night) : null
+    const crack = st.cracks ? hex(st.cracks) : null
+    // Shards: fixed directions on the sphere, turned with the planet each frame.
+    let ss = kind.length * 131 + 7
+    const sr = () => (ss = (ss * 16807) % 2147483647) / 2147483647
+    const shards = st.spikes
+      ? Array.from({ length: 22 }, () => ({ lat: Math.asin(sr() * 1.8 - 0.9), lon: sr() * Math.PI * 2, len: 0.22 + sr() * 0.28, w: 0.1 + sr() * 0.08 }))
+      : []
+    const shardRGB = st.spikes ? hex(st.spikes) : [0, 0, 0]
     const speed = !planets ? 0 : { expressive: 1, balanced: 0.8, subtle: 0.5, reduced: 0 }[motion]
     let raf = 0, visible = true, last = 0
     let rot = (kind.length * 0.13) % 1
 
+    // Ellipse point for a ring of radius R at angle a (same tilt and squash as the plain ring).
+    const onRing = (a: number, R: number): [number, number] => {
+      const x = Math.cos(a) * R, y = Math.sin(a) * R * 0.28, c = Math.cos(-0.35), s = Math.sin(-0.35)
+      return [W / 2 + x * c - y * s, W / 2 + x * s + y * c]
+    }
+    const wreath = (front: boolean) => {
+      const a0 = front ? 0 : Math.PI, a1 = a0 + Math.PI, R = S * 0.8
+      ctx.save()
+      ctx.strokeStyle = st.thorns!
+      ctx.fillStyle = st.thorns!
+      ctx.lineCap = 'round'
+      ctx.globalAlpha = front ? 1 : 0.75
+      for (const ph of [0, Math.PI]) {
+        ctx.lineWidth = Math.max(1, S * 0.03)
+        ctx.beginPath()
+        for (let a = a0; a <= a1 + 0.001; a += 0.05) {
+          const [x, y] = onRing(a, R + Math.sin(a * 9 + ph) * S * 0.035)
+          if (a === a0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.stroke()
+        // a lit edge along the top of each vine
+        ctx.save()
+        ctx.globalAlpha *= 0.55
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = Math.max(0.5, S * 0.008)
+        ctx.translate(-S * 0.006, -S * 0.008)
+        ctx.globalCompositeOperation = 'overlay'
+        ctx.stroke()
+        ctx.restore()
+      }
+      // thorns along the vines, pointing every which way
+      for (let a = a0 + 0.12, i = 0; a < a1; a += 0.21, i++) {
+        const out = i % 2 ? 1.13 : 0.87
+        const [bx, by] = onRing(a, R)
+        const [tx, ty] = onRing(a + 0.06 * (i % 3 ? 1 : -1), R * out)
+        const nx = -(ty - by), ny = tx - bx, l = Math.hypot(nx, ny) || 1, w = S * 0.022
+        ctx.beginPath()
+        ctx.moveTo(bx + (nx / l) * w, by + (ny / l) * w)
+        ctx.lineTo(bx - (nx / l) * w, by - (ny / l) * w)
+        ctx.lineTo(tx, ty)
+        ctx.fill()
+      }
+      ctx.restore()
+    }
+    // Shards are cones from the surface outwards; each half (behind / in front of the disc) is drawn in its own pass.
+    const drawShards = (front: boolean) => {
+      const r = S / 2, cx = W / 2, cy = W / 2, t = 0.25
+      for (const sh of shards) {
+        const a = sh.lon - rot * Math.PI * 2
+        const px = Math.cos(sh.lat) * Math.sin(a), yy = -Math.sin(sh.lat), zz = Math.cos(sh.lat) * Math.cos(a)
+        const py = yy * Math.cos(t) + zz * Math.sin(t), pz = -yy * Math.sin(t) + zz * Math.cos(t)
+        if (pz >= 0 !== front) continue
+        const k = 1 + sh.len
+        const bx = cx + px * r * 0.9, by = cy + py * r * 0.9, tx = cx + px * r * k, ty = cy + py * r * k
+        // a shard pointing straight at the viewer still gets a sensible base direction
+        const l = Math.hypot(tx - bx, ty - by)
+        const dx = l < 0.5 ? 1 : (tx - bx) / l, dy = l < 0.5 ? 0 : (ty - by) / l
+        const nx = -dy, ny = dx, w = sh.w * r
+        const lum = Math.max(0, px * -0.55 + py * -0.5 + pz * 0.67)
+        const f = 0.3 + 0.95 * lum
+        ctx.fillStyle = `rgb(${shardRGB[0] * f} ${shardRGB[1] * f} ${shardRGB[2] * f})`
+        ctx.beginPath()
+        ctx.moveTo(bx + nx * w, by + ny * w)
+        ctx.lineTo(tx, ty)
+        ctx.lineTo(bx - nx * w, by - ny * w)
+        ctx.fill()
+        // a lit edge on the side that faces the light
+        ctx.strokeStyle = `rgb(${Math.min(255, shardRGB[0] * f + 60)} ${Math.min(255, shardRGB[1] * f + 60)} ${Math.min(255, shardRGB[2] * f + 60)} / 0.6)`
+        ctx.lineWidth = Math.max(0.5, S * 0.008)
+        ctx.beginPath()
+        ctx.moveTo(bx + nx * w, by + ny * w)
+        ctx.lineTo(tx, ty)
+        ctx.stroke()
+      }
+    }
+    const drawMoon = (front: boolean) => {
+      const a = rot * Math.PI * 6 + 1
+      if (Math.sin(a) > 0 !== front) return
+      const [mx, my] = onRing(a, S * 0.7)
+      const mr = S * 0.12
+      const g = ctx.createRadialGradient(mx - mr * 0.4, my - mr * 0.4, mr * 0.1, mx, my, mr)
+      g.addColorStop(0, st.moon!)
+      g.addColorStop(0.7, st.moon!)
+      g.addColorStop(1, 'rgb(20 16 30)')
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.arc(mx, my, mr, 0, Math.PI * 2)
+      ctx.fill()
+    }
+
     const ring = (front: boolean) => {
+      if (st.thorns) wreath(front)
+      if (st.moon) drawMoon(front)
       if (!st.ring) return
       ctx.save()
       ctx.translate(W / 2, W / 2)
@@ -279,7 +434,8 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
       if (speed > 0) rot = (rot + ((t - (last || t)) / 1000) * st.spin * speed) % 1
       last = t
       const d = img.data
-      const { col, h } = tex
+      const { col, h, e } = tex
+      const pulse = 0.8 + 0.2 * Math.sin(t / 700)
       for (let k = 0; k < L.n; k++) {
         const tx = (((L.u[k] + rot) % 1) + 1) % 1
         const xi = Math.floor(tx * TW) % TW
@@ -294,6 +450,10 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
           const e = Math.min(1, (h[ti] - 0.72) * 4) * Math.min(1, (0.05 - L.light[k]) * 4)
           r += night[0] * e; g += night[1] * e; b += night[2] * e
         }
+        if (crack && e) {
+          const em = e[ti] * pulse * (0.6 + 0.4 * Math.max(0, L.light[k] + 0.3))
+          r += crack[0] * em; g += crack[1] * em; b += crack[2] * em
+        }
         const rm = L.rim[k] * 0.9
         d[o] = r + (atm[0] - r) * rm
         d[o + 1] = g + (atm[1] - g) * rm
@@ -303,8 +463,10 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
       octx.putImageData(img, 0, 0)
       ctx.clearRect(0, 0, W, W)
       ring(false)
+      if (shards.length) drawShards(false)
       const p = (W - S) / 2
       ctx.drawImage(off, p, p)
+      if (shards.length) drawShards(true)
       ring(true)
       if (speed > 0 && visible) raf = requestAnimationFrame(draw)
     }
@@ -324,13 +486,13 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
   }, [theme, kind, size, motion, planets])
 
   const st = styleOf(theme, kind)
-  const box = Math.round(size * (st.ring ? 1.7 : 1))
+  const box = Math.round(size * padOf(st))
   return (
     <canvas
       ref={ref}
       aria-hidden="true"
       className={`planet ${className}`}
-      style={{ width: box, height: box, ['--atm' as string]: st.atm, margin: st.ring ? -(box - size) / 2 : 0 }}
+      style={{ width: box, height: box, ['--atm' as string]: st.atm, margin: box > size ? -(box - size) / 2 : 0 }}
     />
   )
 }

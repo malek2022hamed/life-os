@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ITEM_STATUSES, T, WORLD_STYLES, type Hobby, type HobbyItem, type WorldStyle } from '../db/repo'
+import { ITEM_STATUSES, LOOK_GROUPS, T, type Hobby, type HobbyItem, type WorldStyle } from '../db/repo'
 import { TEMPLATES, templateOf, tr, type Section, type Template } from '../lib/hobbies'
 import { useT, type Key } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
@@ -183,15 +183,25 @@ function NewHobbySheet({ onClose }: { onClose: () => void }) {
 
 export function StylePicker({ value, onChange }: { value: WorldStyle; onChange: (s: WorldStyle) => void }) {
   const t = useT()
+  const theme = usePrefs((p) => p.theme)
+  // The current theme's own looks come first.
+  const groups = (Object.entries(LOOK_GROUPS) as [keyof typeof LOOK_GROUPS, readonly WorldStyle[]][]).sort(([a], [b]) => +(b === theme) - +(a === theme))
   return (
     <div className="field">
       <span>{t('worldLook')}</span>
-      <div className="looks" role="radiogroup" aria-label={t('worldLook')}>
-        {WORLD_STYLES.map((s) => (
-          <button type="button" key={s} role="radio" aria-checked={value === s} className="look" onClick={() => onChange(s)}>
-            <Planet kind={s} size={34} />
-            <span className="small">{t(`w_${s}` as Key)}</span>
-          </button>
+      <div role="radiogroup" aria-label={t('worldLook')} className="look-groups">
+        {groups.map(([g, list]) => (
+          <div key={g} role="group" aria-label={t(`lg_${g}` as Key)}>
+            <small className="muted look-head">{t(`lg_${g}` as Key)}</small>
+            <div className="looks">
+              {list.map((s) => (
+                <button type="button" key={s} role="radio" aria-checked={value === s} className="look" onClick={() => onChange(s)}>
+                  <Planet kind={s} size={34} />
+                  <span className="small">{t(`w_${s}` as Key)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </div>

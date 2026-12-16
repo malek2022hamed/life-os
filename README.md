@@ -32,11 +32,11 @@ npm run preview    # serve the build on http://localhost:4173
 - **Insights:** time per planet over 7 / 30 / 90 days and plain patterns (evening/morning sessions, longest session, busiest day). Descriptive only: no scores. Weekly review with three questions, kept per week.
 - **Google account (optional):** sign in with Google to keep a copy in your own Drive (hidden app-data folder) and restore it on any device, including from the welcome screen. Saves automatically while the app is open (after changes, on leave/return, every 5 min). Without a server there is no refresh token, so about once an hour Google needs one tap: a small banner asks for it. Needs a Client ID (`VITE_GOOGLE_CLIENT_ID`, a repository variable for the Pages build): see `../docs/setup-google-sync.md`.
 - **Install as an app:** Settings → App installs it (Chrome/Edge on Android, Windows, Mac); on iPhone use Safari → Share → Add to Home Screen. Opens on its own and works offline.
-- **Renaissance theme:** inspired by classical and Renaissance painting, all procedural (no artwork is bundled): at night, oil-paint brushstrokes swirl around glowing stars; by day, a parchment sketchbook where construction drawings (golden spiral, circle-and-square, orbit diagram) draw themselves. Serif titles, gilded frames, gold-leaf particles in worlds, painted planets, varnish-sweep screen changes.
+- **Eclipse and Sanctum themes:** two dark-fantasy looks, all procedural (no artwork is bundled). Eclipse: a black sun whose corona breathes over crimson mist and jagged crags, ash and embers; by day an ink engraving on bone paper. Sanctum: a gothic nave with a glowing rose window, light shafts, candles and incense; by day sepia and gold on parchment. Each brings ten planet looks of its own (glowing cracks, craters, shards, thorn wreaths, a moon).
 - **Welcome tour:** a short animated walkthrough on first run (worlds, landing on a planet, Today, focus, links, your data), in the chosen theme; can be replayed from Settings. The welcome screen also asks what to call you (or takes the first name from Google sign-in) for the greeting.
 - **Planet looks:** 25 styles for your own worlds and hobbies, including Starry night, Marble, Fresco, Gilded, Sepia, Lapis, Nebula, Jade, Crimson and Obsidian.
 - `public/privacy.html`: privacy policy (needed to open Google sign-in to everyone).
-- Themes Cosmos / Pixel / Neon Drive / Renaissance × dark / light, four motion levels, Arabic (RTL) / English. Export/import of everything.
+- Themes Cosmos / Pixel / Neon Drive / Eclipse / Sanctum × dark / light, four motion levels, Arabic (RTL) / English. Export/import of everything.
 
 On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (for example `npm.cmd run dev`).
 

@@ -1,7 +1,7 @@
 {
   "name": "life-os",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,10 +12,11 @@
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@fontsource/amiri": "^5.3.1",
+    "@fontsource/aref-ruqaa": "^5.3.1",
     "@fontsource/audiowide": "^5.3.1",
-    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/cinzel": "^5.3.1",
     "@fontsource/lalezar": "^5.3.1",
+    "@fontsource/pirata-one": "^5.3.1",
     "@fontsource/pixelify-sans": "^5.3.1",
     "@fontsource/readex-pro": "^5.3.1",
     "@fontsource/reem-kufi": "^5.3.1",

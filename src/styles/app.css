@@ -196,7 +196,7 @@ html[data-theme='pixel'] .empty .orb { border-radius: 0; box-shadow: 6px 6px 0 v
 .set-row { display: flex; flex-direction: column; gap: 8px; }
 .set-row > b { font-weight: 600; font-size: 14px; }
 .themes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-@media (min-width: 560px) { .themes { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 560px) { .themes { grid-template-columns: repeat(5, 1fr); } }
 .theme-card {
   padding: 0; border: 2px solid var(--line); border-radius: var(--rs); overflow: hidden; background: none; text-align: start;
 }
@@ -205,13 +205,18 @@ html[data-theme='pixel'] .empty .orb { border-radius: 0; box-shadow: 6px 6px 0 v
 .theme-card span { display: block; padding: 6px 10px; font-size: 13px; font-weight: 600; }
 .sw.cosmos { background: radial-gradient(circle at 70% 40%, #22e1ff 0 7%, transparent 8%), radial-gradient(circle at 30% 60%, #3d7bff, #120c3a 60%, #05060d); }
 .sw.pixel { background: linear-gradient(#0f1433 50%, #1a1f4d 50%); background-size: 100% 12px; box-shadow: inset 0 -16px 0 #3df59a; }
-.sw.renaissance {
+.sw.eclipse {
   background:
-    radial-gradient(circle at 74% 30%, #fff6cc 0 6%, #f2d27a 9%, transparent 16%),
-    repeating-radial-gradient(circle at 74% 30%, transparent 0 7px, rgb(127 160 220 / 0.55) 7px 9px, transparent 9px 13px),
-    repeating-radial-gradient(circle at 26% 64%, #22408f 0 5px, #2f55b0 5px 8px, #1a2c66 8px 12px),
-    #1a2c66;
-  box-shadow: inset 0 -14px 0 #1d160b, inset 0 0 0 3px #d9a843;
+    radial-gradient(circle at 70% 36%, #020203 0 12%, #fffaf2 13.5%, rgb(200 29 37 / 0.8) 16%, rgb(200 29 37 / 0.25) 24%, transparent 34%),
+    linear-gradient(#0c0b0e, #3a0a0e 62%, #0c0b0e);
+  box-shadow: inset 0 -12px 0 #050405;
+}
+.sw.sanctum {
+  background:
+    radial-gradient(circle at 50% 30%, #f0d070 0 5%, #b81d24 6% 9%, #c59b38 10% 11%, #3c2242 12% 15%, #c59b38 16% 17%, transparent 18%),
+    radial-gradient(ellipse at 50% 30%, rgb(197 155 56 / 0.35), transparent 50%),
+    linear-gradient(#0b0a0c, #1d150e);
+  box-shadow: inset 0 0 0 3px #0b0a0c, inset 0 0 0 4px #c59b38;
 }
 .sw.neon { background: linear-gradient(#0b0f2b, #2a0f45 60%, #ff5ca8 61%, #0b0f2b 62%), #0b0f2b; }
 .note { font-size: 13px; color: var(--muted); margin: 0; }
@@ -344,6 +349,8 @@ html[data-motion='reduced'] .star { animation: none; }
 .worldrow:active { transform: scale(0.97); }
 @media (min-width: 900px) { .worldlist { grid-template-columns: repeat(3, 1fr); } }
 
+.look-groups { display: flex; flex-direction: column; gap: 10px; }
+.look-head { display: block; margin-bottom: 6px; font-weight: 600; }
 .looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .look { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: var(--rs); border: 2px solid transparent; background: var(--surface2); color: var(--ink); }
 .look[aria-checked='true'] { border-color: var(--pri); }
@@ -633,77 +640,126 @@ html[data-theme='pixel'] .acct img, html[data-theme='pixel'] .acct-ph { border-r
 }
 html[data-theme='pixel'] .syncpill { border-radius: 0; border-width: 3px; box-shadow: 4px 4px 0 var(--line); }
 
-/* ===================== Renaissance skin =====================
-   Gilded frames, serif titles, gold leaf; screens change with a varnish sweep. */
-html[data-theme='renaissance'] .h1 { font: italic 700 34px/1.1 var(--fh); letter-spacing: 0; }
-html[data-theme='renaissance'][lang='ar'] .h1 { font-style: normal; font-size: 32px; }
-html[data-theme='renaissance'] .h2 { font-size: 20px; letter-spacing: 0.01em; }
-html[data-theme='renaissance'][data-mode='dark'] .h1 {
-  background: linear-gradient(180deg, #fff3c4 0%, #f2d27a 35%, #c08a2c 70%, #f2d27a 100%);
+/* ===================== Eclipse skin =====================
+   Iron plates with rivets, crimson edges, a black sun; screens open like an eclipse passing. */
+html[data-theme='eclipse'] .h1 { font: 900 30px/1.12 var(--fh); letter-spacing: 0.03em; }
+html[data-theme='eclipse'][lang='ar'] .h1 { letter-spacing: 0; font-size: 30px; }
+html[data-theme='eclipse'] .h2 { font-weight: 700; letter-spacing: 0.04em; }
+html[data-theme='eclipse'][data-mode='dark'] .h1 {
+  background: linear-gradient(180deg, #f6efe2 0%, #c9c1b6 40%, #6d6669 58%, color-mix(in srgb, var(--pri) 80%, #000) 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.45));
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.6)) drop-shadow(0 0 10px color-mix(in srgb, var(--pri) 30%, transparent));
 }
-html[data-theme='renaissance'][data-mode='light'] .h1 { color: var(--ink); text-shadow: 0 1px 0 rgb(255 255 255 / 0.6); }
-html[data-theme='renaissance'] .card {
+html[data-theme='eclipse'][data-mode='light'] .h1 { color: var(--ink); text-shadow: 0 2px 0 color-mix(in srgb, var(--pri) 35%, transparent); }
+html[data-theme='eclipse'] .card {
   position: relative;
-  border-color: color-mix(in srgb, var(--pri) 55%, transparent);
-  box-shadow: var(--shadow), inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--pri) 30%, transparent);
-  background-image:
-    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.018) 0 2px, transparent 2px 5px),
-    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.03) 0 2px, transparent 2px 6px);
+  border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--pri) 70%, transparent);
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  background-image: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.012) 0 1px, transparent 1px 3px);
 }
-/* gilded corner ornaments */
-html[data-theme='renaissance'] .card::after {
-  content: ''; position: absolute; inset: 5px; pointer-events: none; border-radius: calc(var(--r) - 3px);
+/* rivets in the corners */
+html[data-theme='eclipse'] .card::after {
+  content: ''; position: absolute; inset: 6px; pointer-events: none;
+  --rv: radial-gradient(circle, color-mix(in srgb, var(--ink) 55%, transparent) 0 1.4px, color-mix(in srgb, var(--ink) 12%, transparent) 2px, transparent 2.6px);
+  background: var(--rv) 0 0 / 6px 6px no-repeat, var(--rv) 100% 0 / 6px 6px no-repeat, var(--rv) 0 100% / 6px 6px no-repeat, var(--rv) 100% 100% / 6px 6px no-repeat;
+}
+html[data-theme='eclipse'] .card.hero::before { background: radial-gradient(circle, color-mix(in srgb, var(--pri) 30%, transparent), transparent 70%); }
+html[data-theme='eclipse'] .btn.pri {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pri) 80%, #fff) 0%, var(--pri) 40%, color-mix(in srgb, var(--pri) 60%, #000) 100%);
+  border: 1px solid color-mix(in srgb, var(--pri) 50%, #000);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 4px 16px color-mix(in srgb, var(--pri) 40%, transparent);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.45); letter-spacing: 0.02em;
+}
+html[data-theme='eclipse'] .fab {
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--pri) 70%, #fff), var(--pri) 50%, color-mix(in srgb, var(--pri) 55%, #000));
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px color-mix(in srgb, var(--ink) 25%, #2d3136), 0 0 26px color-mix(in srgb, var(--pri) 55%, transparent);
+}
+html[data-theme='eclipse'] .tabbar { box-shadow: var(--shadow), inset 0 1px 0 color-mix(in srgb, var(--pri) 55%, transparent); }
+html[data-theme='eclipse'] .tab[aria-current='page'] { background: none; color: var(--pri); box-shadow: inset 0 -2px 0 var(--pri), 0 8px 16px -10px var(--pri); }
+html[data-theme='eclipse'][data-mode='dark'] .tab[aria-current='page'] { color: color-mix(in srgb, var(--pri) 70%, #fff); }
+html[data-theme='eclipse'] .page > :not(.sheet, .scrim) { animation-name: emerge; }
+@keyframes emerge { from { opacity: 0; transform: translateY(calc(8px * var(--m))); filter: blur(calc(3px * var(--m))) grayscale(1) brightness(1.4); } }
+html[data-theme='eclipse'] .star {
+  background: radial-gradient(circle, #020203 0 56%, #fffaf2 59%, color-mix(in srgb, var(--pri) 70%, #fff) 63%, color-mix(in srgb, var(--pri) 40%, transparent) 68%, transparent 72%);
+  box-shadow: 0 0 50px 14px color-mix(in srgb, var(--pri) 38%, transparent);
+}
+html[data-theme='eclipse'][data-mode='light'] .star { background: radial-gradient(circle, #17131a 0 60%, var(--pri) 62% 65%, transparent 67%); box-shadow: 0 0 0 6px color-mix(in srgb, var(--ink) 10%, transparent); }
+html[data-theme='eclipse'] .system-rings ellipse { stroke: color-mix(in srgb, var(--pri) 45%, transparent); stroke-dasharray: 2 6; }
+html[data-theme='eclipse'] .system-rings .tether { stroke: var(--pri); opacity: 0.6; }
+html[data-theme='eclipse'] .planet { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--atm) 40%, transparent)); }
+html[data-theme='eclipse'][data-mode='light'] .planet { filter: drop-shadow(0 8px 12px rgb(20 10 10 / 0.3)) contrast(1.05); }
+html[data-theme='eclipse'] .wshade { background: linear-gradient(transparent 20%, var(--bg)), radial-gradient(ellipse at 50% 40%, transparent 45%, rgb(0 0 0 / 0.45)); }
+html[data-theme='eclipse'] .toast { font-family: var(--fh); letter-spacing: 0.03em; }
+html[data-vt='tab-eclipse']::view-transition-old(screen) { animation: 0.3s ease-in both eclipseOut; }
+html[data-vt='tab-eclipse']::view-transition-new(screen) { animation: 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) both eclipseIn; }
+@keyframes eclipseOut { to { opacity: 0; filter: brightness(0.3) sepia(1) hue-rotate(-40deg) saturate(3); } }
+@keyframes eclipseIn { from { clip-path: circle(0% at 50% 35%); } to { clip-path: circle(140% at 50% 35%); } }
+
+/* ===================== Sanctum skin =====================
+   Gothic: blackletter titles, gilded frames with corner brackets, crimson velvet; screens open like doors. */
+html[data-theme='sanctum'] .h1 { font: 400 36px/1.08 var(--fh); letter-spacing: 0.01em; }
+html[data-theme='sanctum'][lang='ar'] .h1 { font-weight: 700; font-size: 32px; line-height: 1.3; }
+html[data-theme='sanctum'] .h2 { font: 400 22px/1.2 var(--fh); }
+html[data-theme='sanctum'][lang='ar'] .h2 { font-weight: 700; font-size: 20px; }
+html[data-theme='sanctum'][data-mode='dark'] .h1 {
+  background: linear-gradient(180deg, #fff1c1 0%, #e8c460 35%, #9a7420 70%, #e8c460 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgb(0 0 0 / 0.55)) drop-shadow(0 0 12px color-mix(in srgb, var(--glow) 25%, transparent));
+}
+html[data-theme='sanctum'][data-mode='light'] .h1 { color: var(--pri); text-shadow: 0 1px 0 rgb(255 255 255 / 0.5); }
+html[data-theme='sanctum'] .card {
+  position: relative;
+  border-color: color-mix(in srgb, var(--glow) 45%, transparent);
+  box-shadow: var(--shadow), inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--glow) 22%, transparent);
+}
+/* gilded corner brackets */
+html[data-theme='sanctum'] .card::after {
+  content: ''; position: absolute; inset: 5px; pointer-events: none; opacity: 0.85;
+  --g: linear-gradient(var(--glow), var(--glow));
   background:
-    radial-gradient(circle at 0 0, var(--pri) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 100% 0, var(--pri) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 0 100%, var(--pri) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 100% 100%, var(--pri) 0 2.5px, transparent 3px);
-  opacity: 0.85;
+    var(--g) 0 0 / 12px 1.5px no-repeat, var(--g) 0 0 / 1.5px 12px no-repeat,
+    var(--g) 100% 0 / 12px 1.5px no-repeat, var(--g) 100% 0 / 1.5px 12px no-repeat,
+    var(--g) 0 100% / 12px 1.5px no-repeat, var(--g) 0 100% / 1.5px 12px no-repeat,
+    var(--g) 100% 100% / 12px 1.5px no-repeat, var(--g) 100% 100% / 1.5px 12px no-repeat;
 }
-html[data-theme='renaissance'] .card.hero::before { background: radial-gradient(circle, color-mix(in srgb, var(--glow) 26%, transparent), transparent 70%); }
-html[data-theme='renaissance'] .btn.pri {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pri) 70%, #fff) 0%, var(--pri) 45%, color-mix(in srgb, var(--pri) 75%, #000) 100%);
-  border: 1px solid color-mix(in srgb, var(--pri) 60%, #000);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 14px color-mix(in srgb, var(--pri) 35%, transparent);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.25);
+html[data-theme='sanctum'] .card.hero::before { background: radial-gradient(circle, color-mix(in srgb, var(--glow) 24%, transparent), transparent 70%); }
+html[data-theme='sanctum'] .btn.pri {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pri) 78%, #fff) 0%, var(--pri) 45%, color-mix(in srgb, var(--pri) 62%, #000) 100%);
+  border: 1px solid var(--glow);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35), 0 4px 16px color-mix(in srgb, var(--pri) 38%, transparent);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.4);
 }
-html[data-theme='renaissance'][data-mode='light'] .btn.pri { text-shadow: 0 1px 0 rgb(0 0 0 / 0.3); }
-html[data-theme='renaissance'] .fab {
-  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--pri) 55%, #fff), var(--pri) 55%, color-mix(in srgb, var(--pri) 70%, #000));
-  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px color-mix(in srgb, var(--pri) 70%, transparent), 0 8px 22px color-mix(in srgb, var(--pri) 45%, transparent);
+html[data-theme='sanctum'] .fab {
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--pri) 65%, #fff), var(--pri) 55%, color-mix(in srgb, var(--pri) 60%, #000));
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--glow), 0 8px 24px color-mix(in srgb, var(--pri) 45%, transparent);
 }
-html[data-theme='renaissance'] .tabbar { box-shadow: var(--shadow), inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--pri) 28%, transparent); }
-html[data-theme='renaissance'] .tab { font-family: var(--fh); font-size: 13px; font-weight: 700; }
-html[data-theme='renaissance'] .tab[aria-current='page'] { background: none; color: var(--pri); box-shadow: inset 0 -2px 0 var(--pri); }
-html[data-theme='renaissance'] .page > :not(.sheet, .scrim) { animation-name: unveil; }
-@keyframes unveil { from { opacity: 0; transform: translateY(calc(10px * var(--m))); filter: sepia(1) blur(calc(4px * var(--m))); } }
-html[data-theme='renaissance'] .star {
+html[data-theme='sanctum'] .tabbar { box-shadow: var(--shadow), inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--glow) 30%, transparent); }
+html[data-theme='sanctum'] .tab[aria-current='page'] { background: none; color: var(--glow); box-shadow: inset 0 -2px 0 var(--glow); }
+html[data-theme='sanctum'][data-mode='light'] .tab[aria-current='page'] { color: var(--pri); box-shadow: inset 0 -2px 0 var(--pri); }
+html[data-theme='sanctum'] .page > :not(.sheet, .scrim) { animation-name: kindle; }
+@keyframes kindle { from { opacity: 0; transform: translateY(calc(10px * var(--m))); filter: brightness(0.3) sepia(0.6); } }
+html[data-theme='sanctum'] .star {
   background:
-    radial-gradient(circle at 40% 38%, #fffbe6 0 14%, #f2d27a 34%, #c08a2c 62%, transparent 63%),
-    repeating-conic-gradient(from 0deg, rgb(242 210 122 / 0.9) 0 2deg, transparent 2deg 9deg);
-  box-shadow: 0 0 46px 12px rgb(242 210 122 / 0.35);
+    radial-gradient(circle at 42% 40%, #fff7da 0 16%, var(--glow) 40%, color-mix(in srgb, var(--glow) 60%, #000) 58%, transparent 60%),
+    repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--glow) 85%, transparent) 0 3deg, transparent 3deg 12deg);
+  -webkit-mask-image: radial-gradient(circle, #000 52%, rgb(0 0 0 / 0.7) 60%, transparent 71%); mask-image: radial-gradient(circle, #000 52%, rgb(0 0 0 / 0.7) 60%, transparent 71%);
+  box-shadow: none; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 55%, transparent));
 }
-html[data-theme='renaissance'] .system-rings ellipse { stroke: color-mix(in srgb, var(--pri) 45%, transparent); stroke-dasharray: 1 5; stroke-width: 1.4; }
-html[data-theme='renaissance'] .system-rings .tether { stroke: color-mix(in srgb, #b4502a 75%, var(--ink)); stroke-dasharray: 5 4; opacity: 0.7; }
-html[data-theme='renaissance'] .planet { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--atm) 35%, transparent)) sepia(0.12) contrast(1.05); }
-html[data-theme='renaissance'][data-mode='light'] .planet { filter: drop-shadow(0 8px 14px rgb(60 35 10 / 0.25)) sepia(0.18); }
-html[data-theme='renaissance'] .wshade { background: linear-gradient(transparent 25%, var(--bg)), radial-gradient(ellipse at 50% 40%, transparent 50%, rgb(20 12 4 / 0.35)); }
-html[data-theme='renaissance'] .pill[aria-pressed='true'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pri) 60%, #000); }
-html[data-theme='renaissance'][data-mode='dark'] .body, html[data-theme='renaissance'][data-mode='dark'] .page > header .muted, html[data-theme='renaissance'][data-mode='dark'] .full .muted { text-shadow: 0 0 6px var(--bg), 0 1px 2px var(--bg), 0 0 14px var(--bg); }
-html[data-theme='renaissance'] .toast { font-family: var(--fh); font-size: 16px; }
-html[data-vt='tab-renaissance']::view-transition-old(screen) { animation: 0.35s ease-in both vtsepia; }
-html[data-vt='tab-renaissance']::view-transition-new(screen) { animation: 0.7s cubic-bezier(0.3, 0.6, 0.2, 1) both varnish; }
-@keyframes vtsepia { to { opacity: 0; filter: sepia(1) blur(3px); } }
-@keyframes varnish {
-  from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
-  to { -webkit-mask-position: 0 0; mask-position: 0 0; }
-}
-html[data-vt='tab-renaissance']::view-transition-new(screen) {
-  -webkit-mask-image: linear-gradient(100deg, #000 40%, transparent 60%); mask-image: linear-gradient(100deg, #000 40%, transparent 60%);
-  -webkit-mask-size: 300% 100%; mask-size: 300% 100%;
-}
+html[data-theme='sanctum'] .system-rings ellipse { stroke: color-mix(in srgb, var(--glow) 40%, transparent); stroke-dasharray: 1 5; stroke-width: 1.4; }
+html[data-theme='sanctum'] .system-rings .tether { stroke: var(--pri); stroke-dasharray: 5 4; opacity: 0.7; }
+html[data-theme='sanctum'] .planet { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--atm) 35%, transparent)); }
+html[data-theme='sanctum'][data-mode='light'] .planet { filter: drop-shadow(0 8px 14px rgb(50 25 5 / 0.28)); }
+html[data-theme='sanctum'] .wshade { background: linear-gradient(transparent 25%, var(--bg)), radial-gradient(ellipse at 50% 40%, transparent 50%, rgb(10 6 2 / 0.4)); }
+html[data-theme='sanctum'] .pill[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--glow); }
+html[data-theme='sanctum'] .toast { font-family: var(--fh); font-size: 17px; }
+html[data-vt='tab-sanctum']::view-transition-old(screen) { animation: 0.4s ease-in both sanctumOut; }
+html[data-vt='tab-sanctum']::view-transition-new(screen) { animation: 0.65s cubic-bezier(0.3, 0.6, 0.2, 1) both doors; }
+@keyframes sanctumOut { to { opacity: 0; filter: brightness(0.25) sepia(0.8); } }
+@keyframes doors { from { clip-path: inset(0 50% 0 50%); filter: brightness(1.8) sepia(0.5); } to { clip-path: inset(0 0 0 0); } }
+
+/* both dark themes: keep text legible over the moving scenes */
+:is(html[data-theme='eclipse'], html[data-theme='sanctum'])[data-mode='dark'] :is(.body, .page > header .muted, .full .muted) { text-shadow: 0 0 6px var(--bg), 0 1px 2px var(--bg), 0 0 14px var(--bg); }
 
 /* ===================== First-run tour ===================== */
 .tour {
@@ -737,7 +793,8 @@ html[data-theme='pixel'] .tour-dots button { border-radius: 0; }
 .ts-sun { position: absolute; inset: 0; margin: auto; width: 54px; height: 54px; border-radius: 50%;
   background: radial-gradient(circle at 40% 38%, #fff 0 14%, var(--glow) 55%, var(--pri)); box-shadow: 0 0 40px 10px color-mix(in srgb, var(--glow) 45%, transparent);
   animation: corona calc(4.5s / max(var(--m), 0.01)) ease-in-out infinite; }
-html[data-theme='renaissance'] .ts-sun { background: radial-gradient(circle at 40% 38%, #fffbe6 0 14%, #f2d27a 40%, #c08a2c); }
+html[data-theme='eclipse'] .ts-sun { background: radial-gradient(circle, #020203 0 60%, #fffaf2 63%, var(--pri) 70%, transparent 74%); box-shadow: 0 0 44px 12px color-mix(in srgb, var(--pri) 45%, transparent); }
+html[data-theme='sanctum'] .ts-sun { background: radial-gradient(circle at 42% 40%, #fff7da 0 16%, var(--glow) 45%, color-mix(in srgb, var(--glow) 55%, #000)); }
 .ts-ring { --r: calc(70px + var(--i) * 40px); position: absolute; inset: 0; margin: auto; width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%;
   border: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); animation: spin calc((9s + var(--i) * 5s) / max(var(--m), 0.01)) linear infinite; }
 .ts-ring:nth-child(3) { animation-direction: reverse; }
@@ -783,7 +840,7 @@ html[data-theme='pixel'] .ts-fill { stroke-linecap: butt; }
 .ts-links svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .ts-links path { fill: none; stroke: var(--glow); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 320; stroke-dashoffset: 320; opacity: 0.8;
   animation: draw calc(3.6s / max(var(--m), 0.01)) var(--ease) infinite; }
-html[data-theme='renaissance'] .ts-links path { stroke: color-mix(in srgb, #b4502a 75%, var(--ink)); stroke-dasharray: 320; }
+html:is([data-theme='eclipse'], [data-theme='sanctum']) .ts-links path { stroke: var(--pri); stroke-dasharray: 320; }
 .ts-links span { position: absolute; translate: -50% -50%; }
 @keyframes draw { 0% { stroke-dashoffset: 320; } 45%, 85% { stroke-dashoffset: 0; opacity: 0.8; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 

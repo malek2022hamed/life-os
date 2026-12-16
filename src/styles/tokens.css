@@ -1,6 +1,5 @@
 /* Semantic design tokens. Components use only these variables, never raw colors.
-   Values come from the approved theme preview (Cosmos / Pixel / Neon Drive × dark / light).
-   Renaissance is a later addition: oil-painting night (ultramarine, umber, gold leaf) and parchment by day. */
+   Values come from the approved theme preview (Cosmos / Pixel / Neon Drive × dark / light). */
 
 :root {
   --fb: 'Readex Pro', system-ui, sans-serif;
@@ -147,44 +146,88 @@ html[data-theme='neon'][data-mode='light'] {
   color-scheme: light;
 }
 
-/* ---------- Renaissance ---------- */
-html[data-theme='renaissance'] {
-  --fh: 'Cormorant Garamond', 'Amiri', Georgia, serif;
-  --r: 8px;
-  --rs: 6px;
-  --blur: 10px;
+/* ---------- Eclipse ----------
+   Ink-and-blood dark fantasy: abyssal black, arterial crimson, iron, tarnished gold, bone. */
+html[data-theme='eclipse'] {
+  --fh: 'Cinzel', 'Reem Kufi', Georgia, serif;
+  --r: 4px;
+  --rs: 3px;
+  --blur: 8px;
 }
-html[data-theme='renaissance'][data-mode='dark'] {
-  --bg: #0d1222;
-  --bg2: #1d160b;
-  --surface: rgb(26 21 14 / 0.84);
-  --surface2: rgb(217 168 67 / 0.09);
-  --line: rgb(217 168 67 / 0.34);
-  --ink: #f4e9d0;
-  --muted: #c2b08c;
-  --pri: #d9a843;
-  --pri-ink: #1a1206;
-  --glow: #f2d27a;
-  --ok: #a3c47a;
-  --danger: #e8806a;
-  --c-proj: #d9a843;
-  --shadow: 0 14px 34px rgb(0 0 0 / 0.45);
+html[data-theme='eclipse'][data-mode='dark'] {
+  --bg: #0c0b0e;
+  --bg2: #1c0a0d;
+  --surface: rgb(17 14 17 / 0.86);
+  --surface2: rgb(200 29 37 / 0.09);
+  --line: rgb(200 29 37 / 0.34);
+  --ink: #e5dac7;
+  --muted: #a39b8f;
+  --pri: #c81d25;
+  --pri-ink: #fff;
+  --glow: #c9a45a;
+  --ok: #8fb07a;
+  --danger: #ff6b6b;
+  --c-proj: #c81d25;
+  --shadow: 0 14px 34px rgb(0 0 0 / 0.6);
   color-scheme: dark;
 }
-html[data-theme='renaissance'][data-mode='light'] {
-  --bg: #f1e6cd;
-  --bg2: #e3cfa5;
-  --surface: rgb(252 247 234 / 0.9);
-  --surface2: rgb(110 72 30 / 0.07);
-  --line: rgb(122 84 38 / 0.32);
-  --ink: #2b1d0e;
-  --muted: #674f33;
-  --pri: #8c2f1c;
-  --pri-ink: #fff8ea;
-  --glow: #1f4e8c;
+html[data-theme='eclipse'][data-mode='light'] {
+  --bg: #e5dac7;
+  --bg2: #cdbfa6;
+  --surface: rgb(244 238 226 / 0.92);
+  --surface2: rgb(122 15 20 / 0.07);
+  --line: rgb(45 49 54 / 0.32);
+  --ink: #17131a;
+  --muted: #554d4a;
+  --pri: #7a0f14;
+  --pri-ink: #fff;
+  --glow: #6a4a1a;
   --ok: #3f6b2a;
-  --danger: #a3261b;
-  --c-proj: #8c2f1c;
-  --shadow: 0 10px 28px rgb(80 50 20 / 0.18);
+  --danger: #a3161c;
+  --c-proj: #7a0f14;
+  --shadow: 0 10px 26px rgb(30 10 10 / 0.2);
+  color-scheme: light;
+}
+
+/* ---------- Sanctum ----------
+   Gothic baroque: black stone, penitent crimson, sacred gold filigree, ossuary bone, incense violet. */
+html[data-theme='sanctum'] {
+  --fh: 'Pirata One', 'Aref Ruqaa', Georgia, serif;
+  --r: 6px;
+  --rs: 4px;
+  --blur: 8px;
+}
+html[data-theme='sanctum'][data-mode='dark'] {
+  --bg: #0b0a0c;
+  --bg2: #1d150e;
+  --surface: rgb(21 17 14 / 0.88);
+  --surface2: rgb(197 155 56 / 0.09);
+  --line: rgb(197 155 56 / 0.42);
+  --ink: #e4d8c1;
+  --muted: #ab9f89;
+  --pri: #b81d24;
+  --pri-ink: #fff;
+  --glow: #c59b38;
+  --ok: #9ab07a;
+  --danger: #ff7a6a;
+  --c-proj: #c59b38;
+  --shadow: 0 14px 34px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+html[data-theme='sanctum'][data-mode='light'] {
+  --bg: #e4d8c1;
+  --bg2: #cbb994;
+  --surface: rgb(246 240 228 / 0.92);
+  --surface2: rgb(123 17 19 / 0.07);
+  --line: rgb(123 90 40 / 0.38);
+  --ink: #1c1410;
+  --muted: #5c4c3a;
+  --pri: #7b1113;
+  --pri-ink: #fff;
+  --glow: #7a5a14;
+  --ok: #3f6b2a;
+  --danger: #a3161c;
+  --c-proj: #7b1113;
+  --shadow: 0 10px 26px rgb(60 30 10 / 0.2);
   color-scheme: light;
 }

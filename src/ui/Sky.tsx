@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { usePrefs } from '../state/prefs'
 import { useSkin } from '../state/skin'
-import { startRenaissanceSky } from './skyArt'
+import { startDarkSky } from './skyDark'
 
 type Star = { x: number; y: number; r: number; tw: number; hue: number }
 
@@ -16,8 +16,8 @@ export function Sky() {
   useEffect(() => {
     const cv = ref.current!
     const speed = { expressive: 1, balanced: 0.8, subtle: 0.5, reduced: 0 }[motion]
-    if (theme === 'renaissance')
-      return startRenaissanceSky(cv, { dark: mode === 'dark', speed, skinned: !!skin, scale: Math.min(devicePixelRatio || 1, mode === 'dark' ? 1.25 : 2) })
+    if (theme === 'eclipse' || theme === 'sanctum')
+      return startDarkSky(cv, theme, { dark: mode === 'dark', speed, scale: Math.min(devicePixelRatio || 1, 1.5) })
     const ctx = cv.getContext('2d')!
     const pixel = theme === 'pixel'
     const scale = pixel ? 0.25 : Math.min(devicePixelRatio || 1, 2)

@@ -3,13 +3,13 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type Theme = 'cosmos' | 'pixel' | 'neon' | 'renaissance'
+export type Theme = 'cosmos' | 'pixel' | 'neon' | 'eclipse' | 'sanctum'
 export type Mode = 'dark' | 'light'
 export type Motion = 'expressive' | 'balanced' | 'subtle' | 'reduced'
 export type Lang = 'ar' | 'en'
 
-export const THEMES: Theme[] = ['cosmos', 'pixel', 'neon', 'renaissance']
-export const THEME_NAMES: Record<Theme, string> = { cosmos: 'Cosmos', pixel: 'Pixel', neon: 'Neon Drive', renaissance: 'Renaissance' }
+export const THEMES: Theme[] = ['cosmos', 'pixel', 'neon', 'eclipse', 'sanctum']
+export const THEME_NAMES: Record<Theme, string> = { cosmos: 'Cosmos', pixel: 'Pixel', neon: 'Neon Drive', eclipse: 'Eclipse', sanctum: 'Sanctum' }
 export const MOTIONS: Motion[] = ['expressive', 'balanced', 'subtle', 'reduced']
 export const PREFS_KEY = 'lifeos-prefs'
 /** First word of a Google display name, used for the greeting. */
@@ -73,7 +73,10 @@ export const usePrefs = create<Prefs>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<Prefs>
         // New spaces added in later versions start visible.
-        return { ...current, ...p, spaces: { ...current.spaces, ...(p.spaces ?? {}) } }
+        const merged = { ...current, ...p, spaces: { ...current.spaces, ...(p.spaces ?? {}) } }
+        // A theme that was removed (Renaissance, in 0.3) falls back to its closest successor.
+        if (!THEMES.includes(merged.theme)) merged.theme = 'sanctum'
+        return merged
       },
     },
   ),

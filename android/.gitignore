@@ -1,0 +1,5 @@
+# Everything here is generated in CI from twa-manifest.json; the signing key never lives in the repo.
+*
+!.gitignore
+!twa-manifest.json
+!README.md

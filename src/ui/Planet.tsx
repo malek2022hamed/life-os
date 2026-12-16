@@ -253,6 +253,30 @@ export function paintSurface(cv: HTMLCanvasElement, theme: Theme, kind: PlanetKi
   ctx.putImageData(img, 0, 0)
 }
 
+// ---------- one shared clock for every planet ----------
+// Planets are drawn pixel by pixel, so drawing each one 60 times a second (each with its own
+// animation loop) kept phones busy and made the whole app feel slow. They turn slowly, so each
+// planet is redrawn only when its surface has moved about a pixel, from one shared loop.
+type Job = { due: number; run: (t: number) => number }
+const jobs = new Set<Job>()
+let loop = 0
+function pump(t: number) {
+  loop = 0
+  for (const j of jobs) if (t >= j.due) j.due = t + j.run(t)
+  if (jobs.size) loop = requestAnimationFrame(pump)
+}
+function addJob(j: Job) {
+  jobs.add(j)
+  if (!loop) loop = requestAnimationFrame(pump)
+}
+function removeJob(j: Job) {
+  jobs.delete(j)
+  if (!jobs.size && loop) {
+    cancelAnimationFrame(loop)
+    loop = 0
+  }
+}
+
 // ---------- per-size lookup: sphere coords + lighting ----------
 type Lut = { idx: Int32Array; u: Float32Array; v: Int32Array; light: Float32Array; rim: Float32Array; n: number }
 const LUTS = new Map<number, Lut>()
@@ -293,7 +317,8 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
     const pixel = theme === 'pixel'
     const st = styleOf(theme, kind)
     const ringPad = padOf(st)
-    const dpr = pixel ? 0.25 : Math.min(devicePixelRatio || 1, 2)
+    // 1.5x is sharp enough for a soft, glowing sphere and draws about half the pixels of 2x.
+    const dpr = pixel ? 0.25 : Math.min(devicePixelRatio || 1, 1.5)
     const S = Math.max(16, Math.round(size * dpr))
     const W = Math.round(S * ringPad)
     cv.width = W
@@ -314,7 +339,7 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
       : []
     const shardRGB = st.spikes ? hex(st.spikes) : [0, 0, 0]
     const speed = !planets ? 0 : { expressive: 1, balanced: 0.8, subtle: 0.5, reduced: 0 }[motion]
-    let raf = 0, visible = true, last = 0
+    let last = 0
     let rot = (kind.length * 0.13) % 1
 
     // Ellipse point for a ring of radius R at angle a (same tilt and squash as the plain ring).
@@ -468,19 +493,24 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
       ctx.drawImage(off, p, p)
       if (shards.length) drawShards(true)
       ring(true)
-      if (speed > 0 && visible) raf = requestAnimationFrame(draw)
     }
 
+    // Redraw when the surface has moved about 1.5 canvas pixels at the equator (moons and shards
+    // move faster), at most 25 times a second; glowing cracks also need their slow pulse.
+    const pxPerSec = st.spin * speed * Math.PI * S * (st.moon ? 4 : 1) * (shards.length ? 1.3 : 1)
+    const every = Math.min(crack ? 100 : 600, Math.max(40, 1500 / Math.max(pxPerSec, 0.001)))
+    const job: Job = { due: 0, run: (t) => (draw(t), every) }
     const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting && !document.hidden
-      cancelAnimationFrame(raf)
       last = 0
-      if (visible) raf = requestAnimationFrame(draw)
+      if (e.isIntersecting && speed > 0) {
+        job.due = performance.now() + Math.random() * every // spread planets over different frames
+        addJob(job)
+      } else removeJob(job)
     })
     io.observe(cv)
     draw(0)
     return () => {
-      cancelAnimationFrame(raf)
+      removeJob(job)
       io.disconnect()
     }
   }, [theme, kind, size, motion, planets])

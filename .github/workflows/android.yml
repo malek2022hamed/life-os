@@ -24,6 +24,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: android/**/*.gradle*
       - run: npm ci
       - run: npm test
       - name: Build the app files and copy them into the Android project

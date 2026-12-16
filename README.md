@@ -62,6 +62,21 @@ use Export). `npm run build:native` builds the app files (no service worker) and
 the project. The **Android app** workflow builds and signs `life-os.apk`, installs it on an
 emulator for a first-launch check, then attaches it to a GitHub release. The signing key lives
 only in the repository secrets `ANDROID_KEYSTORE_B64` / `ANDROID_KEYSTORE_PASSWORD` and in a
-private backup: every update must be signed with the same key. Google Drive sync is web-only
-(Google blocks its sign-in inside app web views); the app uses file Export/Import through the
-Android share sheet instead. Raise `versionCode` in `android/app/build.gradle` for each release.
+private backup: every update must be signed with the same key. Google Drive sync signs in with
+Google's own account sheet (`@capgo/capacitor-social-login`) through the "Life OS Android" OAuth
+client, which is tied to that key's SHA-1. Raise `versionCode` in `android/app/build.gradle` for
+each release.
+
+## iPhone
+
+Two ways, both free:
+
+- **Home Screen web app.** Open the site in Safari, then Share → Add to Home Screen. It opens full
+  screen with its own icon and works offline; Google Drive sync works as on the web.
+- **Native app (`ios/`).** The same Capacitor shell for iOS. The **iPhone app** workflow builds it on
+  a GitHub Mac runner, opens it on an iPhone simulator with screenshots, and attaches an unsigned
+  `life-os-unsigned.ipa` to an `ios-v…` release. Install it with your own Apple ID through a
+  sideloading tool (Sideloadly, AltStore); a free Apple ID must re-sign it every 7 days. Google
+  sign-in uses the "Life OS iPhone" OAuth client (repository variable `VITE_GOOGLE_IOS_CLIENT_ID`,
+  URL scheme in `ios/App/App/Info.plist`). TestFlight or the App Store need a paid Apple Developer
+  account and signing certificates, which this repository does not have.

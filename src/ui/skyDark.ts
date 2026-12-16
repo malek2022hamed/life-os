@@ -296,7 +296,10 @@ function eclipse(cv: HTMLCanvasElement, o: SkyOpts) {
       if (p.ember) {
         p.y -= dt * (18 + 30 * p.z) * u
         p.x += Math.sin(T * 1.5 + p.ph) * dt * 10 * u
-        if (p.y < h * 0.25) p.y = h + 4, p.x = rnd() * w
+        if (p.y < h * 0.25) {
+          p.y = h + 4
+          p.x = rnd() * w
+        }
         const fl = 0.5 + 0.5 * Math.sin(T * 8 + p.ph * 5)
         ctx.globalAlpha = Math.min(1, ((p.y - h * 0.25) / (h * 0.5)) * (0.4 + 0.6 * fl)) * (D ? 1 : 0.7)
         ctx.fillStyle = css(D ? mix(pri, glow, 0.35 * fl) : pri)
@@ -304,7 +307,10 @@ function eclipse(cv: HTMLCanvasElement, o: SkyOpts) {
       } else {
         p.y += dt * (6 + 14 * p.z) * u
         p.x += dt * (5 + Math.sin(T * 0.6 + p.ph) * 9) * u
-        if (p.y > h) p.y = -4, p.x = rnd() * w
+        if (p.y > h) {
+          p.y = -4
+          p.x = rnd() * w
+        }
         if (p.x > w) p.x -= w
         ctx.globalAlpha = 0.15 + 0.45 * p.z
         ctx.fillStyle = D ? 'rgb(214 206 194)' : css(ink)
@@ -600,7 +606,10 @@ function sanctum(cv: HTMLCanvasElement, o: SkyOpts) {
     for (const p of dust) {
       p.y -= dt * (2 + 4 * p.z) * u
       p.x += Math.sin(T * 0.4 + p.ph) * dt * 4 * u
-      if (p.y < 0) p.y = h, p.x = rnd() * w
+      if (p.y < 0) {
+          p.y = h
+          p.x = rnd() * w
+        }
       const inShaft = Math.max(0, 1 - Math.abs(p.x - rose.x) / (w * 0.22)) * (p.y > rose.y ? 1 : 0)
       ctx.globalAlpha = (0.08 + 0.6 * inShaft) * (0.5 + 0.5 * Math.sin(T * 2 + p.ph * 3)) * (0.4 + p.z)
       ctx.fillStyle = D ? css(mix(glow, WHITE, 0.4)) : css(mix(glow, ink, 0.2))

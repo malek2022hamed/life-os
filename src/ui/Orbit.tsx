@@ -6,6 +6,7 @@ import { usePrefs } from '../state/prefs'
 import { diveTo } from './dive'
 import { Planet, atmOf, type PlanetKind } from './Planet'
 import type { Route } from './router'
+import { motionHeld } from './hold'
 
 export type Body = { key: string; kind: PlanetKind; label: string; stat: string; route: Route; big?: boolean }
 
@@ -63,7 +64,8 @@ export function Orbit({ bodies, label, edges = [] }: { bodies: Body[]; label: st
         pos.set(body.key, [x, y])
         el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${0.74 + 0.36 * depth})`
         el.style.zIndex = String(Math.sin(th) > 0 ? 30 + Math.round(depth * 20) : 1 + Math.round(depth * 8))
-        el.style.setProperty('--dim', String(0.55 + 0.45 * depth))
+        // in steps of 0.05: a new value restyles the planet, so don't send one every frame
+        el.style.setProperty('--dim', (0.55 + 0.45 * Math.round(depth * 20) / 20).toFixed(3))
       })
       shown.forEach((e, i) => {
         const l = lines.current[i], p = pos.get(e.a), q = pos.get(e.b)
@@ -76,7 +78,7 @@ export function Orbit({ bodies, label, edges = [] }: { bodies: Body[]; label: st
     }
     const tick = (t: number) => {
       if (!t0) t0 = t
-      place((t - t0) / 1000)
+      if (!motionHeld()) place((t - t0) / 1000)
       if (speed > 0 && !paused) raf = requestAnimationFrame(tick)
     }
     const onVis = () => {

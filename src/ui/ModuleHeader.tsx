@@ -6,6 +6,7 @@ import { useT } from '../lib/i18n'
 import { useSkin } from '../state/skin'
 import { usePrefs } from '../state/prefs'
 import { consumeDive } from './dive'
+import { motionHeld } from './hold'
 import { IcBack } from './icons'
 import { paletteFor } from './palette'
 import { Planet, paintSurface, styleOf, type PlanetKind } from './Planet'
@@ -223,7 +224,7 @@ function Particles({ kind }: { kind: PlanetKind }) {
     }
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop)
-      if (document.hidden || t - last < 1000 / (pixel ? 12 : 30)) return
+      if (document.hidden || motionHeld() || t - last < 1000 / (pixel ? 12 : 30)) return
       T += (Math.min(100, t - (last || t)) / 1000) * speed
       last = t
       draw()

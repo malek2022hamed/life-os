@@ -378,8 +378,8 @@ html[data-motion='reduced'] .star { animation: none; }
 }
 .dive-in { animation: diveIn var(--t) cubic-bezier(0.7, 0, 0.84, 0) both; }
 .dive-out { animation: diveOut calc(var(--t) * 0.75) var(--ease) both; }
-@keyframes diveIn { from { transform: scale(var(--s0)); } to { transform: scale(1); } }
-@keyframes diveOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes diveIn { from { transform: scale(var(--s0)); } to { transform: scale(var(--s1)); } }
+@keyframes diveOut { from { opacity: 1; transform: scale(var(--s1)); } to { opacity: 0; transform: scale(var(--s1)); } }
 
 /* ---------- Details (notes, links, resources, ideas, milestones) ---------- */
 .addkinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }

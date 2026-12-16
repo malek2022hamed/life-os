@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react'
 import type { WorldStyle } from '../db/repo'
 import { usePrefs, type Theme } from '../state/prefs'
+import { motionHeld } from './hold'
 
 export type BuiltinKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'focus' | 'settings' | 'hobbies' | 'library' | 'insights'
 export type PlanetKind = BuiltinKind | WorldStyle
@@ -262,7 +263,7 @@ const jobs = new Set<Job>()
 let loop = 0
 function pump(t: number) {
   loop = 0
-  for (const j of jobs) if (t >= j.due) j.due = t + j.run(t)
+  if (!motionHeld()) for (const j of jobs) if (t >= j.due) j.due = t + j.run(t)
   if (jobs.size) loop = requestAnimationFrame(pump)
 }
 function addJob(j: Job) {

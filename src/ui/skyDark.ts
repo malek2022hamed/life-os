@@ -5,6 +5,7 @@
 //    full of dust, candles and incense. By day it is drawn in sepia and gold on parchment.
 // Colours come from the theme tokens, so a world's palette repaints the scene too.
 // Respects the motion setting; still frames when motion is reduced; pauses when hidden.
+import { motionHeld } from './hold'
 
 type RGB = [number, number, number]
 function parse(c: string): RGB {
@@ -40,7 +41,7 @@ function loop(o: SkyOpts, frame: (dt: number, t: number) => void, onResize: () =
   let raf = 0, last = 0, T = 0
   const tick = (t: number) => {
     raf = requestAnimationFrame(tick)
-    if (t - last < 1000 / 30) return
+    if (t - last < 1000 / 30 || (last && motionHeld())) return
     const dt = Math.min(0.1, (t - (last || t)) / 1000) * o.speed
     last = t
     T += dt

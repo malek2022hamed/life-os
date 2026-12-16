@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { usePrefs } from '../state/prefs'
 import { useSkin } from '../state/skin'
+import { motionHeld } from './hold'
 import { startDarkSky } from './skyDark'
 
 type Star = { x: number; y: number; r: number; tw: number; hue: number }
@@ -20,8 +21,9 @@ export function Sky() {
       return startDarkSky(cv, theme, { dark: mode === 'dark', speed, scale: Math.min(devicePixelRatio || 1, 1.5) })
     const ctx = cv.getContext('2d')!
     const pixel = theme === 'pixel'
-    const scale = pixel ? 0.25 : Math.min(devicePixelRatio || 1, 2)
-    let w = 0, h = 0, raf = 0
+    // a soft background: 1.5x pixels is plenty, and it is redrawn at most 30 times a second
+    const scale = pixel ? 0.25 : Math.min(devicePixelRatio || 1, 1.5)
+    let w = 0, h = 0, raf = 0, last = -1
     let stars: Star[] = []
 
     const resize = () => {
@@ -42,6 +44,11 @@ export function Sky() {
     const dark = mode === 'dark'
 
     const draw = (t: number) => {
+      if (last >= 0 && (t - last < 32 || motionHeld())) {
+        if (speed > 0 && !document.hidden) raf = requestAnimationFrame(draw)
+        return
+      }
+      last = t
       const s = (t / 1000) * speed
       const g = ctx.createLinearGradient(0, 0, 0, h)
       g.addColorStop(0, bg)
@@ -110,7 +117,7 @@ export function Sky() {
     }
     resize()
     raf = requestAnimationFrame(draw)
-    const onResize = () => { resize(); if (speed === 0) draw(0) }
+    const onResize = () => { resize(); last = -1; if (speed === 0) draw(0) }
     addEventListener('resize', onResize)
     document.addEventListener('visibilitychange', onVis)
     return () => {

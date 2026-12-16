@@ -2,6 +2,7 @@
 // the app navigates underneath, then the circle fades to reveal the new page.
 import { useEffect, useState } from 'react'
 import { usePrefs } from '../state/prefs'
+import { holdMotion } from './hold'
 import { go, type Route } from './router'
 
 type Dive = { x: number; y: number; r: number; color: string; route: Route; phase: 'in' | 'out' }
@@ -17,6 +18,8 @@ export const consumeDive = () => {
 export function diveTo(el: Element, color: string, route: Route) {
   const { motion } = usePrefs.getState()
   if (motion === 'reduced' || !set) return go(route)
+  // the whole dive, plus a moment for the new page's first render
+  holdMotion(IN[motion] * 1.85 + 300)
   const b = el.getBoundingClientRect()
   const main = document.querySelector<HTMLElement>('.main')
   if (main) {
@@ -31,7 +34,7 @@ export function diveTo(el: Element, color: string, route: Route) {
       // (A blur here cost several hundred milliseconds a frame on phones.)
       [
         { transform: 'scale(1)', opacity: 1 },
-        { transform: 'scale(1.8)', opacity: 0 },
+        { transform: 'scale(1.15)', opacity: 0 },
       ],
       { duration: IN[motion] * 1.1, easing: theme === 'pixel' ? 'steps(7)' : 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' },
     )
@@ -41,6 +44,7 @@ export function diveTo(el: Element, color: string, route: Route) {
 
 // How long the circle grows before the new page opens; kept short so a tap feels immediate.
 const IN = { expressive: 380, balanced: 320, subtle: 240, reduced: 0 }
+const DISC = 256
 
 export function DiveLayer() {
   const [d, setD] = useState<Dive | null>(null)
@@ -63,19 +67,22 @@ export function DiveLayer() {
     return () => clearTimeout(id)
   }, [d, motion])
   if (!d) return null
-  // A round disc that covers the screen at full size, scaled down to the planet and grown back:
-  // scaling is done by the GPU, where an animated clip-path is repainted on every frame.
+  // A small round disc (drawn once, 256px) that the GPU scales from the planet's size to past the
+  // screen's corners. Scaling is free for the GPU; a screen-sized disc took a phone hundreds of
+  // milliseconds to draw before the dive could even start, and an animated clip-path repaints
+  // every frame.
   const R = Math.hypot(Math.max(d.x, innerWidth - d.x), Math.max(d.y, innerHeight - d.y)) + 40
   return (
     <div
       className={`dive dive-${d.phase}`}
       aria-hidden="true"
       style={{
-        left: d.x - R,
-        top: d.y - R,
-        width: R * 2,
-        height: R * 2,
-        ['--s0' as string]: Math.max(d.r / R, 0.01).toFixed(4),
+        left: d.x - DISC / 2,
+        top: d.y - DISC / 2,
+        width: DISC,
+        height: DISC,
+        ['--s0' as string]: ((d.r * 2) / DISC).toFixed(4),
+        ['--s1' as string]: ((R * 2) / DISC).toFixed(4),
         ['--c' as string]: d.color,
         ['--t' as string]: `${IN[motion]}ms`,
       }}

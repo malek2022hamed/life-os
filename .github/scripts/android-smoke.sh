@@ -33,7 +33,11 @@ adb shell am start -n $PKG/.MainActivity
 # wait (up to 2 minutes) until the welcome screen is on screen: a cold WebView can be slow on CI
 for i in $(seq 1 24); do
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
-  grep -q 'English' "$OUT/ui.xml" && break; sleep 5
+  grep -q 'English' "$OUT/ui.xml" && break
+  # a slow CI emulator sometimes shows "... isn't responding": choose Wait, then bring the app back
+  if grep -q "isn't responding" "$OUT/ui.xml"; then tap_text 'Wait' || true; fi
+  grep -q "package=\"$PKG\"" "$OUT/ui.xml" || adb shell am start -n $PKG/.MainActivity > /dev/null
+  sleep 5
 done
 sleep 2; shot 1-welcome
 tap_text 'أبدأ بمشروع تجريبي' || tap_text 'Start with an example project'
@@ -53,4 +57,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/.MainActivity; sleep 15; shot 5-relaunch
 adb logcat -d | grep -iE "Capacitor|chromium|Console|lifeos" > "$OUT/logcat.txt" || true
+adb logcat -d -b crash > "$OUT/crash.txt" 2>&1 || true
+adb logcat -d "*:E" > "$OUT/errors.txt" 2>&1 || true
+head -60 "$OUT/crash.txt"
 grep -iE "error|uncaught|exception" "$OUT/logcat.txt" | head -40 || true

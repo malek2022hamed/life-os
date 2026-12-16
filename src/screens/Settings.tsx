@@ -12,6 +12,12 @@ import { IcDownload, IcUpload } from '../ui/icons'
 import { toast } from '../ui/kit'
 
 
+// iPhone/iPad in Safari (not yet opened from the Home Screen): show how to install it as an app.
+const iosBrowser =
+  typeof navigator !== 'undefined' &&
+  /iPhone|iPad|iPod/.test(navigator.userAgent) &&
+  !(navigator as Navigator & { standalone?: boolean }).standalone
+
 export function Settings() {
   const t = useT()
   const repo = useRepo()
@@ -66,6 +72,13 @@ export function Settings() {
   return (
     <div className="page page-enter">
       <h1 className="h1">{t('settings')}</h1>
+
+      {iosBrowser && (
+        <section className="card set-group">
+          <h2 className="h2">{t('iosInstall')}</h2>
+          <p className="note">{t('iosInstallHow')}</p>
+        </section>
+      )}
 
       <section className="card set-group">
         <h2 className="h2">{t('look')}</h2>

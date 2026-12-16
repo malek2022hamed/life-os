@@ -30,7 +30,12 @@ PY
 adb install -r "$APK"
 adb logcat -c
 adb shell am start -n $PKG/.MainActivity
-sleep 20; shot 1-welcome
+# wait (up to 2 minutes) until the welcome screen is on screen: a cold WebView can be slow on CI
+for i in $(seq 1 24); do
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
+  grep -q 'English' "$OUT/ui.xml" && break; sleep 5
+done
+sleep 2; shot 1-welcome
 tap_text 'أبدأ بمشروع تجريبي' || tap_text 'Start with an example project'
 tap_text 'يلا نبدأ' || tap_text "Let's go"
 sleep 6; shot 2-after-start

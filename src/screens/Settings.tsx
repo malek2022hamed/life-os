@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { T, T_PROJECTS, T_TASKS } from '../db/repo'
 import { disconnect, signIn, syncConfigured } from '../sync/drive'
-import { saveTextFile } from '../lib/native'
+import { isNative, saveTextFile } from '../lib/native'
 import { runSync, useSync } from '../state/sync'
 import { install, isIOS, useInstall } from '../ui/install'
 import { useT } from '../lib/i18n'
@@ -14,6 +14,7 @@ import { toast } from '../ui/kit'
 
 // iPhone/iPad in Safari (not yet opened from the Home Screen): show how to install it as an app.
 const iosBrowser =
+  !isNative &&
   typeof navigator !== 'undefined' &&
   /iPhone|iPad|iPod/.test(navigator.userAgent) &&
   !(navigator as Navigator & { standalone?: boolean }).standalone
@@ -28,6 +29,8 @@ export function Settings() {
   const inst = useInstall()
   const fail = (e: unknown) => {
     const msg = String((e as Error).message)
+    if (/cancel/i.test(msg)) return // the user closed Google's sheet
+    if (/no credentials/i.test(msg)) return toast(t('noGoogleAccount')) // phone app: no Google account on the phone
     toast(msg === 'offline' ? t('syncOffline') : t('syncFail', { e: msg }))
   }
   const doSignIn = async () => {
@@ -196,7 +199,7 @@ export function Settings() {
           <input className="input" value={prefs.name} maxLength={40} autoComplete="given-name" placeholder={t('namePh')} onChange={(e) => prefs.set({ name: e.target.value })} />
         </label>
         <button className="btn block" onClick={() => prefs.set({ tourSeen: false })}>{t('tourReplay')}</button>
-        {inst.installed ? (
+        {isNative ? null : inst.installed ? (
           <p className="note">{t('appInstalled')}</p>
         ) : inst.prompt ? (
           <>

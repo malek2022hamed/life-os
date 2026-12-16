@@ -10,16 +10,33 @@ const can = () =>
   usePrefs.getState().motion !== 'reduced' &&
   !matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+// Waits until React has drawn the new screen. Never wait for an animation frame here: the browser
+// draws no frames while a view transition is updating, so the wait would only end at its
+// 4-second timeout (that froze every tab change). A route change lands with its hashchange event,
+// after which React renders synchronously; a theme change renders in a microtask.
+function settled(update: () => void) {
+  return new Promise<void>((resolve) => {
+    let done = false
+    const finish = () => {
+      if (done) return
+      done = true
+      removeEventListener('hashchange', onHash)
+      resolve()
+    }
+    const onHash = () => setTimeout(finish, 0)
+    addEventListener('hashchange', onHash)
+    const before = location.hash
+    update()
+    if (location.hash === before) setTimeout(finish, 0)
+    setTimeout(finish, 150) // safety net
+  })
+}
 
 function run(kind: string, update: () => void) {
   if (!can()) return update()
   const el = document.documentElement
   el.dataset.vt = kind
-  const vt = (document as unknown as { startViewTransition: (cb: () => Promise<void>) => VT }).startViewTransition(async () => {
-    update()
-    await nextFrame()
-  })
+  const vt = (document as unknown as { startViewTransition: (cb: () => Promise<void>) => VT }).startViewTransition(() => settled(update))
   vt.finished.finally(() => {
     if (el.dataset.vt === kind) delete el.dataset.vt
   })

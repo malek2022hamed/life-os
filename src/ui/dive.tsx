@@ -34,7 +34,8 @@ export function diveTo(el: Element, color: string, route: Route) {
   set({ x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width / 2, color, route, phase: 'in' })
 }
 
-const IN = { expressive: 560, balanced: 460, subtle: 320, reduced: 0 }
+// How long the circle grows before the new page opens; kept short so a tap feels immediate.
+const IN = { expressive: 380, balanced: 320, subtle: 240, reduced: 0 }
 
 export function DiveLayer() {
   const [d, setD] = useState<Dive | null>(null)
@@ -53,7 +54,7 @@ export function DiveLayer() {
       }, IN[motion])
       return () => clearTimeout(id)
     }
-    const id = setTimeout(() => setD(null), IN[motion] * 0.8)
+    const id = setTimeout(() => setD(null), IN[motion] * 0.75)
     return () => clearTimeout(id)
   }, [d, motion])
   if (!d) return null

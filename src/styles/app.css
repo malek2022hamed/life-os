@@ -376,7 +376,7 @@ html[data-motion='reduced'] .star { animation: none; }
   background: radial-gradient(circle at var(--x) var(--y), color-mix(in srgb, var(--c) 85%, #fff) 0, var(--c) 35%, var(--bg) 100%);
 }
 .dive-in { animation: diveIn var(--t) cubic-bezier(0.7, 0, 0.84, 0) both; }
-.dive-out { animation: diveOut calc(var(--t) * 0.8) var(--ease) both; }
+.dive-out { animation: diveOut calc(var(--t) * 0.75) var(--ease) both; }
 @keyframes diveIn { from { clip-path: circle(var(--r0) at var(--x) var(--y)); } to { clip-path: circle(var(--r1) at var(--x) var(--y)); } }
 @keyframes diveOut { from { opacity: 1; } to { opacity: 0; } }
 
@@ -607,13 +607,13 @@ html[data-motion='reduced'] .card::after { animation: none; }
 /* ===================== View transitions ===================== */
 .main { view-transition-name: screen; }
 .tabbar { view-transition-name: tabs; }
-::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
-html[data-vt='tab-cosmos']::view-transition-old(screen) { animation: 0.3s ease-in both vtout; }
-html[data-vt='tab-cosmos']::view-transition-new(screen) { animation: 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both vtin; }
+::view-transition-group(*) { animation-duration: 0.35s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+html[data-vt='tab-cosmos']::view-transition-old(screen) { animation: 0.2s ease-in both vtout; }
+html[data-vt='tab-cosmos']::view-transition-new(screen) { animation: 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both vtin; }
 html[data-vt='tab-pixel']::view-transition-old(screen) { animation: none; }
-html[data-vt='tab-pixel']::view-transition-new(screen) { animation: 0.4s steps(8) both wipe; }
-html[data-vt='tab-neon']::view-transition-old(screen) { animation: 0.25s linear both glitchout; }
-html[data-vt='tab-neon']::view-transition-new(screen) { animation: 0.45s linear both glitchin; }
+html[data-vt='tab-pixel']::view-transition-new(screen) { animation: 0.32s steps(8) both wipe; }
+html[data-vt='tab-neon']::view-transition-old(screen) { animation: 0.2s linear both glitchout; }
+html[data-vt='tab-neon']::view-transition-new(screen) { animation: 0.35s linear both glitchin; }
 html[data-vt='theme']::view-transition-old(root) { animation: none; }
 html[data-vt='theme']::view-transition-new(root) { animation: 0.7s cubic-bezier(0.6, 0, 0.2, 1) both reveal; }
 html[data-vt='theme'] .main, html[data-vt='theme'] .tabbar { view-transition-name: none; }
@@ -699,8 +699,8 @@ html[data-theme='eclipse'] .planet { filter: drop-shadow(0 0 12px color-mix(in s
 html[data-theme='eclipse'][data-mode='light'] .planet { filter: drop-shadow(0 8px 12px rgb(20 10 10 / 0.3)) contrast(1.05); }
 html[data-theme='eclipse'] .wshade { background: linear-gradient(transparent 20%, var(--bg)), radial-gradient(ellipse at 50% 40%, transparent 45%, rgb(0 0 0 / 0.45)); }
 html[data-theme='eclipse'] .toast { font-family: var(--fh); letter-spacing: 0.03em; }
-html[data-vt='tab-eclipse']::view-transition-old(screen) { animation: 0.3s ease-in both eclipseOut; }
-html[data-vt='tab-eclipse']::view-transition-new(screen) { animation: 0.6s cubic-bezier(0.3, 0.7, 0.2, 1) both eclipseIn; }
+html[data-vt='tab-eclipse']::view-transition-old(screen) { animation: 0.22s ease-in both eclipseOut; }
+html[data-vt='tab-eclipse']::view-transition-new(screen) { animation: 0.42s cubic-bezier(0.3, 0.7, 0.2, 1) both eclipseIn; }
 @keyframes eclipseOut { to { opacity: 0; filter: brightness(0.3) sepia(1) hue-rotate(-40deg) saturate(3); } }
 @keyframes eclipseIn { from { clip-path: circle(0% at 50% 35%); } to { clip-path: circle(140% at 50% 35%); } }
 
@@ -761,8 +761,8 @@ html[data-theme='sanctum'][data-mode='light'] .planet { filter: drop-shadow(0 8p
 html[data-theme='sanctum'] .wshade { background: linear-gradient(transparent 25%, var(--bg)), radial-gradient(ellipse at 50% 40%, transparent 50%, rgb(10 6 2 / 0.4)); }
 html[data-theme='sanctum'] .pill[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--glow); }
 html[data-theme='sanctum'] .toast { font-family: var(--fh); font-size: 17px; }
-html[data-vt='tab-sanctum']::view-transition-old(screen) { animation: 0.4s ease-in both sanctumOut; }
-html[data-vt='tab-sanctum']::view-transition-new(screen) { animation: 0.65s cubic-bezier(0.3, 0.6, 0.2, 1) both doors; }
+html[data-vt='tab-sanctum']::view-transition-old(screen) { animation: 0.25s ease-in both sanctumOut; }
+html[data-vt='tab-sanctum']::view-transition-new(screen) { animation: 0.45s cubic-bezier(0.3, 0.6, 0.2, 1) both doors; }
 @keyframes sanctumOut { to { opacity: 0; filter: brightness(0.25) sepia(0.8); } }
 @keyframes doors { from { clip-path: inset(0 50% 0 50%); filter: brightness(1.8) sepia(0.5); } to { clip-path: inset(0 0 0 0); } }
 

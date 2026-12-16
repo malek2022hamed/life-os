@@ -28,6 +28,8 @@ jobs:
       - run: npm test
       - name: Build the app files and copy them into the Android project
         run: npm run build:native
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
       - name: Signing key (from secrets, never committed)
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}

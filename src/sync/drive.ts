@@ -1,6 +1,7 @@
 // Optional backup and sync through the user's own Google Drive (architecture §3–4, decision D14).
 // - Scope: drive.appdata only: a hidden folder this app alone can read; no access to other files.
-// - No server and no client secret: Google Identity Services token flow in the browser.
+// - No server and no client secret: Google Identity Services token flow in the browser; in the
+//   Android app, Google's own sign-in (Google blocks its web sign-in inside app web views).
 // - The access token lives in memory only (about an hour) and is never stored.
 // - Model: one snapshot file. Sync = download it, merge into the local database
 //   (row-level newest-wins by HLC), then upload the merged result. If two devices sync at
@@ -20,8 +21,34 @@ const FILE = 'lifeos-sync.json'
 const API = 'https://www.googleapis.com/drive/v3'
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3'
 
-// Google blocks its sign-in inside app web views, so the Android app uses file backups instead.
-export const syncConfigured = !!CLIENT_ID && !Capacitor.isNativePlatform()
+const NATIVE = Capacitor.isNativePlatform()
+export const syncConfigured = !!CLIENT_ID
+
+// ---- Android app: Google's native sign-in and authorization (same web client, same scopes) ----
+type Social = typeof import('@capgo/capacitor-social-login').SocialLogin
+let social: Promise<Social> | null = null
+function nativeGoogle() {
+  social ??= import('@capgo/capacitor-social-login').then(async ({ SocialLogin }) => {
+    await SocialLogin.initialize({ google: { webClientId: CLIENT_ID, mode: 'online' } })
+    return SocialLogin
+  })
+  return social
+}
+async function nativeToken(interactive: boolean): Promise<string> {
+  const g = await nativeGoogle()
+  if (!interactive) {
+    // Android hands out a fresh token without any window once the user has said yes before.
+    const logged = await g.isLoggedIn({ provider: 'google' }).catch(() => ({ isLoggedIn: false }))
+    if (!logged.isLoggedIn) throw new Error('needs-tap')
+    const r = await g.getAuthorizationCode({ provider: 'google' }).catch(() => null)
+    if (!r?.accessToken) throw new Error('needs-tap')
+    return r.accessToken
+  }
+  const res = await g.login({ provider: 'google', options: { scopes: SCOPE.split(' ') } })
+  const t = (res.result as { accessToken?: { token?: string } | null }).accessToken?.token
+  if (!t) throw new Error('no token')
+  return t
+}
 
 type TokenResponse = { access_token?: string; expires_in?: number; error?: string }
 type TokenClient = { requestAccessToken: (o?: { prompt?: string }) => void; callback: (r: TokenResponse) => void }
@@ -68,6 +95,11 @@ export const hasToken = () => !!token && token.exp > Date.now() + 60_000
 async function getToken(interactive = true, hint?: string): Promise<string> {
   if (token && hasToken()) return token.value
   if (!CLIENT_ID) throw new Error('not configured')
+  if (NATIVE) {
+    const value = await nativeToken(interactive)
+    token = { value, exp: Date.now() + 50 * 60_000 }
+    return value
+  }
   if (!interactive) throw new Error('needs-tap')
   await loadGis()
   return new Promise((resolve, reject) => {
@@ -142,5 +174,10 @@ export async function syncNow(repo: Repo, opts: { interactive?: boolean; hint?: 
 export async function disconnect() {
   const t = token?.value
   token = null
+  if (NATIVE) {
+    if (t) await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(t)}`, { method: 'POST' }).catch(() => {})
+    await (await nativeGoogle()).logout({ provider: 'google' }).catch(() => {})
+    return
+  }
   if (t && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(t)
 }

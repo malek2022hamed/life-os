@@ -37,6 +37,14 @@ sleep 6; shot 2-after-start
 tap_text 'تخطّي' || tap_text 'Skip' || true
 sleep 4; shot 3-app
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 4-after-back
+# Google sign-in: the button must open Google's own account sheet (no Google account on the emulator)
+adb shell am start -n $PKG/.MainActivity > /dev/null; sleep 2
+tap_text 'الإعدادات' || true
+sleep 2
+tap_text 'ادخل بحساب Google' || true
+sleep 6; shot 4b-google-signin
+adb logcat -d | grep -iE "GoogleProvider|CapgoSocialLogin" | tail -20 > "$OUT/google.txt" || true
+adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/.MainActivity; sleep 15; shot 5-relaunch
 adb logcat -d | grep -iE "Capacitor|chromium|Console|lifeos" > "$OUT/logcat.txt" || true

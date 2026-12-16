@@ -7,6 +7,8 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#05060d',
   plugins: {
+    // Native Google sign-in for Drive sync (Google blocks its web sign-in inside app web views).
+    SocialLogin: { providers: { google: true, facebook: false, apple: false, twitter: false }, logLevel: 1 },
     // Edge to edge: the app already pads itself with env(safe-area-inset-*).
     SystemBars: { insetsHandling: 'native', initialViewportFitValueHint: 'cover', style: 'DARK' },
   },

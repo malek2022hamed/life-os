@@ -4,7 +4,6 @@ import { useRepo } from '../state/data'
 import { firstName, THEMES, THEME_NAMES, usePrefs, type Lang } from '../state/prefs'
 import { runSync } from '../state/sync'
 import { signIn, syncConfigured } from '../sync/drive'
-import { isNative } from '../lib/native'
 import { toast } from '../ui/kit'
 import { GoogleG } from './Settings'
 
@@ -27,7 +26,7 @@ export function Onboarding() {
         ))}
       </div>
       <h1 className="h1">{t('welcomeTitle')}</h1>
-      <p className="muted" style={{ margin: 0 }}>{t(isNative ? 'welcomeBodyApp' : 'welcomeBody')}</p>
+      <p className="muted" style={{ margin: 0 }}>{t('welcomeBody')}</p>
 
       <label className="set-row name-field">
         <b>{t('yourName')}</b>

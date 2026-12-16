@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { T, T_PROJECTS, T_TASKS } from '../db/repo'
 import { disconnect, signIn, syncConfigured } from '../sync/drive'
-import { isNative, saveTextFile } from '../lib/native'
+import { saveTextFile } from '../lib/native'
 import { runSync, useSync } from '../state/sync'
 import { install, isIOS, useInstall } from '../ui/install'
 import { useT } from '../lib/i18n'
@@ -141,9 +141,7 @@ export function Settings() {
 
       <section className="card set-group">
         <h2 className="h2">{t('account')}</h2>
-        {isNative ? (
-          <p className="note">{t('syncInApp')}</p>
-        ) : !syncConfigured ? (
+        {!syncConfigured ? (
           <p className="note">{t('syncSetupNeeded')}</p>
         ) : !prefs.syncOn || !prefs.account ? (
           <div className="stack">

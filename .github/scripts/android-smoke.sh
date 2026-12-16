@@ -38,7 +38,7 @@ tap_text 'تخطّي' || tap_text 'Skip' || true
 sleep 4; shot 3-app
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 4-after-back
 # Google sign-in: the button must open Google's own account sheet (no Google account on the emulator)
-adb shell am start -n $PKG/.MainActivity > /dev/null; sleep 2
+adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep 8; shot 4a-reopened
 tap_text 'الإعدادات' || true
 sleep 2
 tap_text 'ادخل بحساب Google' || true

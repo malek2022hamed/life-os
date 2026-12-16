@@ -371,13 +371,14 @@ html[data-motion='reduced'] .star { animation: none; }
 .w-storm { background: #6b7fa3; } .w-gold { background: #e0a82e; } .w-ice { background: #bfe6ff; } .w-violet { background: #8b5cf6; }
 
 /* Dive into a planet */
+.main.diving, .main.diving * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .dive {
-  position: fixed; inset: 0; z-index: 50; pointer-events: none;
-  background: radial-gradient(circle at var(--x) var(--y), color-mix(in srgb, var(--c) 85%, #fff) 0, var(--c) 35%, var(--bg) 100%);
+  position: fixed; z-index: 50; pointer-events: none; border-radius: 50%; will-change: transform, opacity;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 85%, #fff) 0, var(--c) 35%, var(--bg) 100%);
 }
 .dive-in { animation: diveIn var(--t) cubic-bezier(0.7, 0, 0.84, 0) both; }
 .dive-out { animation: diveOut calc(var(--t) * 0.75) var(--ease) both; }
-@keyframes diveIn { from { clip-path: circle(var(--r0) at var(--x) var(--y)); } to { clip-path: circle(var(--r1) at var(--x) var(--y)); } }
+@keyframes diveIn { from { transform: scale(var(--s0)); } to { transform: scale(1); } }
 @keyframes diveOut { from { opacity: 1; } to { opacity: 0; } }
 
 /* ---------- Details (notes, links, resources, ideas, milestones) ---------- */
@@ -485,7 +486,7 @@ html[data-theme='neon'] .wshade { background: linear-gradient(transparent 30%, v
 .wbadge { animation: planetIn calc(var(--dur-slow) * 1.4) var(--ease-spring) both; }
 .whero.arrived .wbg { animation: arrive calc(var(--dur-slow) * 2) var(--ease) both; }
 .whero.arrived .wtitle { animation: pageIn calc(var(--dur-slow) * 1.6) var(--ease) both; animation-delay: calc(120ms * var(--m)); }
-@keyframes arrive { from { opacity: 0; transform: scale(1.5); filter: blur(10px); } }
+@keyframes arrive { from { opacity: 0; transform: scale(1.5); } }
 html[data-theme='pixel'] .whero.arrived .wbg { animation-timing-function: steps(6); }
 
 .wstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

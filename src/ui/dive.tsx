@@ -22,11 +22,16 @@ export function diveTo(el: Element, color: string, route: Route) {
   if (main) {
     const theme = usePrefs.getState().theme
     const m = main.getBoundingClientRect()
+    // Frosted cards re-blur what is behind them on every frame while the page scales; switch that
+    // off for the moment of the dive (this page is replaced right after).
+    main.classList.add('diving')
     main.style.transformOrigin = `${b.left + b.width / 2 - m.left}px ${b.top + b.height / 2 - m.top + main.scrollTop}px`
     main.animate(
+      // Only transform and opacity: the phone's GPU moves the page without repainting it.
+      // (A blur here cost several hundred milliseconds a frame on phones.)
       [
-        { transform: 'scale(1)', opacity: 1, filter: 'blur(0)' },
-        { transform: 'scale(2.6)', opacity: 0, filter: 'blur(8px)' },
+        { transform: 'scale(1)', opacity: 1 },
+        { transform: 'scale(1.8)', opacity: 0 },
       ],
       { duration: IN[motion] * 1.1, easing: theme === 'pixel' ? 'steps(7)' : 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' },
     )
@@ -58,16 +63,19 @@ export function DiveLayer() {
     return () => clearTimeout(id)
   }, [d, motion])
   if (!d) return null
-  const far = Math.hypot(Math.max(d.x, innerWidth - d.x), Math.max(d.y, innerHeight - d.y))
+  // A round disc that covers the screen at full size, scaled down to the planet and grown back:
+  // scaling is done by the GPU, where an animated clip-path is repainted on every frame.
+  const R = Math.hypot(Math.max(d.x, innerWidth - d.x), Math.max(d.y, innerHeight - d.y)) + 40
   return (
     <div
       className={`dive dive-${d.phase}`}
       aria-hidden="true"
       style={{
-        ['--x' as string]: `${d.x}px`,
-        ['--y' as string]: `${d.y}px`,
-        ['--r0' as string]: `${d.r}px`,
-        ['--r1' as string]: `${far + 40}px`,
+        left: d.x - R,
+        top: d.y - R,
+        width: R * 2,
+        height: R * 2,
+        ['--s0' as string]: Math.max(d.r / R, 0.01).toFixed(4),
         ['--c' as string]: d.color,
         ['--t' as string]: `${IN[motion]}ms`,
       }}

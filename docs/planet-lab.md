@@ -1,0 +1,145 @@
+# Planet Lab: realistic 3D planets (prototype)
+
+Status: **prototype, not in the app yet.** Open `planet-lab.html` (locally
+`http://localhost:5173/planet-lab.html`, live `/planet-lab.html`). Nothing in the app imports it.
+
+## 1. Audit of the current planets
+
+| What | Where | How it works today |
+| --- | --- | --- |
+| Renderer | `src/ui/Planet.tsx` | 2D `<canvas>`, drawn on the **CPU**. A 256×128 texture is generated in JS from 3D value noise (`texture()`); each frame, every pixel is projected onto the sphere through a lookup table (`lut()`). The light is fixed (top-left), and shading is a hand-made relief term plus a soft rim. One shared `requestAnimationFrame` pump (`pump`, `addJob`) drives all the planets on screen. |
+| Looks | `src/ui/Planet.tsx` (`WORLD`, `STYLES`, `styleOf`, `atmOf`) | Colour stops plus flags: cracks, craters, spikes, thorns, ring, moon. Module planets change with the theme (`STYLES[theme][kind]`). User worlds use `WORLD[style]`. |
+| Data | `src/db/features/worlds.ts` | `World.style` is one of the 45 `WORLD_STYLES` (grouped in `LOOK_GROUPS`) and is stored as text in SQLite. Hobbies use the same styles. No rendering data is stored. |
+| Who draws planets | `src/ui/Orbit.tsx` (solar system), `src/screens/Spaces.tsx`, `src/ui/ModuleHeader.tsx`, `src/screens/Hobbies.tsx` (style picker), `Insights`, `Tour`, `src/ui/Links.tsx` | `Orbit` places DOM buttons on tilted ellipses every frame (CSS transforms, depth by scale and brightness). Each button holds a `<Planet>`. |
+| Navigation and animation | `src/ui/router.ts` (hash router), `src/ui/dive.tsx` (planet "dive"), `src/ui/hold.ts` | During a dive, `holdMotion()` freezes every decorative loop so a phone spends its frames on the transition. |
+| Preferences | `src/state/prefs.ts`, `src/screens/Settings.tsx` | `theme`, `mode`, `motion` (expressive / balanced / subtle / reduced; the default follows `prefers-reduced-motion`), and `planets` (on or off). Planet speed is 0 when motion is reduced or planets are off. |
+| Offline | `vite.config.ts` (vite-plugin-pwa) | Every built file is precached. The phone apps (`--mode native`) ship the files inside the APK. The planets have no assets: everything is generated. |
+
+**Why the current renderer can't reach the target.** It has no lighting model: no normals, no roughness or specular response, no physically placed light, so the day/night boundary and material response can't be convincing. All shading runs per pixel on the CPU, so the cost grows with screen pixels; textures stay at 256×128, and a close or large view isn't affordable. The camera is fixed, so the planets can't be orbited or zoomed. The renderer stays as it is and becomes the **fallback** (no WebGL 2, low-power devices, or 3D turned off).
+
+**Strategy.** A GPU renderer on three.js, with the textures generated on the device's GPU. That gives high resolution with no downloads, which suits offline-first. It keeps the data model untouched and loads lazily, only where it's needed.
+
+## 2. What was built
+
+```
+planet-lab.html                 the lab page (its own entry, outside the app)
+src/lab/main.ts, lab.css        the lab: canvas, preset chips, debug panel (Arabic/English), stats
+src/planet3d/presets.ts         the 7 material presets, quality levels, device → quality choice (pure data)
+src/planet3d/bake.glsl.ts       GPU texture generator (one shader, seven passes)
+src/planet3d/bake.ts            runs the passes into render targets
+src/planet3d/body.ts            one planet: PBR surface, clouds, atmosphere shell, levels of detail
+src/planet3d/stage.ts           renderer, camera and controls, sun, stars, nebula, render loop, benchmark
+src/planet3d/presets.test.ts    unit tests
+```
+
+The lab uses plain TypeScript, not React, so it shares no code chunk with the app. `src/planet3d` has no React or app imports and can be wrapped later.
+
+### Material system
+
+A preset is plain data: colour stops, sea level, warp, ridges, craters, cracks, dunes, ice caps, clouds, cyclones, city lights, climate zones, roughness and atmosphere. At load time the baker writes these maps on the GPU:
+
+| Map | Content | Colour space |
+| --- | --- | --- |
+| height (temporary) | 16-bit height packed into RG, crack and storm masks | linear, deleted after the bake |
+| albedo | base colour, including the cavity darkening | **sRGB** (`SRGB8_ALPHA8`; the GPU decodes on sampling) |
+| normal | tangent-space normal from the height's slope (x east = +u, y north = +v) | linear (`NoColorSpace`) |
+| ORM | R cavity, **G roughness**, B metalness 0 | linear |
+| emissive | lava, or city lights (shown only on the night side) | sRGB |
+| clouds | coverage; used as alphaMap and bumpMap of the cloud shell | linear |
+
+Notes on the maps:
+- All maps are equirectangular. They match three.js `SphereGeometry` UVs and are sampled from 3D noise on the sphere, so there is **no seam**.
+- All maps have mipmaps and anisotropic filtering (up to 8×). They repeat in u.
+- Not every preset uses every map. Emissive exists only for volcanic and earthlike. Clouds exist only where a preset has them. The gas giant has no relief, only a faint band normal.
+
+Presets:
+
+| Preset | Main features |
+| --- | --- |
+| Earthlike | Continents, shallow seas, climate zones, mountains with snow, ice caps, clouds with two cyclones, city lights at night, blue atmosphere |
+| Rocky | Three sizes of craters with raised rims, rough surface, almost no atmosphere |
+| Desert | Warm, twisted terrain, dunes, a few craters, small polar cap, dusty thin atmosphere |
+| Ice | Pale ice with long criss-crossing lineae, thin haze clouds |
+| Gas giant | Turbulent bands, three spiral storms with their own colour, soft limb |
+| Volcanic | Dark basalt crust torn into plates; lava rifts glow unevenly, some cooled; ash clouds |
+| Ocean | Mostly sea, small islands with reefs, heavy clouds with cyclones, soft sun glint |
+
+**Why textures are generated, not downloaded.** The brief prefers real texture assets where they look better. They were left out for three reasons:
+- Downloading would need your approval.
+- Downloaded textures add megabytes to an offline-first app. A 2K set is roughly 2–6 MB per planet, even with KTX2 compression.
+- They need licence tracking.
+
+Generated maps reach 2048×1024 with **zero bytes of assets**, and every look works offline from the first launch. `PlanetBody.setMaps()` takes any textures, so a real texture set (for example public-domain NASA maps, compressed to KTX2) can be plugged in later for one preset without changing anything else.
+
+### Lighting and atmosphere
+
+- The surface uses three.js `MeshStandardMaterial` (physically based, metalness 0) with the maps above.
+- The sun is a directional light. Tone mapping is ACES Filmic with an exposure control, and output is sRGB.
+- Additions to the surface shader (`onBeforeCompile`):
+  - cloud shadows (the cloud map, offset by the clouds' own faster rotation);
+  - city lights limited to the night side;
+  - a thin twilight band past the terminator;
+  - limb haze on the lit side only, warmer near the terminator.
+- The atmosphere is a back-face shell. For each pixel it finds where the view ray passes closest to the planet. Density falls off exponentially with that height, and the shell brightens only where that point is sunlit, so the rim fades through the terminator instead of ringing the disc. No bloom pass is used: the glow is computed, which keeps it restrained and cheap.
+
+## 3. Performance
+
+Measured in the Claude desktop app's browser pane on this PC. The benchmark waits for the GPU each frame, so its times include GPU work.
+
+| Quality | Viewport | Maps | GPU memory (maps) | Triangles | Frame avg / p95 | FPS |
+| --- | --- | --- | --- | --- | --- | --- |
+| High | 1280×800 | 2048×1024 | 45 MB | 63,840 | 3.2 / 3.8 ms | 60 (display cap) |
+| High | 410×853 | 2048×1024 | 45 MB | 36,384 | 2.2 / 2.7 ms | 60 |
+| Mobile | 375×812, DPR 1.5 | 1024×512 | 14 MB | 31,328 | 2.3 / 2.8 ms | 60 |
+| Low | 375×812, DPR 1 | 512×256 | 3 MB | 28,880 | 1.9 / 2.5 ms | 55 in the benchmark; capped at 30 in normal use |
+
+Generating the maps takes about 2.4–2.7 s the first time on the page, because the shader compiles. After that it takes 60–510 ms per planet. The height and cloud passes are drawn in strips over several frames, so a slow GPU is never asked for one long draw; a draw that runs too long can make the browser drop the WebGL context.
+
+How the renderer saves work:
+- **Idle means no work.** With rotation off (or reduced motion) and nobody touching it, the loop stops completely. The benchmark confirmed `drawing: false`. It also stops off screen (IntersectionObserver) and in background tabs.
+- **Frame cap.** Low quality caps at 30 fps; the cap can be changed in the panel.
+- **Levels of detail.** Three sphere meshes (`THREE.LOD`) are chosen by distance.
+- **Pixel ratio.** Capped at 2 / 1.5 / 1 per quality level.
+- **Quality on first open.** Picked from touch input, screen size, `deviceMemory`, core count and the largest texture size (`pickQuality`, unit tested).
+- **Bundle.** three.js costs 600 KB minified (153 KB gzip) and loads **only on the lab page**. The app bundle and its offline cache are unchanged: 36 precached files, none from the lab. The app's offline fallback also skips `planet-lab`.
+
+**Not measured yet: a real phone.** The phone-size rows above ran on this PC's GPU. Open the lab on the phone, press **Benchmark**, and note the numbers; the panel shows FPS, frame time, bake time, draw calls, triangles and texture memory.
+
+## 4. Dependencies
+
+| Package | Version | Type | Why |
+| --- | --- | --- | --- |
+| `three` | 0.187 | runtime (lab page only) | WebGL renderer, PBR material, OrbitControls (bundled with three) |
+| `@types/three` | 0.187 | dev | types |
+
+Packages evaluated and not used:
+- **React Three Fiber** and **Drei**: the lab is deliberately React-free (isolation), and the one helper needed (OrbitControls) ships with three. They can wrap `PlanetStage` later if the app needs declarative scenes.
+- **postprocessing**: bloom would cost a full-screen multi-pass every frame on phones, and the brief asks for restrained glow.
+
+## 5. Integration plan (small, reversible steps)
+
+1. **Look mapping, data untouched.** Add `src/planet3d/looks.ts`, mapping each `WorldStyle` and module kind to a preset plus overrides (colours, seed). It is rendering config only. `World.style` stays the key: no schema change, no textures in SQLite.
+2. **`<Planet3D kind size>`**, with the same props as `<Planet>`. It is loaded with `React.lazy`. The 2D `<Planet>` shows while three.js loads, and permanently when WebGL 2 is missing, the context is lost, quality is "low" or the user turns 3D off.
+3. **One WebGL context for many planets.** Browsers allow only about 16 contexts, and the solar system shows up to 8 or more planets, so they can't each own a renderer. Two options:
+   - one full-screen canvas behind `Orbit` that draws each planet in its own scissor viewport, following the DOM buttons' positions;
+   - render each planet into its button's canvas from one shared offscreen renderer.
+
+   Bake maps once per look and cache them in memory, keyed by (preset, seed, size). An optional IndexedDB cache would skip the bake on later launches.
+4. **Settings → "3D planets": Auto / On / Off.** Auto turns 3D on for high and mobile quality. It respects `motion` and `planets`, and `holdMotion()` during dives.
+5. **Precache three.js** once the app uses it (≈153 KB gzip), so 3D works offline. The lab itself stays out.
+6. Start with **one screen** (the world page header, `ModuleHeader`) before the solar system.
+
+## 6. How to test
+
+1. `npm test` runs 50 tests, including 9 for the presets and quality choice.
+2. `npm run build` type-checks, then builds both pages. Check that `dist/planet-lab.html` has no service-worker script.
+3. `npm run dev`, then open `http://localhost:5173/planet-lab.html`.
+   - Use the chips at the bottom to switch presets. Each one generates its surface in under a second after the first.
+   - Drag to orbit; pinch or scroll to zoom. Zoom close: coastlines, craters and rifts stay sharp at the default distance.
+   - In the panel, move the sun's direction through the terminator. City lights should appear only at night, the rim should fade at the terminator, and lava should glow on both sides.
+   - Change the seed for another variation, and the texture size to compare 512, 1024 and 2048.
+   - Press **Benchmark (4 s)** and read the numbers.
+   - Turn on reduced motion (OS setting, or Settings → motion in the app). The planet should stop turning and the panel should say why.
+   - URL options: `?preset=gas`, `?q=mobile|low|high`, `?lang=en|ar`.
+4. On the phone, open `/planet-lab.html` on the live site and repeat step 3. The Settings button opens the panel as a bottom sheet.
+5. Check that the app is unaffected: open `/`. It loads as before, works offline, and doesn't download the lab's files.

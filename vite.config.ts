@@ -36,10 +36,32 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,wasm,woff2}'],
+        // Planet Lab and three.js stay out of the app's offline cache: only the lab page uses them.
+        globIgnores: ['planet-lab.html', 'assets/lab-*'],
+        // ...and the app's offline fallback must not answer for it
+        navigateFallbackDenylist: [/planet-lab/],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
+    {
+      // Planet Lab does not install the app's service worker or manifest.
+      name: 'planet-lab-no-pwa',
+      enforce: 'post',
+      transformIndexHtml: {
+        order: 'post',
+        handler: (html, ctx) =>
+          ctx.filename.endsWith('planet-lab.html')
+            ? html.replace(/<link rel="manifest"[^>]*>/, '').replace(/<script id="vite-plugin-pwa:register-sw"[^>]*><\/script>/, '')
+            : html,
+      },
+    },
   ],
+  // Planet Lab (planet-lab.html) is a separate page for trying the 3D planets; the phone apps leave it out.
+  build: {
+    rolldownOptions: {
+      input: (mode === 'native' ? { main: 'index.html' } : { main: 'index.html', lab: 'planet-lab.html' }) as Record<string, string>,
+    },
+  },
   // SQLite WASM ships its own .wasm file and must not be pre-bundled.
   optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
   worker: { format: 'es' },

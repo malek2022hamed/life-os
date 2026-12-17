@@ -2,8 +2,10 @@
 // app. Plain TypeScript, no React, so it shares nothing with the app's bundle; three.js loads only
 // here. A debug panel adjusts the light, the materials and the textures, and measures performance.
 import './lab.css'
-import { PRESET_IDS, PRESETS, QUALITY, pickQuality, type PresetId, type Quality } from '../planet3d/presets'
+import { QUALITY, pickQuality, type PlanetPreset, type Quality } from '../planet3d/presets'
+import { ALL_PLANETS, FAMILIES, getPlanet, hasPlanet, planetsOf } from '../planet3d/registry'
 import { DEFAULT_SETTINGS, PlanetStage, WebGLUnavailable, type StageSettings, type StageStats } from '../planet3d/stage'
+import { ThumbMaker } from '../planet3d/thumbs'
 
 type Lang = 'ar' | 'en'
 const saved = (() => {
@@ -58,6 +60,13 @@ const T = {
   noGL: { ar: 'الجهاز ده مش بيدعم WebGL 2، فالكواكب الثلاثية الأبعاد مش هتشتغل هنا. التطبيق نفسه هيفضل شغال بالكواكب العادية.', en: 'This device has no WebGL 2, so the 3D planets cannot run here. The app itself keeps working with its regular planets.' },
   failed: { ar: 'الرسم الثلاثي الأبعاد ما اشتغلش على الجهاز ده. التطبيق نفسه مش متأثر.', en: '3D could not start on this device. The app itself is not affected.' },
   lost: { ar: 'كارت الشاشة وقف الرسم. اعمل تحديث للصفحة.', en: 'The GPU stopped drawing. Reload the page.' },
+  gallery: { ar: 'كل الكواكب', en: 'All planets' },
+  close: { ar: 'إغلاق', en: 'Close' },
+  all: { ar: 'الكل', en: 'All' },
+  prev: { ar: 'السابق', en: 'Previous' },
+  next: { ar: 'التالي', en: 'Next' },
+  count: { ar: 'كوكب', en: 'planets' },
+  galleryNote: { ar: 'الصور الصغيرة بتتعمل على جهازك أول مرة بس، وبعدين بتتحفظ.', en: 'Portraits are made on your device the first time, then kept.' },
   high: { ar: 'عالية', en: 'High' },
   mobile: { ar: 'موبايل', en: 'Mobile' },
   low: { ar: 'خفيفة', en: 'Low' },
@@ -76,13 +85,21 @@ const autoQuality = pickQuality({
   cores: navigator.hardwareConcurrency,
   maxTexture,
 })
+const asked = params.get('planet') ?? params.get('preset') ?? ''
+/** The settings a planet starts with: its own seed, and its own sun when it has one. */
+const planetStart = (p: PlanetPreset): Partial<StageSettings> => ({
+  preset: p.id,
+  seed: p.seed,
+  sunAzimuth: p.sun?.azimuth ?? DEFAULT_SETTINGS.sunAzimuth,
+  sunElevation: p.sun?.elevation ?? DEFAULT_SETTINGS.sunElevation,
+  sunIntensity: p.sun?.intensity ?? DEFAULT_SETTINGS.sunIntensity,
+})
 const initial: StageSettings = {
   ...DEFAULT_SETTINGS,
   quality: (params.get('q') as Quality) in QUALITY ? (params.get('q') as Quality) : autoQuality,
-  preset: (PRESET_IDS as readonly string[]).includes(params.get('preset') ?? '') ? (params.get('preset') as PresetId) : 'earthlike',
   rotation: reducedMotion ? 0 : 1,
+  ...planetStart(getPlanet(hasPlanet(asked) ? asked : 'earthlike')),
 }
-initial.seed = PRESETS[initial.preset].seed
 
 const root = document.getElementById('lab')!
 let stage: PlanetStage | null = null
@@ -94,7 +111,7 @@ type Ctl =
 
 const SECTIONS: [keyof typeof T, Ctl[]][] = [
   ['planet', [
-    { kind: 'select', key: 'preset', label: 'preset', options: PRESET_IDS.map((id) => [id, () => PRESETS[id].name[lang]]) },
+    { kind: 'select', key: 'preset', label: 'preset', options: [] },
     { kind: 'range', key: 'seed', label: 'seed', min: 1, max: 99, step: 1 },
     { kind: 'select', key: 'tex', label: 'texture', options: [[0, () => t('auto')], [512, () => '512'], [1024, () => '1024'], [2048, () => '2048']] },
     { kind: 'select', key: 'quality', label: 'quality', options: (['high', 'mobile', 'low'] as const).map((q) => [q, () => t(q)]) },
@@ -134,6 +151,9 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 let current = { ...initial }
 let lastStats: StageStats | null = null
 let benchText = ''
+/** Whether a planet's textures are being made right now (survives the panel being redrawn). */
+let baking = false
+let lastBakeMs = 0
 
 function fmt(key: keyof StageSettings, v: number) {
   if (key === 'sunAzimuth' || key === 'sunElevation') return `${v}°`
@@ -150,6 +170,8 @@ function render() {
 
   const head = el('header', 'lab-head')
   head.append(el('h1', '', t('title')), el('p', '', t('sub')))
+  const galleryBtn = el('button', 'lab-chip', `${t('gallery')} · ${ALL_PLANETS.length}`)
+  galleryBtn.onclick = () => openGallery()
   const langBtn = el('button', 'lab-chip', lang === 'ar' ? 'English' : 'العربية')
   langBtn.onclick = () => {
     lang = lang === 'ar' ? 'en' : 'ar'
@@ -157,18 +179,32 @@ function render() {
     stage = null
     render()
   }
-  head.append(langBtn)
+  head.append(galleryBtn, langBtn)
   root.append(head)
 
-  const chips = el('nav', 'lab-presets')
-  for (const id of PRESET_IDS) {
-    const b = el('button', 'lab-chip' + (current.preset === id ? ' on' : ''), PRESETS[id].name[lang])
-    b.onclick = () => set({ preset: id, seed: PRESETS[id].seed })
-    chips.append(b)
-  }
-  root.append(chips)
+  // the planet's card, with the previous and next planets either side
+  const bar = el('nav', 'lab-bar')
+  const here = getPlanet(current.preset)
+  const fam = FAMILIES.find((f) => f.id === here.family)!
+  const idx = ALL_PLANETS.indexOf(here)
+  const step = (d: number) => choose(ALL_PLANETS[(idx + d + ALL_PLANETS.length) % ALL_PLANETS.length].id)
+  const prev = el('button', 'lab-arrow', lang === 'ar' ? '›' : '‹')
+  prev.setAttribute('aria-label', t('prev'))
+  prev.onclick = () => step(-1)
+  const next = el('button', 'lab-arrow', lang === 'ar' ? '‹' : '›')
+  next.setAttribute('aria-label', t('next'))
+  next.onclick = () => step(1)
+  const card = el('button', 'lab-card')
+  card.onclick = () => openGallery()
+  card.append(
+    el('strong', '', here.name[lang]),
+    el('span', 'lab-card-sub', (here.epithet ?? here.tagline)?.[lang] ?? ''),
+    el('span', 'lab-card-fam', `${fam.name[lang]} · ${idx + 1}/${ALL_PLANETS.length}`),
+  )
+  bar.append(prev, card, next)
+  root.append(bar)
 
-  const status = el('div', 'lab-status')
+  const status = el('div', 'lab-status' + (baking ? ' on' : ''), baking ? t('baking') : '')
   root.append(status, el('p', 'lab-hint', t('hint')))
 
   const toggle = el('button', 'lab-panel-toggle', t('panel'))
@@ -204,6 +240,22 @@ function render() {
           }
           name.append(rnd)
         }
+      } else if (c.kind === 'select' && c.key === 'preset') {
+        // every planet, grouped by family
+        const s = el('select')
+        for (const f of FAMILIES) {
+          const g = el('optgroup')
+          g.label = f.name[lang]
+          for (const p of planetsOf(f.id)) {
+            const o = el('option', '', p.name[lang])
+            o.value = p.id
+            o.selected = p.id === current.preset
+            g.append(o)
+          }
+          s.append(g)
+        }
+        s.onchange = () => choose(s.value)
+        row.append(s)
       } else if (c.kind === 'select') {
         const s = el('select')
         for (const [v, label] of c.options) {
@@ -212,10 +264,7 @@ function render() {
           o.selected = String(current[c.key]) === String(v)
           s.append(o)
         }
-        s.onchange = () => {
-          const v = isNaN(+s.value) ? s.value : +s.value
-          set(c.key === 'preset' ? { preset: v as PresetId, seed: PRESETS[v as PresetId].seed } : { [c.key]: v })
-        }
+        s.onchange = () => set({ [c.key]: isNaN(+s.value) ? s.value : +s.value })
         row.append(s)
       } else {
         const cb = el('input')
@@ -235,7 +284,7 @@ function render() {
   resetView.onclick = () => stage?.resetView()
   const resetAll = el('button', 'lab-btn', t('resetAll'))
   resetAll.onclick = () => {
-    current = { ...initial, preset: current.preset, seed: PRESETS[current.preset].seed, quality: current.quality }
+    current = { ...initial, ...planetStart(getPlanet(current.preset)), quality: current.quality }
     stage?.apply(current)
     render()
   }
@@ -290,6 +339,8 @@ function render() {
   fit()
   stage.onStats = (s) => ((lastStats = s), showStats())
   stage.onBake = (state, ms) => {
+    baking = state === 'start'
+    if (ms !== undefined) lastBakeMs = ms
     status.textContent = state === 'start' ? t('baking') : ''
     status.classList.toggle('on', state === 'start')
     if (ms !== undefined && lastStats) lastStats.bakeMs = ms
@@ -297,20 +348,143 @@ function render() {
   stage.onLost = () => viewport.append(el('div', 'lab-fallback', t('lost')))
 
   function set(next: Partial<StageSettings>) {
-    const rebuild = next.preset !== undefined && next.preset !== current.preset
     current = { ...current, ...next }
     stage?.apply(next)
-    if (rebuild || next.seed !== undefined) {
-      // keep the panel and chips in step
-      chips.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', PRESET_IDS[i] === current.preset))
+    if (next.seed !== undefined) {
       const seedInput = panel.querySelectorAll<HTMLInputElement>('input[type=range]')[0]
       seedInput.value = String(current.seed)
       seedInput.closest('label')!.querySelector('output')!.textContent = String(current.seed)
-      const presetSel = panel.querySelector<HTMLSelectElement>('select')!
-      presetSel.value = current.preset
     }
   }
 }
 
+/** Shows another planet: its own seed and sun, the URL updated so it can be shared or reloaded. */
+function choose(id: string) {
+  const p = getPlanet(id)
+  const next = planetStart(p)
+  current = { ...current, ...next }
+  const u = new URL(location.href)
+  u.searchParams.delete('preset')
+  u.searchParams.set('planet', p.id)
+  history.replaceState(null, '', u)
+  const panelOpen = document.querySelector('.lab-panel.open') !== null
+  const scroll = document.querySelector('.lab-panel')?.scrollTop ?? 0
+  render()
+  const panel = document.querySelector('.lab-panel')
+  if (panel) {
+    panel.classList.toggle('open', panelOpen)
+    panel.scrollTop = scroll
+  }
+  // after the redraw, so the new panel shows the progress
+  stage?.apply(next)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Gallery: every planet by family. Portraits are made one at a time, only for cards on screen.
+
+let thumbs: ThumbMaker | null | undefined
+const thumbUrls = new Map<string, string>()
+let queue: PlanetPreset[] = []
+let working = false
+
+/** A painted stand-in from the planet's palette until its portrait is ready. */
+function swatch(p: PlanetPreset) {
+  const stops = p.kind === 'gas' ? p.bands : p.land
+  const c = (k: number) => stops[Math.min(stops.length - 1, Math.round(k * (stops.length - 1)))][1]
+  const sea = p.kind === 'terrain' && p.sea > 0.4 ? p.shallow : undefined
+  return `radial-gradient(circle at 34% 30%, ${c(1)} 0%, ${sea ?? c(0.6)} 32%, ${c(0.2)} 58%, #000 72%, transparent 73%)`
+}
+
+async function pump() {
+  if (working) return
+  working = true
+  try {
+    if (thumbs === undefined) {
+      try {
+        thumbs = new ThumbMaker(224)
+      } catch (e) {
+        console.warn('Planet Lab: no portraits', e)
+        thumbs = null
+      }
+    }
+    while (thumbs && queue.length) {
+      const p = queue.shift()!
+      if (thumbUrls.has(p.id)) continue
+      const blob = await thumbs.get(p)
+      const url = URL.createObjectURL(blob)
+      thumbUrls.set(p.id, url)
+      document.querySelectorAll<HTMLElement>(`[data-thumb="${p.id}"]`).forEach((n) => {
+        n.style.backgroundImage = `url(${url})`
+        n.classList.add('ready')
+      })
+    }
+  } finally {
+    working = false
+  }
+}
+
+function openGallery() {
+  stage?.setPaused(true)
+  const wrap = el('div', 'lab-gallery')
+  wrap.setAttribute('role', 'dialog')
+  const top = el('header', 'lab-gallery-head')
+  const close = el('button', 'lab-chip', t('close'))
+  const shut = () => {
+    io.disconnect()
+    queue = []
+    wrap.remove()
+    stage?.setPaused(false)
+    document.removeEventListener('keydown', onKey)
+  }
+  const onKey = (e: KeyboardEvent) => e.key === 'Escape' && shut()
+  document.addEventListener('keydown', onKey)
+  close.onclick = shut
+  top.append(el('h2', '', `${t('gallery')} · ${ALL_PLANETS.length} ${t('count')}`), close)
+  const tabs = el('nav', 'lab-gallery-tabs')
+  const body = el('div', 'lab-gallery-body')
+  const io = new IntersectionObserver(
+    (es) => {
+      const seen = es.filter((e) => e.isIntersecting).map((e) => getPlanet((e.target as HTMLElement).dataset.thumb!))
+      if (!seen.length) return
+      queue = [...seen.filter((p) => !thumbUrls.has(p.id)), ...queue.filter((q) => !seen.includes(q))]
+      void pump()
+    },
+    { root: body, rootMargin: '120px' },
+  )
+  const sections = FAMILIES.map((f) => {
+    const sec = el('section', 'lab-gallery-family')
+    sec.id = `fam-${f.id}`
+    sec.append(el('h3', '', f.name[lang]), el('p', '', f.motto[lang]))
+    const grid = el('div', 'lab-gallery-grid')
+    for (const p of planetsOf(f.id)) {
+      const b = el('button', 'lab-tile' + (p.id === current.preset ? ' on' : ''))
+      const img = el('span', 'lab-tile-img')
+      img.dataset.thumb = p.id
+      const u = thumbUrls.get(p.id)
+      img.style.backgroundImage = u ? `url(${u})` : swatch(p)
+      if (u) img.classList.add('ready')
+      io.observe(img)
+      b.append(img, el('strong', '', p.name[lang]), el('span', '', (p.epithet ?? p.tagline)?.[lang] ?? ''))
+      b.onclick = () => {
+        shut()
+        choose(p.id)
+      }
+      grid.append(b)
+    }
+    sec.append(grid)
+    return sec
+  })
+  for (const f of FAMILIES) {
+    const b = el('button', 'lab-chip', f.name[lang].replace(/^[^.]+\.\s*/, ''))
+    b.onclick = () => body.querySelector(`#fam-${f.id}`)?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
+    tabs.append(b)
+  }
+  body.append(...sections, el('p', 'lab-gallery-note', t('galleryNote')))
+  wrap.append(top, tabs, body)
+  document.body.append(wrap)
+  body.querySelector('.lab-tile.on')?.scrollIntoView({ block: 'center' })
+  close.focus()
+}
+
 render()
-Object.assign(window, { planetLab: { get stage() { return stage }, benchmark: (ms?: number) => stage?.benchmark(ms) } })
+Object.assign(window, { planetLab: { get stage() { return stage }, benchmark: (ms?: number) => stage?.benchmark(ms), choose, planets: () => ALL_PLANETS.map((p) => p.id), get baking() { return baking }, get bakeMs() { return lastBakeMs } } })

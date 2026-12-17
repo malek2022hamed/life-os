@@ -1,6 +1,7 @@
-// One planet: a physically based surface (three.js MeshStandardMaterial with the baked maps), a
-// cloud shell, and an atmosphere shell whose glow comes from the light's angle, so it brightens on
-// the day side and fades through the terminator instead of ringing the whole disc evenly.
+// One planet: a physically based surface (three.js MeshPhysicalMaterial with the baked maps), a
+// cloud shell, an atmosphere shell whose glow comes from the light's angle, so it brightens on the
+// day side and fades through the terminator instead of ringing the whole disc evenly, and whatever
+// stands on it or circles it (structures.ts).
 import {
   AdditiveBlending,
   BackSide,
@@ -8,15 +9,18 @@ import {
   Group,
   LOD,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   ShaderMaterial,
   SphereGeometry,
   Vector2,
   Vector3,
+  Vector4,
   type Camera,
 } from 'three'
 import type { PlanetMaps } from './bake'
-import type { PlanetPreset } from './presets'
+import { glowPeak, type PlanetPreset } from './presets'
+import { buildStructure, cavityHole, type Built, type Shared } from './structures'
 
 export type Look = {
   normalScale: number
@@ -48,6 +52,7 @@ uniform float uRadius;
 uniform float uTop;        // shell radius / planet radius
 uniform vec3 uSun;         // direction to the sun, view space
 uniform vec3 uColor;
+uniform vec3 uColor2;
 uniform float uStrength;
 uniform float uSunPower;
 varying vec3 vView;
@@ -60,8 +65,9 @@ void main() {
   float density = exp(-alt * 4.2) * (1.0 - smoothstep(0.85, 1.0, alt));
   float mu = dot(normalize(q), uSun);
   float lit = smoothstep(-0.32, 0.45, mu);
-  vec3 warm = uColor * vec3(1.6, 0.75, 0.45);
-  vec3 col = mix(warm, uColor, smoothstep(-0.1, 0.45, mu));
+  vec3 base = mix(uColor, uColor2, smoothstep(0.05, 0.8, alt));  // layered haze: one colour low, another high
+  vec3 warm = base * vec3(1.6, 0.75, 0.45);
+  vec3 col = mix(warm, base, smoothstep(-0.1, 0.45, mu));
   gl_FragColor = vec4(col * density * lit * uStrength * uSunPower, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -71,8 +77,10 @@ void main() {
 export class PlanetBody {
   readonly group = new Group()
   readonly spin = new Group()
-  readonly surface: MeshStandardMaterial
+  readonly surface: MeshPhysicalMaterial
   private lod = new LOD()
+  private built: Built[] = []
+  private detail: number
   private cloudMesh: Mesh<SphereGeometry, MeshStandardMaterial> | null = null
   private atm: Mesh<SphereGeometry, ShaderMaterial>
   private shared = {
@@ -84,27 +92,55 @@ export class PlanetBody {
     uCloudMap: { value: null as PlanetMaps['clouds'] },
     uCloudShadow: { value: 0 },
     uCloudShift: { value: 0 },
+    uPlanetC: { value: new Vector3() },
+    uHoleV: { value: new Vector4(0, 1, 0, 2) },
+    uHoleObj: { value: new Vector4(0, 1, 0, 2) },
+    uTime: { value: 0 },
+    uDpr: { value: 1 },
   }
   private preset: PlanetPreset
   private look: Look = { ...DEFAULT_LOOK }
   private turn = 0
   private cloudTurn = 0
 
-  constructor(preset: PlanetPreset, segments: [number, number, number]) {
+  /** `detail` scales how many pieces the structures get: 1 on high quality, less on weaker devices. */
+  constructor(preset: PlanetPreset, segments: [number, number, number], detail = 1) {
     this.preset = preset
-    this.surface = new MeshStandardMaterial({ metalness: 0, roughness: 1 })
+    this.detail = detail
+    const ms = preset.material ?? {}
+    this.surface = new MeshPhysicalMaterial({
+      metalness: 0,
+      roughness: 1,
+      iridescence: ms.iridescence ?? 0,
+      iridescenceIOR: 1.45,
+      iridescenceThicknessMinimum: 180,
+      iridescenceThicknessMaximum: 720,
+      sheen: ms.sheen ?? 0,
+      sheenColor: new Color(ms.sheenColor ?? '#ffffff'),
+      sheenRoughness: 0.55,
+      envMapIntensity: ms.reflections ?? 0,
+    })
+    const hole = preset.structures?.some((x) => x.type === 'cavity')
+    this.surface.customProgramCacheKey = () => (hole ? 'planet-hole' : 'planet')
     this.surface.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.shared)
+      if (hole)
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vObjP;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;')
       sh.fragmentShader = sh.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
 uniform vec3 uSun; uniform vec3 uAtmColor; uniform float uHaze; uniform float uSunPower; uniform float uNightOnly;
-uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShift;`,
+uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShift; uniform vec4 uHoleObj;
+${hole ? 'varying vec3 vObjP;' : ''}`,
         )
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
+${hole ? `// the cavity: no crust where the surface faces the opening; a ragged rim from the terrain
+  if (dot(normalize(vObjP), uHoleObj.xyz) > uHoleObj.w + 0.012 * (diffuseColor.g - 0.2)) discard;` : ''}
 #ifdef USE_MAP
   // shadows of the clouds, which turn a little faster than the ground
   diffuseColor.rgb *= 1.0 - uCloudShadow * texture2D(uCloudMap, vMapUv + vec2(uCloudShift, 0.0)).g;
@@ -135,8 +171,10 @@ uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShi
     }
     segments.forEach((seg, i) => {
       const m = new Mesh(new SphereGeometry(1, seg, Math.round(seg / 2)), this.surface)
+      m.receiveShadow = true
       this.lod.addLevel(m, [0, 6, 12][i])
     })
+    if (preset.stretch) this.lod.scale.set(...preset.stretch)
     this.spin.add(this.lod)
     this.group.add(this.spin)
 
@@ -155,6 +193,7 @@ uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShi
           uTop: { value: 1.04 },
           uSun: this.shared.uSun,
           uColor: { value: new Color() },
+          uColor2: { value: new Color() },
           uStrength: { value: 1 },
           uSunPower: this.shared.uSunPower,
         },
@@ -171,9 +210,35 @@ uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShi
     this.atm.scale.setScalar(1 + a.thickness)
     this.atm.material.uniforms.uTop.value = 1 + a.thickness
     this.atm.material.uniforms.uColor.value.set(a.color)
+    this.atm.material.uniforms.uColor2.value.set(a.color2 ?? a.color)
     this.shared.uAtmColor.value.set(a.color)
     this.shared.uNightOnly.value = p.kind === 'terrain' && p.lights ? 1 : 0
-    this.atm.visible = a.strength > 0.01
+    this.atm.visible = a.strength > 0.01 && !p.stretch
+    const cav = p.structures?.find((x) => x.type === 'cavity')
+    if (cav && cav.type === 'cavity') {
+      const h = cavityHole(cav)
+      this.shared.uHoleObj.value.set(h.dir.x, h.dir.y, h.dir.z, h.cos)
+    }
+  }
+
+  /** Builds the structures; they need the maps (a cavity's walls reuse the glow map). */
+  private buildStructures(maps: PlanetMaps) {
+    this.built.forEach((b) => (b.obj.removeFromParent(), b.dispose()))
+    this.built = (this.preset.structures ?? []).map((spec, i) =>
+      buildStructure(spec, { shared: this.shared as unknown as Shared, detail: this.detail, seed: this.preset.seed, emissive: maps.emissive }, i),
+    )
+    for (const b of this.built) (b.parent === 'spin' ? this.spin : this.group).add(b.obj)
+  }
+
+  /** How far from the centre anything reaches (rings, crowns, arches), in planet radii. */
+  get extent() {
+    const s = this.preset.stretch ? Math.max(...this.preset.stretch) : 1
+    return Math.max(s + this.preset.atmosphere.thickness, ...this.built.map((b) => b.extent))
+  }
+
+  /** Whether anything here should cast shadow-map shadows. */
+  get castsShadows() {
+    return this.built.length > 0
   }
 
   setMaps(maps: PlanetMaps) {
@@ -181,6 +246,8 @@ uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShi
     m.map = maps.albedo
     m.normalMap = maps.normal
     m.roughnessMap = maps.orm
+    m.metalnessMap = maps.orm
+    m.metalness = 1 // the map's blue channel holds the real value
     m.emissiveMap = maps.emissive
     m.emissive = new Color(maps.emissive ? 0xffffff : 0x000000)
     m.needsUpdate = true
@@ -206,6 +273,7 @@ uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShi
       this.cloudMesh = new Mesh(new SphereGeometry(1.008, 128, 64), mat)
       this.group.add(this.cloudMesh)
     }
+    this.buildStructures(maps)
     this.setLook(this.look)
   }
 
@@ -215,7 +283,7 @@ uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShi
     const m = this.surface
     m.normalScale = new Vector2(l.normalScale, l.normalScale)
     m.roughness = l.roughness
-    m.emissiveIntensity = l.emissive * (p.kind === 'terrain' ? (p.cracks?.glow || 1.6) : 0)
+    m.emissiveIntensity = l.emissive * glowPeak(p)
     this.atm.material.uniforms.uStrength.value = p.atmosphere.strength * l.atmosphere
     this.shared.uHaze.value = p.atmosphere.strength * l.haze
     const c = p.kind === 'terrain' ? p.clouds : undefined
@@ -231,6 +299,8 @@ uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShi
     const rate = (this.preset.spin / 60) * Math.PI * 2 * speed
     this.turn += dt * rate
     this.spin.rotation.y = this.turn
+    this.shared.uTime.value += dt * Math.min(speed, 1)
+    for (const b of this.built) b.tick?.(dt * speed)
     const c = this.preset.kind === 'terrain' ? this.preset.clouds : undefined
     if (this.cloudMesh && c) {
       this.cloudTurn += dt * rate * c.drift
@@ -248,6 +318,17 @@ uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShi
     const u = this.atm.material.uniforms
     u.uCenter.value.setFromMatrixPosition(this.group.matrixWorld).applyMatrix4(camera.matrixWorldInverse)
     u.uRadius.value = this.group.scale.x
+    this.shared.uPlanetC.value.copy(u.uCenter.value)
+    const h = this.shared.uHoleObj.value
+    if (h.w < 1.5) {
+      const d = new Vector3(h.x, h.y, h.z).transformDirection(this.spin.matrixWorld).transformDirection(camera.matrixWorldInverse)
+      this.shared.uHoleV.value.set(d.x, d.y, d.z, h.w)
+    }
+  }
+
+  /** Device pixel ratio, for the size of glowing motes. */
+  setDpr(dpr: number) {
+    this.shared.uDpr.value = dpr
   }
 
   /** Triangles drawn at the current level of detail. */
@@ -256,6 +337,8 @@ uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShi
   }
 
   dispose() {
+    this.built.forEach((b) => b.dispose())
+    this.built = []
     this.lod.levels.forEach((l) => (l.object as Mesh).geometry.dispose())
     this.surface.dispose()
     this.atm.geometry.dispose()

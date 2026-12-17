@@ -3,6 +3,10 @@
 Status: **prototype, not in the app yet.** Open `planet-lab.html` (locally
 `http://localhost:5173/planet-lab.html`, live `/planet-lab.html`). Nothing in the app imports it.
 
+It now holds **87 planets**: the 7 base materials, 40 realistic worlds (Solar System planets and
+moons, a few exoplanets, each with a life-area tagline) and 40 fantasy worlds in 8 families. All
+come from one renderer and one data-driven catalogue, and a gallery lists them.
+
 ## 1. Audit of the current planets
 
 | What | Where | How it works today |
@@ -23,13 +27,41 @@ Status: **prototype, not in the app yet.** Open `planet-lab.html` (locally
 
 ```
 planet-lab.html                 the lab page (its own entry, outside the app)
-src/lab/main.ts, lab.css        the lab: canvas, preset chips, debug panel (Arabic/English), stats
-src/planet3d/presets.ts         the 7 material presets, quality levels, device → quality choice (pure data)
-src/planet3d/bake.glsl.ts       GPU texture generator (one shader, seven passes)
+src/lab/main.ts, lab.css        the lab: canvas, previous/next bar, gallery, debug panel (Arabic/English), stats
+src/planet3d/presets.ts         planet description types, the 7 base presets, quality levels (pure data)
+src/planet3d/structures.types.ts  data types for rings, debris, crystals, tubes, particles, sheets, aurora, cavities
+src/planet3d/registry/          the catalogue: make.ts (defaults), solar.ts (40), fantasy.ts (40), index.ts (families, lookup)
+src/planet3d/bake.glsl.ts       GPU texture generator (eight passes, one small program each)
 src/planet3d/bake.ts            runs the passes into render targets
-src/planet3d/body.ts            one planet: PBR surface, clouds, atmosphere shell, levels of detail
-src/planet3d/stage.ts           renderer, camera and controls, sun, stars, nebula, render loop, benchmark
-src/planet3d/presets.test.ts    unit tests
+src/planet3d/body.ts            one planet: PBR surface, clouds, atmosphere shell, levels of detail, structures
+src/planet3d/structures.ts      builds the structures (three.js meshes) from their data
+src/planet3d/env.ts             a small procedural sky for reflections on metal and glass
+src/planet3d/stage.ts           renderer, camera and controls, sun, shadows, stars, nebula, render loop, benchmark
+src/planet3d/thumbs.ts          gallery portraits: one offscreen renderer, cached in Cache Storage
+src/planet3d/*.test.ts          unit tests (presets, quality, catalogue)
+```
+
+### The planet catalogue
+
+A planet is plain data (`PlanetPreset`): who it is (id, family, Arabic and English name, epithet or
+tagline), its **material** (colour stops, sea, ice, roughness, metalness, iridescence, sheen,
+reflections), its **geometry** (terrain noise, craters, rifts, up to two *accent* patterns:
+veins, cells, spots, rings, swirls, strata, grid or one hemisphere; an optional stretch for
+potato-shaped moons), its **atmosphere** (one or two colours, thickness), its **structures**
+(rings, debris and floating islands, crystals and monoliths, arches and field lines, particles,
+petals, aurora, a hollow cavity), its **sun** (direction, colour, strength) and its **motion**
+(tilt, spin, cloud drift). Quality settings stay outside the data.
+
+Nothing is loaded up front: the catalogue is a few kilobytes of data. A planet's textures are
+generated only when it is shown, and its structures are built then too. Where a planet has many
+small pieces (debris, crystals, motes), "mobile" quality makes 60% of them and "low" 35%; low also
+has no shadow map.
+
+Every fantasy planet differs from every other in at least three major traits; a unit test checks
+this across all 780 pairs. Names are original (the Solar System and exoplanet names are real
+astronomical names), and nothing is copied from the reference images: the looks are generated.
+
+```
 ```
 
 The lab uses plain TypeScript, not React, so it shares no code chunk with the app. `src/planet3d` has no React or app imports and can be wrapped later.
@@ -93,7 +125,22 @@ Measured in the Claude desktop app's browser pane on this PC. The benchmark wait
 | Mobile | 375×812, DPR 1.5 | 1024×512 | 14 MB | 31,328 | 2.3 / 2.8 ms | 60 |
 | Low | 375×812, DPR 1 | 512×256 | 3 MB | 28,880 | 1.9 / 2.5 ms | 55 in the benchmark; capped at 30 in normal use |
 
-Generating the maps takes about 2.4–2.7 s the first time on the page, because the shader compiles. After that it takes 60–510 ms per planet. The height and cloud passes are drawn in strips over several frames, so a slow GPU is never asked for one long draw; a draw that runs too long can make the browser drop the WebGL context.
+Generating the maps takes about 3 s the first time on the page, because the shaders compile. After that it takes 130–520 ms per planet; a planet whose surface patterns haven't been used yet adds 1–3 s of compiling, once.
+
+**Heavy planets.** Measured in headless Chrome on this PC's GPU (AMD Radeon integrated), with the benchmark (3 s):
+
+| Planet | What makes it heavy | High, 1280×800 | Mobile, 390×844 | Low, 390×844 |
+| --- | --- | --- | --- | --- |
+| Earth Prime | clouds, city lights, oceans | 4.5 / 5.4 ms | | |
+| Monolitha | 1800 monolith blocks, long shadows | 4.2 / 4.7 ms | 3.1 / 3.9 ms | 3.1 / 4.1 ms |
+| Nebulora | two cloud rings, glow, particles | 4.1 / 5.5 ms | 3.3 / 4.0 ms | 3.4 / 4.3 ms |
+| Omnivara | rings, arches, aurora, debris | 3.5 / 4.4 ms | 3.0 / 3.6 ms | 3.2 / 4.1 ms |
+| Gravitara | three debris layers | 3.5 / 4.5 ms | | |
+| Astravault | glowing ring arches | 3.4 / 4.1 ms | | |
+
+(average / 95th percentile frame time; all at the display's 60 fps)
+
+**Shader compiling on Windows.** Chrome on Windows runs WebGL through Direct3D, whose compiler inlines every function and unrolls every loop. One shader with all passes and all patterns took it 100+ s. Two changes fixed it: each pass is its own small program (only the pattern and height passes vary per planet), and loop bounds include a uniform that is always 0, so the compiler keeps them as loops. The height and cloud passes are drawn in strips over several frames, so a slow GPU is never asked for one long draw; a draw that runs too long can make the browser drop the WebGL context.
 
 How the renderer saves work:
 - **Idle means no work.** With rotation off (or reduced motion) and nobody touching it, the loop stops completely. The benchmark confirmed `drawing: false`. It also stops off screen (IntersectionObserver) and in background tabs.
@@ -101,7 +148,9 @@ How the renderer saves work:
 - **Levels of detail.** Three sphere meshes (`THREE.LOD`) are chosen by distance.
 - **Pixel ratio.** Capped at 2 / 1.5 / 1 per quality level.
 - **Quality on first open.** Picked from touch input, screen size, `deviceMemory`, core count and the largest texture size (`pickQuality`, unit tested).
-- **Bundle.** three.js costs 600 KB minified (153 KB gzip) and loads **only on the lab page**. The app bundle and its offline cache are unchanged: 36 precached files, none from the lab. The app's offline fallback also skips `planet-lab`.
+- **Gallery.** The portraits are made one at a time (512 px maps, 224 px image), only for cards on screen or about to be, and kept in Cache Storage under the planet's id and a hash of its data, so they are made once. A painted gradient stands in meanwhile. The 3D scene stops drawing while the gallery is open.
+- **Shadows.** Only when a planet has structures (rings, monoliths, islands), with a shadow camera fitted to them; the planet's shadow on its rings is computed exactly in their shader instead.
+- **Bundle.** The lab page with three.js costs 720 KB minified (190 KB gzip) and loads **only on the lab page**. The app bundle and its offline cache are unchanged: 36 precached files, none from the lab. The app's offline fallback also skips `planet-lab`.
 
 **Not measured yet: a real phone.** The phone-size rows above ran on this PC's GPU. Open the lab on the phone, press **Benchmark**, and note the numbers; the panel shows FPS, frame time, bake time, draw calls, triangles and texture memory.
 
@@ -131,15 +180,16 @@ Packages evaluated and not used:
 
 ## 6. How to test
 
-1. `npm test` runs 50 tests, including 9 for the presets and quality choice.
+1. `npm test` runs 56 tests, including 9 for the presets and quality choice and 6 for the catalogue (counts, unique ids and seeds, Arabic and English names, valid colours, shader limits, three differences between any two fantasy planets).
 2. `npm run build` type-checks, then builds both pages. Check that `dist/planet-lab.html` has no service-worker script.
 3. `npm run dev`, then open `http://localhost:5173/planet-lab.html`.
-   - Use the chips at the bottom to switch presets. Each one generates its surface in under a second after the first.
+   - Use ‹ › at the bottom to step through all 87 planets, or tap the name card (or **All planets**) for the gallery. In the gallery, the family tabs jump to a family; portraits appear as you scroll; tap one to show it. Escape or **Close** returns.
    - Drag to orbit; pinch or scroll to zoom. Zoom close: coastlines, craters and rifts stay sharp at the default distance.
    - In the panel, move the sun's direction through the terminator. City lights should appear only at night, the rim should fade at the terminator, and lava should glow on both sides.
    - Change the seed for another variation, and the texture size to compare 512, 1024 and 2048.
    - Press **Benchmark (4 s)** and read the numbers.
    - Turn on reduced motion (OS setting, or Settings → motion in the app). The planet should stop turning and the panel should say why.
-   - URL options: `?preset=gas`, `?q=mobile|low|high`, `?lang=en|ar`.
+   - Planets to check: Saturn Zen (ring and its shadow), Ecliptara (eclipse crown), Monolitha (long shadows), Noxfera (hollow core), Prismara (crystals), Arborix (tree), Haumea Flow (stretched).
+   - URL options: `?planet=saturn-zen` (any id; `?preset=` still works), `?q=mobile|low|high`, `?lang=en|ar`.
 4. On the phone, open `/planet-lab.html` on the live site and repeat step 3. The Settings button opens the panel as a bottom sheet.
 5. Check that the app is unaffected: open `/`. It loads as before, works offline, and doesn't download the lab's files.

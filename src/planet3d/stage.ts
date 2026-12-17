@@ -12,6 +12,7 @@ import {
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
+  PCFShadowMap,
   PerspectiveCamera,
   Points,
   SRGBColorSpace,
@@ -25,7 +26,9 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { PlanetBaker, type PlanetMaps } from './bake'
 import { DEFAULT_LOOK, PlanetBody, type Look } from './body'
-import { PRESETS, QUALITY, type PresetId, type Quality } from './presets'
+import { EnvSky } from './env'
+import { PRESETS, QUALITY, type PlanetPreset, type PresetId, type Quality } from './presets'
+import { getPlanet } from './registry'
 
 export type StageSettings = Look & {
   preset: PresetId
@@ -102,6 +105,8 @@ export class PlanetStage {
   private maps: PlanetMaps | null = null
   private stars: Points<BufferGeometry, ShaderMaterial> | null = null
   private nebula: WebGLRenderTarget | null = null
+  private env: EnvSky | null = null
+  private preset: PlanetPreset = PRESETS.earthlike
   private sunDir = new Vector3()
   private s: StageSettings
   private running = false
@@ -118,6 +123,7 @@ export class PlanetStage {
   private io: IntersectionObserver
   private reduced: boolean
   private framed = true
+  private paused = false
   /** Screen space covered by panels on the right (positive) or left (negative), in CSS pixels. */
   private inset = 0
   onStats?: (s: StageStats) => void
@@ -145,6 +151,12 @@ export class PlanetStage {
     r.outputColorSpace = SRGBColorSpace
     r.toneMapping = ACESFilmicToneMapping
     r.setClearColor(0x000000)
+    // shadows only from the structures (rings, monoliths, islands…) onto the surface and each other;
+    // the planet's own shadow on them is worked out exactly in their shaders
+    r.shadowMap.enabled = true
+    r.shadowMap.type = PCFShadowMap
+    this.sun.shadow.bias = -0.0004
+    this.sun.shadow.normalBias = 0.012
 
     this.controls = new OrbitControls(this.camera, this.canvas)
     Object.assign(this.controls, {
@@ -199,6 +211,7 @@ export class PlanetStage {
     this.camera.updateProjectionMatrix()
     if (this.framed) this.frameView()
     if (this.stars) this.stars.material.uniforms.uDpr.value = this.renderer.getPixelRatio()
+    this.body?.setDpr(this.renderer.getPixelRatio())
     this.wake()
   }
 
@@ -267,21 +280,56 @@ export class PlanetStage {
     this.renderer.toneMappingExposure = s.exposure
     if (this.stars) this.stars.visible = s.stars
     if (rebake) void this.rebake()
-    else this.body?.setLook(s)
+    else {
+      this.body?.setLook(s)
+      this.updateEnv()
+    }
     this.wake()
+  }
+
+  /** Reflections for metal, glass and mirror surfaces: a dim sky with the sun in it. */
+  private updateEnv() {
+    const p = this.preset
+    const wants = (p.material?.reflections ?? 0) > 0 || (p.structures?.length ?? 0) > 0
+    if (!wants) {
+      this.scene.environment = null
+      return
+    }
+    this.env ??= new EnvSky(this.renderer)
+    this.scene.environment = this.env.update(this.sunDir, this.sun.color, new Color(p.atmosphere.color))
   }
 
   private async rebake() {
     const id = ++this.bakeId
     const s = this.s
     const q = QUALITY[s.quality]
-    const preset = PRESETS[s.preset]
+    const preset = getPlanet(s.preset)
     this.onBake?.('start')
     const maps = await this.baker.bake(preset, s.tex || q.tex, s.seed)
     if (id !== this.bakeId) return maps.dispose()
-    const body = new PlanetBody(preset, q.segments)
+    const body = new PlanetBody(preset, q.segments, q.detail)
     body.setMaps(maps)
     body.setLook(s)
+    body.setDpr(this.renderer.getPixelRatio())
+    this.preset = preset
+    this.sun.color.set(preset.sun?.color ?? '#ffffff')
+    this.updateEnv()
+    // a shadow map just big enough for everything around the planet
+    const ext = body.extent
+    this.sun.castShadow = body.castsShadows && q.shadow > 0
+    if (this.sun.castShadow) {
+      const c = this.sun.shadow.camera
+      c.left = c.bottom = -ext * 1.05
+      c.right = c.top = ext * 1.05
+      c.near = 10 - ext * 1.2
+      c.far = 10 + ext * 1.2
+      c.updateProjectionMatrix()
+      if (this.sun.shadow.mapSize.x !== q.shadow) {
+        this.sun.shadow.mapSize.set(q.shadow, q.shadow)
+        this.sun.shadow.map?.dispose()
+        this.sun.shadow.map = null
+      }
+    }
     if (this.body) {
       this.scene.remove(this.body.group)
       this.body.dispose()
@@ -291,17 +339,23 @@ export class PlanetStage {
     this.maps = maps
     this.bakeMs = maps.ms
     this.scene.add(body.group)
+    if (this.framed) this.frameView()
     this.onBake?.('done', maps.ms)
     this.wake()
   }
 
-  /** Distance at which the planet fills about three quarters of the free screen. */
+  /**
+   * Distance at which the planet fills about three quarters of the free screen; with rings, crowns
+   * or arches around it, the whole system fits instead.
+   */
   private fitDistance() {
     const w = this.canvas.clientWidth - Math.abs(this.inset), h = this.canvas.clientHeight
     const v = ((this.camera.fov / 2) * Math.PI) / 180
     const hh = Math.atan(Math.tan(v) * (w / Math.max(h, 1)))
-    const a = Math.atan((w < h ? 0.74 : 0.7) * Math.tan(Math.min(v, hh)))
-    return 1 / Math.sin(a)
+    const ext = this.body?.extent ?? 1.04
+    const big = ext > 1.25
+    const a = Math.atan((big ? 0.9 : w < h ? 0.74 : 0.7) * Math.tan(Math.min(v, hh)))
+    return (big ? ext : 1) / Math.sin(a)
   }
 
   private frameView() {
@@ -342,8 +396,14 @@ export class PlanetStage {
     return (!this.reduced && this.s.rotation > 0) || this.interacting
   }
 
+  /** Stops drawing while something covers the scene (a gallery), and resumes after. */
+  setPaused(paused: boolean) {
+    this.paused = paused
+    if (!paused) this.wake()
+  }
+
   private loop = (now: number) => {
-    if (!this.visible || document.hidden) return this.stop()
+    if (!this.visible || document.hidden || this.paused) return this.stop()
     const cap = this.s.fpsCap || QUALITY[this.s.quality].fps
     // a frame budget with 2 ms of slack, so a 60 Hz screen is not halved by timer jitter
     if (!this.interacting && cap < 60 && now - this.lastDraw < 1000 / cap - 2) return
@@ -428,6 +488,7 @@ export class PlanetStage {
     this.body?.dispose()
     this.maps?.dispose()
     this.nebula?.dispose()
+    this.env?.dispose()
     this.baker.dispose()
     this.renderer.dispose()
     this.canvas.remove()

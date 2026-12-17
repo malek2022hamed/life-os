@@ -49,7 +49,7 @@ On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (
 | `src/db/worker.ts` | SQLite in a Web Worker, stored in OPFS. |
 | `src/styles/tokens.css` | Theme tokens. Components use only these variables. |
 | `src/lib/i18n.ts` | Arabic and English strings. |
-| `planet-lab.html`, `src/planet3d/` | Planet Lab: prototype realistic 3D planets (three.js), a page of its own, not in the app yet. See `docs/planet-lab.md`. |
+| `planet-lab.html`, `src/planet3d/` | Planet Lab: prototype realistic 3D planets (three.js) with a gallery of 87 planets, a page of its own, not in the app yet. See `docs/planet-lab.md`. |
 
 ## Not yet
 

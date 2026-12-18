@@ -2,6 +2,7 @@
   "name": "life-os-desktop",
   "private": true,
   "description": "Life OS for Windows: the web app packed in a window (Electron), offline, data on this computer.",
+  "author": "Life OS",
   "main": "main.cjs",
   "scripts": {
     "dist": "electron-builder --win nsis portable --publish never"
@@ -13,11 +14,24 @@
   "build": {
     "appId": "app.lifeos.desktop",
     "productName": "Life OS",
-    "files": ["main.cjs", "web/**/*"],
-    "directories": { "output": "out" },
-    "author": "Life OS",
-    "win": { "icon": "web/icon-512.png" },
-    "nsis": { "artifactName": "life-os-setup-${version}.${ext}", "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false },
-    "portable": { "artifactName": "life-os-portable.exe" }
+    "files": [
+      "main.cjs",
+      "web/**/*"
+    ],
+    "directories": {
+      "output": "out"
+    },
+    "win": {
+      "icon": "web/icon-512.png"
+    },
+    "nsis": {
+      "artifactName": "life-os-setup-${version}.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "portable": {
+      "artifactName": "life-os-portable.exe"
+    }
   }
 }

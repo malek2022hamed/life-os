@@ -1,7 +1,7 @@
 // Life OS for Windows: one window showing the app's own files from inside the program (no server,
 // no browser), served on a private secure scheme so the database (SQLite in OPFS) works offline.
 // Links to other sites open in the normal browser.
-const { app, BrowserWindow, protocol, net, shell, Menu } = require('electron')
+const { app, BrowserWindow, protocol, net, shell, Menu, session } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
@@ -30,6 +30,15 @@ function open() {
       e.preventDefault()
       if (/^https?:/.test(url)) shell.openExternal(url)
     }
+  })
+  // Settings live in the page's storage, which Chromium writes to disk lazily: write it out often, so a
+  // forced close (Task Manager, power loss) doesn't lose them. The database (OPFS) writes at once anyway.
+  const flush = () => session.defaultSession.flushStorageData()
+  const timer = setInterval(flush, 5000)
+  win.on('blur', flush)
+  win.on('close', () => {
+    clearInterval(timer)
+    flush()
   })
   win.loadURL('app://life-os/index.html')
   return win

@@ -320,6 +320,7 @@ function lut(S: number): Lut {
 export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size: number; className?: string }) {
   const three = use3DPlanets()
   const lab = useLabPlanet(String(kind), three)
+  const pixel = usePrefs((p) => p.theme === 'pixel')
   if (lab) {
     const t = labTones(lab)
     return (
@@ -329,7 +330,10 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
           width: size,
           height: size,
           ['--atm' as string]: t.atm,
-          background: `radial-gradient(circle at 34% 30%, ${t.light} 0%, ${t.atm} 38%, ${t.deep} 72%, #05060d 100%)`,
+          // Pixel: hard bands instead of a smooth shade, like the pixel-art planet that replaces it
+          background: pixel
+            ? `radial-gradient(circle at 34% 30%, ${t.light} 0 18%, ${t.atm} 18% 46%, ${t.deep} 46% 70%, #05060d 70%)`
+            : `radial-gradient(circle at 34% 30%, ${t.light} 0%, ${t.atm} 38%, ${t.deep} 72%, #05060d 100%)`,
         }}
         aria-hidden="true"
       />

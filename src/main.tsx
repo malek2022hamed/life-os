@@ -32,7 +32,7 @@ navigator.storage?.persist?.().catch(() => {})
 // With 3D planets, a world's colours come from its planet: load that small catalogue before the
 // first paint (from the offline cache, a few milliseconds), so no page shows the old colours first.
 const prefs = usePrefs.getState()
-const ready = want3D(prefs.planets3d, prefs.theme) ? Promise.race([loadLabData(), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve()
+const ready = want3D(prefs.planets3d) ? Promise.race([loadLabData(), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve()
 void ready.then(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

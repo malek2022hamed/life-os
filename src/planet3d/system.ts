@@ -117,12 +117,13 @@ export class SolarSystem {
   onProgress?: (ready: number, total: number) => void
   onLost?: () => void
 
-  constructor(host: HTMLElement, quality: Quality, colors: SystemColors) {
+  constructor(host: HTMLElement, quality: Quality, colors: SystemColors, pixel = 0) {
     this.quality = quality
-    this.dpr = Math.min(devicePixelRatio || 1, QUALITY[quality].dpr)
+    // pixel art (the Pixel theme): one canvas pixel per art pixel, shown with hard square pixels
+    this.dpr = pixel ? 1 / pixel : Math.min(devicePixelRatio || 1, QUALITY[quality].dpr)
     this.canvas = document.createElement('canvas')
-    this.canvas.className = 'system3d-canvas'
-    const r = (this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }))
+    this.canvas.className = pixel ? 'system3d-canvas pixelated' : 'system3d-canvas'
+    const r = (this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: !pixel, alpha: true, powerPreference: 'high-performance' }))
     if (!r.capabilities.isWebGL2) {
       r.dispose()
       throw new Error('WebGL 2 is not available')
@@ -282,7 +283,7 @@ export class SolarSystem {
         const body = new PlanetBody(p.item.preset, q.segments, q.detail * 0.7)
         body.setMaps(maps)
         body.setLook(DEFAULT_LOOK)
-        body.setDpr(this.dpr)
+        body.setDpr(Math.max(this.dpr, 1))
         body.group.scale.setScalar(p.scale)
         body.setLodScale(p.scale)
         this.scene.add(body.group)

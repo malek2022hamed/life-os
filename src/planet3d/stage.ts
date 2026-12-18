@@ -130,11 +130,14 @@ export class PlanetStage {
   onBake?: (state: 'start' | 'done', ms?: number) => void
   onLost?: () => void
 
-  constructor(host: HTMLElement, settings: StageSettings, opts: { reducedMotion: boolean }) {
+  private readonly pixel: number
+
+  constructor(host: HTMLElement, settings: StageSettings, opts: { reducedMotion: boolean; pixel?: number }) {
     this.s = { ...settings }
     this.reduced = opts.reducedMotion
+    this.pixel = opts.pixel ?? 0
     this.canvas = document.createElement('canvas')
-    this.canvas.className = 'planet-canvas'
+    this.canvas.className = this.pixel ? 'planet-canvas pixelated' : 'planet-canvas'
     host.appendChild(this.canvas)
     try {
       this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false, powerPreference: 'high-performance' })
@@ -201,7 +204,8 @@ export class PlanetStage {
     const host = this.canvas.parentElement!
     const w = host.clientWidth, h = host.clientHeight
     if (!w || !h) return
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, QUALITY[this.s.quality].dpr))
+    // pixel art (the Pixel theme): one canvas pixel per art pixel, shown with hard square pixels
+    this.renderer.setPixelRatio(this.pixel ? 1 / this.pixel : Math.min(devicePixelRatio || 1, QUALITY[this.s.quality].dpr))
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     // keep the planet centred in the part of the screen the panels leave free
@@ -211,7 +215,7 @@ export class PlanetStage {
     this.camera.updateProjectionMatrix()
     if (this.framed) this.frameView()
     if (this.stars) this.stars.material.uniforms.uDpr.value = this.renderer.getPixelRatio()
-    this.body?.setDpr(this.renderer.getPixelRatio())
+    this.body?.setDpr(Math.max(this.renderer.getPixelRatio(), this.pixel ? 1 : 0))
     this.wake()
   }
 

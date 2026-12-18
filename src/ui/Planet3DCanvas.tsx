@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { deviceGraphics } from '../planet3d/device'
 import { planetIdFor } from '../planet3d/assign'
 import { planetPool } from '../planet3d/pool'
+import { PIXEL } from '../planet3d/pixelate'
 import { getPlanet } from '../planet3d/registry'
 import { usePrefs } from '../state/prefs'
 import { motionHeld } from './hold'
@@ -14,8 +15,9 @@ let speedNow = 1
 
 export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: PlanetKind; size: number; onReady: () => void; onFail: () => void }) {
   const host = useRef<HTMLSpanElement>(null)
-  const { motion, planets, planetOf } = usePrefs()
+  const { motion, planets, planetOf, theme } = usePrefs()
   const id = planetIdFor(String(kind), planetOf)
+  const pixel = theme === 'pixel' ? PIXEL.disc : 0
   const cb = useRef({ onReady, onFail })
   useLayoutEffect(() => {
     cb.current = { onReady, onFail }
@@ -33,6 +35,7 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
       view = pool.add(id, preset, {
         size,
         pad,
+        pixel,
         onReady: () => cb.current.onReady(),
         onFail: () => cb.current.onFail(),
       })
@@ -46,7 +49,7 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
       view.canvas.remove()
       view.remove()
     }
-  }, [id, size])
+  }, [id, size, pixel])
 
   // one speed for every planet, from the motion settings; a still scene starts again when it changes
   useEffect(() => {
@@ -65,6 +68,7 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
 export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onReady: () => void; onFail: () => void }) {
   const host = useRef<HTMLSpanElement>(null)
   const planetOf = usePrefs((p) => p.planetOf)
+  const pixel = usePrefs((p) => p.theme === 'pixel') ? PIXEL.surface : 0
   const id = planetIdFor(String(kind), planetOf)
   const cb = useRef({ onReady, onFail })
   useLayoutEffect(() => {
@@ -92,6 +96,7 @@ export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onRea
         size: 0,
         pad: 1,
         surface: { width: box[0], height: box[1] },
+        pixel,
         onReady: () => cb.current.onReady(),
         onFail: () => cb.current.onFail(),
       })
@@ -105,6 +110,6 @@ export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onRea
       view.canvas.remove()
       view.remove()
     }
-  }, [id, box])
+  }, [id, box, pixel])
   return <span ref={host} className="wsurf3d" />
 }

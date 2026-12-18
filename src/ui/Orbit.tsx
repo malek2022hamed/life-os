@@ -25,13 +25,14 @@ const System3D = lazy(() => import('./System3D'))
  */
 export function Orbit(props: { bodies: Body[]; label: string; edges?: Edge[] }) {
   const want = use3DPlanets()
+  const pixel = usePrefs((p) => p.theme === 'pixel')
   const [failed, setFailed] = useState(false)
   if (!want || failed) return <Orbit2D {...props} />
   return (
     <div className="orbit-switch">
       <Fallback onFail={() => setFailed(true)}>
         <Suspense fallback={<div className="star star-wait" aria-hidden="true" />}>
-          <System3D bodies={props.bodies} label={props.label} edges={props.edges ?? []} onFail={() => setFailed(true)} />
+          <System3D key={pixel ? 'pixel' : 'smooth'} bodies={props.bodies} label={props.label} edges={props.edges ?? []} onFail={() => setFailed(true)} />
         </Suspense>
       </Fallback>
     </div>

@@ -10,6 +10,7 @@ import { deviceGraphics } from '../planet3d/device'
 import type { Family, PlanetPreset } from '../planet3d/presets'
 import { ALL_PLANETS, FAMILIES } from '../planet3d/registry'
 import { DEFAULT_SETTINGS, PlanetStage } from '../planet3d/stage'
+import { PIXEL, pixelate } from '../planet3d/pixelate'
 import { ThumbMaker } from '../planet3d/thumbs'
 import { useLive, useRepo } from '../state/data'
 import { usePrefs } from '../state/prefs'
@@ -173,13 +174,33 @@ function Portrait({ p }: { p: PlanetPreset }) {
       io.disconnect()
     }
   }, [p, url])
-  return <span ref={ref} className="explorer-thumb">{url ? <img src={url} alt="" /> : <i className="explorer-thumb-wait" />}</span>
+  const pixel = usePrefs((s) => s.theme === 'pixel')
+  return <span ref={ref} className="explorer-thumb">{url ? pixel ? <PixelPortrait url={url} /> : <img src={url} alt="" /> : <i className="explorer-thumb-wait" />}</span>
+}
+
+/** A portrait as pixel art (the Pixel theme): drawn small with few colours, shown with square pixels. */
+function PixelPortrait({ url }: { url: string }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const img = new Image()
+    img.onload = () => {
+      const c = ref.current
+      if (!c) return
+      const ctx = c.getContext('2d', { willReadFrequently: true })!
+      ctx.clearRect(0, 0, c.width, c.height)
+      ctx.drawImage(img, 0, 0, c.width, c.height)
+      pixelate(ctx, c.width, c.height)
+    }
+    img.src = url
+  }, [url])
+  return <canvas ref={ref} className="pixelated" width={36} height={36} />
 }
 
 function Viewer({ p, onClose, action }: { p: PlanetPreset; onClose: () => void; action?: { label: string; run?: () => void; disabled?: boolean } }) {
   const t = useT()
   const lang = usePrefs((s) => s.lang)
   const motion = usePrefs((s) => s.motion)
+  const pixel = usePrefs((s) => s.theme === 'pixel')
   const host = useRef<HTMLDivElement>(null)
   const stage = useRef<PlanetStage | null>(null)
   const [failed, setFailed] = useState(false)
@@ -188,7 +209,7 @@ function Viewer({ p, onClose, action }: { p: PlanetPreset; onClose: () => void; 
   useEffect(() => {
     try {
       const q = deviceGraphics().quality
-      const s = new PlanetStage(host.current!, { ...DEFAULT_SETTINGS, quality: q, preset: p.id, seed: p.seed, rotation: motion === 'reduced' ? 0 : 0.6, fpsCap: q === 'high' ? 0 : 30 }, { reducedMotion: motion === 'reduced' })
+      const s = new PlanetStage(host.current!, { ...DEFAULT_SETTINGS, quality: q, preset: p.id, seed: p.seed, rotation: motion === 'reduced' ? 0 : 0.6, fpsCap: q === 'high' ? 0 : 30 }, { reducedMotion: motion === 'reduced', pixel: pixel ? PIXEL.viewer : 0 })
       stage.current = s
       s.onLost = () => setFailed(true)
       return () => {

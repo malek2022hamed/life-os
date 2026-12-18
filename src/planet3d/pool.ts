@@ -12,6 +12,7 @@ import { PlanetBaker, type PlanetMaps } from './bake'
 import { DEFAULT_LOOK, PlanetBody } from './body'
 import { EnvSky } from './env'
 import { QUALITY, type PlanetPreset, type Quality } from './presets'
+import { pixelate } from './pixelate'
 
 export type ViewOptions = {
   /** Diameter of the planet's disc in CSS pixels. */
@@ -27,6 +28,8 @@ export type ViewOptions = {
    * away under an atmosphere (a world page's backdrop). Size in CSS pixels.
    */
   surface?: { width: number; height: number }
+  /** Pixel art: one art pixel is this many CSS pixels, with few colours (the Pixel theme). */
+  pixel?: number
 }
 
 type Entry = {
@@ -48,6 +51,8 @@ type View = ViewOptions & {
   ctx: CanvasRenderingContext2D
   w: number
   h: number
+  /** Canvas pixels per CSS pixel. */
+  unit: number
   visible: boolean
   drawn: boolean
   announced: boolean
@@ -122,22 +127,25 @@ class Pool {
     entry.unused = 0
     const out = document.createElement('canvas')
     let w: number, h: number
+    // canvas pixels per CSS pixel: the screen's density, or one per art pixel for pixel art
+    const unit = o.pixel ? 1 / o.pixel : this.dpr
+    if (o.pixel) out.classList.add('pixelated')
     if (o.surface) {
       // a backdrop: sharp enough, but not drawn at the full pixel density of the screen
-      const k = Math.min(this.dpr, 1.25, 1600 / Math.max(o.surface.width, 1))
-      w = Math.round(o.surface.width * k)
-      h = Math.round(o.surface.height * k)
+      const k = o.pixel ? unit : Math.min(this.dpr, 1.25, 1600 / Math.max(o.surface.width, 1))
+      w = Math.max(8, Math.round(o.surface.width * k))
+      h = Math.max(8, Math.round(o.surface.height * k))
       // seen from up close, the planet fills several screens: it needs its sharpest maps
-      entry.px = Math.max(entry.px, 4000)
+      entry.px = Math.max(entry.px, o.pixel ? 1000 : 4000)
     } else {
-      w = h = Math.min(CAP, Math.round(o.size * o.pad * this.dpr))
-      out.style.width = out.style.height = `${(w / this.dpr).toFixed(1)}px`
-      entry.px = Math.max(entry.px, o.size * this.dpr)
+      w = h = Math.max(8, Math.min(CAP, Math.round(o.size * o.pad * unit)))
+      out.style.width = out.style.height = `${(w / unit).toFixed(1)}px`
+      entry.px = Math.max(entry.px, o.size * unit)
     }
     out.width = w
     out.height = h
-    const ctx = out.getContext('2d')!
-    const view: View = { ...o, entry, out, ctx, w, h, visible: false, drawn: false, announced: false }
+    const ctx = out.getContext('2d', { willReadFrequently: !!o.pixel })!
+    const view: View = { ...o, entry, out, ctx, w, h, unit, visible: false, drawn: false, announced: false }
     this.views.add(view)
     this.io.observe(out)
     if (entry.state === 'waiting') {
@@ -258,7 +266,7 @@ class Pool {
       this.camera.lookAt(0, 1.18, -0.8)
     } else {
       // the disc fills `size` of the box, or less when rings or structures reach further out
-      const k = Math.min((v.size * this.dpr) / v.w, 0.98 / body.extent) * t
+      const k = Math.min((v.size * v.unit) / v.w, 0.98 / body.extent) * t
       this.camera.aspect = 1
       this.camera.position.set(0, 0.12, 1).normalize().multiplyScalar(1 / Math.sin(Math.atan(k)))
       this.camera.lookAt(0, 0, 0)
@@ -277,6 +285,7 @@ class Pool {
     // the corner drawn is the bottom-left in WebGL, which is the bottom of the canvas picture
     v.ctx.clearRect(0, 0, v.w, v.h)
     v.ctx.drawImage(this.gl, 0, this.sideH - v.h, v.w, v.h, 0, 0, v.w, v.h)
+    if (v.pixel) pixelate(v.ctx, v.w, v.h)
     v.drawn = true
     if (!v.announced) {
       v.announced = true

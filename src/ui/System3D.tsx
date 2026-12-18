@@ -8,6 +8,7 @@ import { deviceGraphics } from '../planet3d/device'
 import { getPlanet } from '../planet3d/registry'
 import { SolarSystem, STAR, type OnScreen, type SystemColors } from '../planet3d/system'
 import { useRepo } from '../state/data'
+import { PIXEL } from '../planet3d/pixelate'
 import { SPACES, usePrefs, type SpaceKey } from '../state/prefs'
 import { ConfirmButton } from './kit'
 import { diveTo } from './dive'
@@ -49,7 +50,7 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
   useEffect(() => {
     let s: SolarSystem
     try {
-      s = new SolarSystem(host.current!, deviceGraphics().quality, themeColors())
+      s = new SolarSystem(host.current!, deviceGraphics().quality, themeColors(), document.documentElement.dataset.theme === 'pixel' ? PIXEL.system : 0)
     } catch (e) {
       console.warn('3D solar system unavailable', e)
       live.current.onFail()

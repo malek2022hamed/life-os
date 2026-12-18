@@ -245,3 +245,7 @@ Planet Lab's own planets:
   1.5 s); 2D planets render as a sphere in the 3D planet's colours; the solar system shows at once and each
   planet grows in; the header never paints the flat surface.
 - Camera: drag any way (turn and tilt, with a flick that coasts), pinch or Ctrl+wheel to zoom, and +/−/reset buttons.
+- Pixel theme: the same 3D planets as pixel art (`planet3d/pixelate.ts`). Each is drawn at one canvas
+  pixel per art pixel (3 CSS px for discs and the system, 4 for backdrops and the viewer) and shown with
+  `image-rendering: pixelated`. Small pictures also get few colours with ordered dithering and hard edges.
+  3D on Auto is now on in Pixel too.

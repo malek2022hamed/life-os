@@ -938,3 +938,7 @@ html[data-mode='light'] .wbg.surf-ready .wsurf3d > canvas { opacity: 0.6; }
 .sys-ctrls { position: absolute; top: 10px; inset-inline-start: 10px; z-index: 1500; display: flex; flex-direction: column; gap: 6px; }
 .sys-ctrls .icon-btn { width: 34px; height: 34px; font-size: 18px; line-height: 1; background: color-mix(in srgb, var(--bg) 55%, transparent); border: 1px solid var(--line); border-radius: 50%; color: var(--ink); backdrop-filter: blur(6px); }
 .in-focus .sys-ctrls { display: none; }
+/* Pixel theme: the 3D planets drawn as pixel art (planet3d/pixelate.ts) */
+canvas.pixelated { image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
+.explorer-thumb canvas { width: 100%; height: 100%; }
+html[data-theme='pixel'] .p3d-canvas canvas, html[data-theme='pixel'] .explorer-thumb canvas { filter: drop-shadow(3px 3px 0 var(--line)); }

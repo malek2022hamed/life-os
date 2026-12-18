@@ -1,6 +1,28 @@
-// What this device can draw: WebGL 2 and a quality level. No three.js here, so the app can ask
-// before loading any 3D code. The answer is worked out once and kept.
-import { pickQuality, type Quality } from './presets'
+// What this device can draw: WebGL 2 and a quality level. No imports at all, so the app can ask at
+// start without loading any 3D code. The answer is worked out once and kept.
+
+export type Quality = 'high' | 'mobile' | 'low'
+
+export type DeviceHints = {
+  /** A touch screen is the main pointer. */
+  coarse: boolean
+  /** Shorter side of the screen in CSS pixels. */
+  minSide: number
+  /** navigator.deviceMemory in GB, when the browser tells. */
+  memory?: number
+  /** navigator.hardwareConcurrency, when the browser tells. */
+  cores?: number
+  /** The GPU's largest texture side. */
+  maxTexture: number
+}
+
+/** A sensible starting quality for this device; the user can change it. */
+export function pickQuality(d: DeviceHints): Quality {
+  if (d.maxTexture < 2048 || (d.memory !== undefined && d.memory <= 2) || (d.cores !== undefined && d.cores <= 2)) return 'low'
+  if (d.coarse || d.minSide < 700) return d.memory !== undefined && d.memory <= 3 ? 'low' : 'mobile'
+  return d.maxTexture >= 4096 ? 'high' : 'mobile'
+}
+
 
 let cached: { webgl2: boolean; quality: Quality } | undefined
 

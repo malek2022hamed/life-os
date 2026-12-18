@@ -179,7 +179,7 @@ Packages evaluated and not used:
 - Settings → **3D planets (preview)**: Auto / On / Off. Auto means WebGL 2, not a weak device, and not
   the Pixel theme (its planets are pixel art on purpose).
 - three.js and the 3D code are one chunk (`planet3d-*.js`, 169 KB gzip) loaded only when a 3D planet
-  is shown; the app's main bundle didn't grow. It is precached (38 files instead of 36), so 3D works
+  is shown; the app's main bundle didn't grow, and at start it loads only a 0.6 KB device check. The 3D chunk is precached (39 files instead of 36), so 3D works
   offline. The lab's own code stays out of the app.
 - On this PC a header planet appears 0.1–3 s after the page (the first one compiles the shaders; the
   2D planet shows meanwhile).

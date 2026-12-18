@@ -247,7 +247,8 @@ export const PRESETS: Record<CoreId, PlanetPreset> = {
   },
 }
 
-export type Quality = 'high' | 'mobile' | 'low'
+export type { Quality } from './device'
+import type { Quality } from './device'
 
 export type QualitySpec = {
   /** Width of the generated textures (height is half). */
@@ -272,25 +273,8 @@ export const QUALITY: Record<Quality, QualitySpec> = {
   low: { tex: 512, segments: [72, 40, 20], dpr: 1, fps: 30, anisotropy: 1, stars: 900, shadow: 0, detail: 0.35 },
 }
 
-export type DeviceHints = {
-  /** A touch screen is the main pointer. */
-  coarse: boolean
-  /** Shorter side of the screen in CSS pixels. */
-  minSide: number
-  /** navigator.deviceMemory in GB, when the browser tells. */
-  memory?: number
-  /** navigator.hardwareConcurrency, when the browser tells. */
-  cores?: number
-  /** The GPU's largest texture side. */
-  maxTexture: number
-}
-
-/** A sensible starting quality for this device; the user can change it. */
-export function pickQuality(d: DeviceHints): Quality {
-  if (d.maxTexture < 2048 || (d.memory !== undefined && d.memory <= 2) || (d.cores !== undefined && d.cores <= 2)) return 'low'
-  if (d.coarse || d.minSide < 700) return d.memory !== undefined && d.memory <= 3 ? 'low' : 'mobile'
-  return d.maxTexture >= 4096 ? 'high' : 'mobile'
-}
+// The device check lives in device.ts, which has no imports, so the app can load it at start.
+export { pickQuality, type DeviceHints } from './device'
 
 /** Latitude/longitude in degrees to a point on the unit sphere, in the same frame as the textures. */
 export function latLonToVec(lat: number, lon: number): [number, number, number] {

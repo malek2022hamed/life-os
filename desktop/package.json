@@ -15,8 +15,9 @@
     "productName": "Life OS",
     "files": ["main.cjs", "web/**/*"],
     "directories": { "output": "out" },
-    "win": { "icon": "web/icon-512.png", "artifactName": "life-os-${version}-${arch}-${target}.${ext}" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false },
+    "author": "Life OS",
+    "win": { "icon": "web/icon-512.png" },
+    "nsis": { "artifactName": "life-os-setup-${version}.${ext}", "oneClick": false, "allowToChangeInstallationDirectory": true, "perMachine": false },
     "portable": { "artifactName": "life-os-portable.exe" }
   }
 }

@@ -1,0 +1,199 @@
+// The Planet Explorer: every Planet Lab planet, by family. Pick one to see it large and turn it
+// freely; opened from a planet in focus ("Change planet"), it can become that space's planet.
+// Loaded on demand with three.js. Portraits are made on this device and kept in its cache.
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useT, type Key } from '../lib/i18n'
+import { planetIdFor } from '../planet3d/assign'
+import { deviceGraphics } from '../planet3d/device'
+import type { Family, PlanetPreset } from '../planet3d/presets'
+import { ALL_PLANETS, FAMILIES } from '../planet3d/registry'
+import { DEFAULT_SETTINGS, PlanetStage } from '../planet3d/stage'
+import { ThumbMaker } from '../planet3d/thumbs'
+import { usePrefs } from '../state/prefs'
+import { BackBtn } from '../ui/ModuleHeader'
+import { back } from '../ui/router'
+import { use3DPlanets } from '../ui/use3d'
+
+const SHOWN: Family[] = ['prismatic', 'elemental', 'living', 'architecture', 'dream', 'exotic', 'relics', 'anomalies', 'solar']
+const BUILTIN = ['projects', 'learning', 'fitness', 'calendar', 'focus', 'settings', 'hobbies', 'library', 'insights']
+
+// one portrait maker for the whole app, made on first use
+let maker: ThumbMaker | null = null
+const portraits = new Map<string, string>()
+let line: Promise<unknown> = Promise.resolve()
+function portrait(p: PlanetPreset): Promise<string> {
+  const hit = portraits.get(p.id)
+  if (hit) return Promise.resolve(hit)
+  // one at a time: each one bakes textures on the GPU
+  const next = line.then(async () => {
+    maker ??= new ThumbMaker(224)
+    const url = URL.createObjectURL(await maker.get(p))
+    portraits.set(p.id, url)
+    return url
+  })
+  line = next.catch(() => undefined)
+  return next
+}
+
+export default function Explorer({ forKind }: { forKind?: string }) {
+  const t = useT()
+  const ok = use3DPlanets()
+  const lang = usePrefs((p) => p.lang)
+  const planetOf = usePrefs((p) => p.planetOf)
+  const set = usePrefs((p) => p.set)
+  const current = forKind ? planetIdFor(forKind, planetOf) : undefined
+  const startFamily = (current && ALL_PLANETS.find((p) => p.id === current)?.family) || 'prismatic'
+  const [family, setFamily] = useState<Family>(SHOWN.includes(startFamily) ? startFamily : 'prismatic')
+  const [open, setOpen] = useState<PlanetPreset | null>(null)
+  const forName = forKind ? t((BUILTIN.includes(forKind) ? forKind : `w_${forKind}`) as Key) : ''
+  const tr = (x?: { en: string; ar: string }) => (x ? x[lang] : '')
+  const list = ALL_PLANETS.filter((p) => p.family === family)
+  const info = FAMILIES.find((f) => f.id === family)
+
+  if (!ok)
+    return (
+      <div className="page page-enter">
+        <BackBtn to={{ name: 'spaces' }} />
+        <p className="muted">{t('needs3d')}</p>
+      </div>
+    )
+
+  return (
+    <div className="page page-enter explorer">
+      <header className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
+        <BackBtn to={{ name: 'spaces' }} />
+        <div>
+          <h1 className="h1">{t('explorer')}</h1>
+          <p className="muted" style={{ margin: 0 }}>{forKind ? t('choosingFor', { name: forName }) : t('explorerHint')}</p>
+        </div>
+      </header>
+
+      <div className="chips explorer-families" role="tablist">
+        {SHOWN.map((f) => (
+          <button key={f} role="tab" aria-selected={f === family} className={`chip ${f === family ? 'on' : ''}`} onClick={() => setFamily(f)}>
+            {tr(FAMILIES.find((x) => x.id === f)?.name)}
+          </button>
+        ))}
+      </div>
+      {info && <p className="muted small" style={{ margin: 0 }}>{tr(info.motto)}</p>}
+
+      <ul className="explorer-grid">
+        {list.map((p, i) => (
+          <li key={p.id} style={{ ['--i' as string]: i }}>
+            <button className={`card explorer-card ${p.id === current ? 'current' : ''}`} onClick={() => setOpen(p)}>
+              <Portrait p={p} />
+              <b>{tr(p.name)}</b>
+              <span className="muted small">{tr(p.epithet ?? p.tagline)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {open && (
+        <Viewer
+          p={open}
+          onClose={() => setOpen(null)}
+          action={
+            forKind
+              ? open.id === current
+                ? { label: t('inUseFor', { name: forName }), disabled: true }
+                : {
+                    label: t('useFor', { name: forName }),
+                    run: () => {
+                      set({ planetOf: { ...planetOf, [forKind]: open.id } })
+                      back({ name: 'spaces' })
+                    },
+                  }
+              : undefined
+          }
+        />
+      )}
+    </div>
+  )
+}
+
+function Portrait({ p }: { p: PlanetPreset }) {
+  const [url, setUrl] = useState(() => portraits.get(p.id) ?? '')
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (url) return
+    let live = true
+    // only for cards that come on screen
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      io.disconnect()
+      portrait(p)
+        .then((u) => live && setUrl(u))
+        .catch((err) => console.warn('planet portrait failed', p.id, err))
+    })
+    io.observe(ref.current!)
+    return () => {
+      live = false
+      io.disconnect()
+    }
+  }, [p, url])
+  return <span ref={ref} className="explorer-thumb">{url ? <img src={url} alt="" /> : <i className="explorer-thumb-wait" />}</span>
+}
+
+function Viewer({ p, onClose, action }: { p: PlanetPreset; onClose: () => void; action?: { label: string; run?: () => void; disabled?: boolean } }) {
+  const t = useT()
+  const lang = usePrefs((s) => s.lang)
+  const motion = usePrefs((s) => s.motion)
+  const host = useRef<HTMLDivElement>(null)
+  const stage = useRef<PlanetStage | null>(null)
+  const [failed, setFailed] = useState(false)
+  const tr = (x?: { en: string; ar: string }) => (x ? x[lang] : '')
+
+  useEffect(() => {
+    try {
+      const q = deviceGraphics().quality
+      const s = new PlanetStage(host.current!, { ...DEFAULT_SETTINGS, quality: q, preset: p.id, seed: p.seed, rotation: motion === 'reduced' ? 0 : 0.6, fpsCap: q === 'high' ? 0 : 30 }, { reducedMotion: motion === 'reduced' })
+      stage.current = s
+      s.onLost = () => setFailed(true)
+      return () => {
+        s.dispose()
+        stage.current = null
+      }
+    } catch (e) {
+      console.warn('planet viewer unavailable', e)
+      queueMicrotask(() => setFailed(true))
+    }
+    // the stage is made once; a new planet is applied below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    stage.current?.apply({ preset: p.id, seed: p.seed })
+    stage.current?.resetView()
+  }, [p])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  // over the whole app (the page's own entry animation would otherwise contain it)
+  return createPortal(
+    <div className="explorer-view" role="dialog" aria-label={tr(p.name)}>
+      <div className="explorer-stage" ref={host}>{failed && <p className="muted">{t('needs3d')}</p>}</div>
+      <div className="card explorer-info">
+        <div className="row between" style={{ alignItems: 'flex-start', gap: 10 }}>
+          <div style={{ minWidth: 0 }}>
+            <b className="sys-panel-title">{tr(p.name)}</b>
+            {p.epithet && <div className="muted">{tr(p.epithet)}</div>}
+            {p.tagline && <div className="small">{tr(p.tagline)}</div>}
+          </div>
+          <button className="btn sm" onClick={onClose}>
+            {t('back')}
+          </button>
+        </div>
+        {action && (
+          <button className="btn pri" disabled={action.disabled} onClick={action.run}>
+            {action.label}
+          </button>
+        )}
+      </div>
+    </div>,
+    document.body,
+  )
+}

@@ -11,6 +11,8 @@ import { ModuleHeader, BackBtn } from '../ui/ModuleHeader'
 import { Orbit, type Body } from '../ui/Orbit'
 import { StylePicker } from './Hobbies'
 import { Planet, atmOf } from '../ui/Planet'
+import { PlanetBadge } from '../ui/Planet3D'
+import { use3DPlanets } from '../ui/use3d'
 import { diveTo } from '../ui/dive'
 import { go } from '../ui/router'
 import { useActiveSession } from '../ui/session'
@@ -20,6 +22,7 @@ export function Spaces() {
   const spaces = usePrefs((p) => p.spaces)
   const theme = usePrefs((p) => p.theme)
   const active = useActiveSession()
+  const three = use3DPlanets()
   const [adding, setAdding] = useState(false)
   const data = useLive(
     async (r) => {
@@ -49,11 +52,18 @@ export function Spaces() {
       <header className="row between">
         <div>
           <h1 className="h1">{t('spaces')}</h1>
-          <p className="muted" style={{ margin: 0 }}>{t('orbitHint')}</p>
+          <p className="muted" style={{ margin: 0 }}>{t(three ? 'orbitHint3d' : 'orbitHint')}</p>
         </div>
-        <button className="btn pri sm" onClick={() => setAdding(true)}>
-          <IcPlus /> {t('addWorld')}
-        </button>
+        <div className="row" style={{ gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          {three && (
+            <button className="btn sm" onClick={() => go({ name: 'planets' })}>
+              {t('explorer')}
+            </button>
+          )}
+          <button className="btn pri sm" onClick={() => setAdding(true)}>
+            <IcPlus /> {t('addWorld')}
+          </button>
+        </div>
       </header>
 
       <Orbit bodies={bodies} label={t('spaces')} edges={edges} />
@@ -62,8 +72,8 @@ export function Spaces() {
       <ul className="worldlist">
         {bodies.map((b, n) => (
           <li key={b.key} style={{ ['--i' as string]: n }}>
-            <button className="card worldrow" onClick={(e) => diveTo(e.currentTarget.querySelector('canvas') ?? e.currentTarget, atmOf(theme, b.kind), b.route)}>
-              <Planet kind={b.kind} size={34} />
+            <button className="card worldrow" onClick={(e) => diveTo(e.currentTarget.querySelector('.p3d, canvas') ?? e.currentTarget, atmOf(theme, b.kind), b.route)}>
+              <PlanetBadge kind={b.kind} size={34} />
               <b className="grow">{b.label}</b>
               <span className="muted small">{b.stat}</span>
             </button>

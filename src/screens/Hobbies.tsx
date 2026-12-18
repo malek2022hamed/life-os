@@ -10,6 +10,7 @@ import { AddRow, Bar, Check, ConfirmButton, Empty, Sheet } from '../ui/kit'
 import { LinksCard } from '../ui/Links'
 import { BackBtn, ModuleHeader } from '../ui/ModuleHeader'
 import { Planet } from '../ui/Planet'
+import { PlanetBadge } from '../ui/Planet3D'
 import { go } from '../ui/router'
 import { startFocus } from '../ui/session'
 import { LogTimeSheet, TimeLog } from '../ui/TimeLog'
@@ -70,7 +71,7 @@ function HobbyCard({ h, n, lang }: { h: Hobby; n: number; lang: Lang }) {
   return (
     <article className={`card hobbycard s-${h.status}`} style={{ ['--i' as string]: n }}>
       <button className="hobby-open" onClick={() => go({ name: 'hobby', id: h.id })}>
-        <Planet kind={h.style as WorldStyle} size={54} />
+        <PlanetBadge kind={h.style as WorldStyle} size={54} />
         <span className="grow" style={{ minWidth: 0 }}>
           <span className="row" style={{ gap: 6 }}>
             <span className="tpl-ic"><Svg d={tpl.icon} /></span>

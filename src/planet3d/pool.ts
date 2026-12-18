@@ -1,0 +1,264 @@
+// Every 3D planet in the app comes from this one renderer. Browsers allow only about 16 WebGL
+// contexts per page (and phones run short of memory well before that), while the Spaces page
+// shows a planet per space and world. So there is one hidden WebGL canvas: each frame it draws the
+// planets that are on screen one after another, each in the corner of that canvas, and copies each
+// picture into the planet's own small canvas on the page. The page keeps plain elements to lay
+// out, animate and tap; the planet dive works as before.
+//
+// A look is baked once and shared by every place that shows it (the same world in the orbit and
+// in the list). Looks nobody shows any more are kept for a while, then freed.
+import { ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight, PerspectiveCamera, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from 'three'
+import { PlanetBaker, type PlanetMaps } from './bake'
+import { DEFAULT_LOOK, PlanetBody } from './body'
+import { EnvSky } from './env'
+import { QUALITY, type PlanetPreset, type Quality } from './presets'
+
+export type ViewOptions = {
+  /** Diameter of the planet's disc in CSS pixels. */
+  size: number
+  /** The canvas is this many times the disc, to leave room for rings and glow. */
+  pad: number
+  /** Called once, when the planet has been drawn for the first time. */
+  onReady: () => void
+  /** Called if this planet can't be drawn in 3D after all. */
+  onFail: () => void
+}
+
+type Entry = {
+  key: string
+  preset: PlanetPreset
+  state: 'waiting' | 'baking' | 'ready' | 'failed'
+  body?: PlanetBody
+  maps?: PlanetMaps
+  /** The largest disc it is shown at, in device pixels: decides the texture size. */
+  px: number
+  users: number
+  unused: number
+  ticked: number
+}
+
+type View = ViewOptions & {
+  entry: Entry
+  out: HTMLCanvasElement
+  ctx: CanvasRenderingContext2D
+  box: number
+  visible: boolean
+  drawn: boolean
+  announced: boolean
+}
+
+const CAP = 512 // the largest picture drawn, in device pixels
+
+class Pool {
+  private renderer: WebGLRenderer
+  private gl: HTMLCanvasElement
+  private scene = new Scene()
+  private camera = new PerspectiveCamera(30, 1, 0.05, 100)
+  private sun = new DirectionalLight(0xffffff, 3.2)
+  private sunDir = new Vector3(-0.62, 0.48, 0.62).normalize()
+  private baker: PlanetBaker
+  private env: EnvSky
+  private looks = new Map<string, Entry>()
+  private views = new Set<View>()
+  private queue: Entry[] = []
+  private baking = false
+  private io: IntersectionObserver
+  private raf = 0
+  private last = 0
+  private frameNo = 0
+  private side = 0
+  private keep: number
+  broken = false
+  readonly quality: Quality
+  readonly dpr: number
+  speed = () => 1
+  held = () => false
+
+  constructor(quality: Quality) {
+    this.quality = quality
+    this.dpr = Math.min(devicePixelRatio || 1, QUALITY[quality].dpr)
+    this.keep = quality === 'high' ? 10 : 5
+    this.gl = document.createElement('canvas')
+    const r = (this.renderer = new WebGLRenderer({ canvas: this.gl, antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' }))
+    if (!r.capabilities.isWebGL2) {
+      r.dispose()
+      throw new Error('WebGL 2 is not available')
+    }
+    r.setPixelRatio(1)
+    r.outputColorSpace = SRGBColorSpace
+    r.toneMapping = ACESFilmicToneMapping
+    r.setClearColor(0x000000, 0)
+    r.autoClear = false
+    this.sun.position.copy(this.sunDir).multiplyScalar(10)
+    this.scene.add(this.sun, this.sun.target, new HemisphereLight(0x8aa4ff, 0x000000, 0.05))
+    this.baker = new PlanetBaker(r, Math.min(4, QUALITY[quality].anisotropy))
+    // one neutral sky for reflections on rings and shards, shared by all looks
+    this.env = new EnvSky(r)
+    this.scene.environment = this.env.update(this.sunDir, this.sun.color, new Color('#8a9ac0'))
+    this.gl.addEventListener('webglcontextlost', this.lost)
+    this.io = new IntersectionObserver((es) => {
+      for (const e of es) for (const v of this.views) if (v.out === e.target) v.visible = e.isIntersecting
+      this.wake()
+    })
+    document.addEventListener('visibilitychange', this.wake)
+  }
+
+  /** Shows `preset` in a canvas of its own; returns the canvas and a function to stop. */
+  add(key: string, preset: PlanetPreset, o: ViewOptions) {
+    if (this.broken) throw new Error('3D planets stopped (the GPU context was lost)')
+    let entry = this.looks.get(key)
+    if (!entry) {
+      entry = { key, preset, state: 'waiting', px: 0, users: 0, unused: 0, ticked: -1 }
+      this.looks.set(key, entry)
+    }
+    entry.users++
+    entry.unused = 0
+    entry.px = Math.max(entry.px, o.size * this.dpr)
+    const box = Math.min(CAP, Math.round(o.size * o.pad * this.dpr))
+    const out = document.createElement('canvas')
+    out.width = out.height = box
+    out.style.width = out.style.height = `${(box / this.dpr).toFixed(1)}px`
+    const ctx = out.getContext('2d')!
+    const view: View = { ...o, entry, out, ctx, box, visible: false, drawn: false, announced: false }
+    this.views.add(view)
+    this.io.observe(out)
+    if (entry.state === 'waiting') {
+      entry.state = 'baking'
+      this.queue.push(entry)
+      void this.pump()
+    } else if (entry.state === 'failed') queueMicrotask(o.onFail)
+    else if (entry.state === 'ready') this.wake()
+    return {
+      canvas: out,
+      remove: () => {
+        this.views.delete(view)
+        this.io.unobserve(out)
+        entry.users--
+        this.collect()
+      },
+    }
+  }
+
+  /** Bakes looks one at a time, so a page full of new planets doesn't stall the phone. */
+  private async pump() {
+    if (this.baking) return
+    this.baking = true
+    while (this.queue.length && !this.broken) {
+      const e = this.queue.shift()!
+      if (!e.users) {
+        // nobody waits for it any more
+        e.state = 'waiting'
+        this.looks.delete(e.key)
+        continue
+      }
+      try {
+        // half the texture faces the viewer across the disc
+        const tex = this.quality === 'low' || e.px < 100 ? 512 : 1024
+        const maps = await this.baker.bake(e.preset, tex)
+        const body = new PlanetBody(e.preset, e.px > 200 ? [96, 48, 24] : [64, 32, 16], QUALITY[this.quality].detail)
+        body.setMaps(maps)
+        body.setLook(DEFAULT_LOOK)
+        body.setDpr(this.dpr)
+        body.group.visible = false
+        this.scene.add(body.group)
+        Object.assign(e, { maps, body, state: 'ready' })
+      } catch (err) {
+        console.warn('3D planet: could not make', e.key, err)
+        e.state = 'failed'
+        for (const v of this.views) if (v.entry === e) v.onFail()
+      }
+      this.wake(true)
+    }
+    this.baking = false
+  }
+
+  /** Frees the looks nobody has shown for the longest, beyond the few kept for coming back. */
+  private collect() {
+    const idle = [...this.looks.values()].filter((e) => e.users <= 0 && e.state === 'ready')
+    for (const e of idle) e.unused ||= performance.now()
+    idle.sort((a, b) => a.unused - b.unused)
+    while (idle.length > this.keep) {
+      const e = idle.shift()!
+      this.scene.remove(e.body!.group)
+      e.body!.dispose()
+      e.maps!.dispose()
+      this.looks.delete(e.key)
+    }
+  }
+
+  private lost = (ev: Event) => {
+    ev.preventDefault()
+    this.broken = true
+    cancelAnimationFrame(this.raf)
+    for (const v of this.views) v.onFail()
+  }
+
+  /** Draws again soon; `force` draws even planets that are still (a new look, a resize). */
+  wake = (force: boolean | Event = false) => {
+    if (force === true) for (const v of this.views) v.drawn = false
+    if (this.raf || this.broken || document.hidden) return
+    this.raf = requestAnimationFrame(this.loop)
+  }
+
+  private loop = (now: number) => {
+    this.raf = 0
+    if (document.hidden || this.broken) return
+    const speed = this.speed()
+    const moving = speed > 0
+    // a still scene: draw what hasn't been drawn, then stop
+    if (moving) {
+      this.raf = requestAnimationFrame(this.loop)
+      if (this.held() || now - this.last < 1000 / 30 - 2) return
+    }
+    const dt = this.last ? Math.min((now - this.last) / 1000, 0.1) * speed : 0
+    this.last = moving ? now : 0
+    this.frameNo++
+    for (const v of this.views) {
+      const e = v.entry
+      if (e.state !== 'ready' || !v.visible || (!moving && v.drawn)) continue
+      if (e.ticked !== this.frameNo) {
+        e.body!.tick(dt, 1)
+        e.ticked = this.frameNo
+      }
+      this.draw(v)
+    }
+  }
+
+  private draw(v: View) {
+    const body = v.entry.body!
+    if (v.box > this.side) {
+      this.side = v.box
+      this.renderer.setSize(this.side, this.side, false)
+    }
+    // the disc fills `size` of the `box`, or less when rings or structures reach further out
+    const k = Math.min((v.size * this.dpr) / v.box, 0.98 / body.extent) * Math.tan(((this.camera.fov / 2) * Math.PI) / 180)
+    this.camera.position.set(0, 0.12, 1).normalize().multiplyScalar(1 / Math.sin(Math.atan(k)))
+    this.camera.lookAt(0, 0, 0)
+    this.camera.updateMatrixWorld()
+    const r = this.renderer
+    r.setViewport(0, 0, v.box, v.box)
+    r.setScissor(0, 0, v.box, v.box)
+    r.setScissorTest(true)
+    r.clear()
+    body.group.visible = true
+    body.frame(this.camera, this.sunDir, this.sun.intensity)
+    r.render(this.scene, this.camera)
+    body.group.visible = false
+    // the corner drawn is the bottom-left in WebGL, which is the bottom of the canvas picture
+    v.ctx.clearRect(0, 0, v.box, v.box)
+    v.ctx.drawImage(this.gl, 0, this.side - v.box, v.box, v.box, 0, 0, v.box, v.box)
+    v.drawn = true
+    if (!v.announced) {
+      v.announced = true
+      v.onReady()
+    }
+  }
+}
+
+let pool: Pool | null = null
+
+/** The app's one 3D planet renderer, made on first use. */
+export function planetPool(quality: Quality) {
+  if (!pool || pool.broken) pool = new Pool(quality)
+  return pool
+}

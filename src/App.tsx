@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { openWorkerDb } from './db/client'
 import { createRepo, T_PROJECTS, type Repo } from './db/repo'
 import { useT } from './lib/i18n'
@@ -28,6 +28,9 @@ import { NowPlaying } from './ui/session'
 import { Sky } from './ui/Sky'
 import { SkinApplier } from './ui/ModuleHeader'
 import { AutoSync } from './ui/AutoSync'
+
+// with three.js: loaded only when opened
+const Explorer = lazy(() => import('./screens/Explorer'))
 
 const DEVICE_KEY = 'lifeos-device'
 function deviceId() {
@@ -138,6 +141,11 @@ function Shell() {
         {route.name === 'library' && <Library />}
         {route.name === 'media' && <MediaPage id={route.id} />}
         {route.name === 'insights' && <Insights />}
+        {route.name === 'planets' && (
+          <Suspense fallback={null}>
+            <Explorer forKind={route.for} />
+          </Suspense>
+        )}
       </main>
 
       <AutoSync />

@@ -19,6 +19,8 @@ export type Route =
   | { name: 'library' }
   | { name: 'media'; id: string }
   | { name: 'insights' }
+  /** The Planet Explorer; `for` = a space or world look to choose a planet for. */
+  | { name: 'planets'; for?: string }
 
 const WITH_ID = { projects: 'project', learning: 'path', fitness: 'routine', spaces: 'world', hobbies: 'hobby', library: 'media' } as const
 const PARENT = { project: 'projects', path: 'learning', routine: 'fitness', world: 'spaces', hobby: 'hobbies', media: 'library' } as const
@@ -26,6 +28,7 @@ const PARENT = { project: 'projects', path: 'learning', routine: 'fitness', worl
 export function parse(hash: string): Route {
   const [a, b] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
   if (a in WITH_ID && b) return { name: WITH_ID[a as keyof typeof WITH_ID], id: b }
+  if (a === 'planets') return b ? { name: 'planets', for: b } : { name: 'planets' }
   if (a === 'calendar') return /^\d{4}-\d{2}-\d{2}$/.test(b ?? '') ? { name: 'calendar', day: b } : { name: 'calendar' }
   if (['spaces', 'settings', 'projects', 'learning', 'fitness', 'focus', 'hobbies', 'library', 'insights'].includes(a)) return { name: a } as Route
   return { name: 'today' }
@@ -34,6 +37,7 @@ export function parse(hash: string): Route {
 export function href(r: Route): string {
   if ('id' in r) return `#/${PARENT[r.name]}/${encodeURIComponent(r.id)}`
   if (r.name === 'calendar' && r.day) return `#/calendar/${r.day}`
+  if (r.name === 'planets' && r.for) return `#/planets/${encodeURIComponent(r.for)}`
   return `#/${r.name}`
 }
 

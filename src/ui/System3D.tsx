@@ -1,0 +1,208 @@
+// The Spaces page's solar system in 3D (planet3d/system.ts), with plain HTML on top: a label and a
+// tap target for each planet, the links between worlds, and the panel of the planet in focus.
+// In its own chunk with three.js; Orbit.tsx shows the 2D system until this one is ready.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useT } from '../lib/i18n'
+import { planetIdFor } from '../planet3d/assign'
+import { deviceGraphics } from '../planet3d/device'
+import { getPlanet } from '../planet3d/registry'
+import { SolarSystem, type OnScreen, type SystemColors } from '../planet3d/system'
+import { usePrefs } from '../state/prefs'
+import { diveTo } from './dive'
+import { motionHeld } from './hold'
+import type { Body, Edge } from './Orbit'
+import { go } from './router'
+
+const SPEED = { expressive: 1, balanced: 0.75, subtle: 0.45, reduced: 0 }
+
+/** A CSS colour variable as a colour three.js can read (the canvas normalises any CSS colour). */
+function cssColor(name: string, fallback: string) {
+  const c = document.createElement('canvas').getContext('2d')!
+  c.fillStyle = fallback
+  c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+  return c.fillStyle
+}
+const themeColors = (): SystemColors => ({ star: cssColor('--glow', '#ffd27a'), orbit: cssColor('--ink', '#ffffff') })
+
+export default function System3D({ bodies, label, edges, onReady, onFail }: { bodies: Body[]; label: string; edges: Edge[]; onReady: () => void; onFail: () => void }) {
+  const t = useT()
+  const { motion, planets, planetOf, lang, theme, mode } = usePrefs()
+  const host = useRef<HTMLDivElement>(null)
+  const sys = useRef<SolarSystem | null>(null)
+  const tags = useRef(new Map<string, HTMLButtonElement>())
+  const lines = useRef<(SVGLineElement | null)[]>([])
+  const [focused, setFocused] = useState<string | null>(null)
+  const [paused, setPaused] = useState(false)
+  const live = useRef({ focused, onReady, onFail, speed: 1 })
+  useLayoutEffect(() => {
+    live.current = { focused, onReady, onFail, speed: planets ? SPEED[motion] : 0 }
+  })
+
+  const items = useMemo(() => bodies.map((b) => ({ key: b.key, preset: getPlanet(planetIdFor(String(b.kind), planetOf)), big: b.big })), [bodies, planetOf])
+  const itemsKey = items.map((i) => `${i.key}=${i.preset.id}${i.big ? '*' : ''}`).join(',')
+  const shown = edges.filter((e) => bodies.some((b) => b.key === e.a) && bodies.some((b) => b.key === e.b))
+
+  useEffect(() => {
+    let s: SolarSystem
+    try {
+      s = new SolarSystem(host.current!, deviceGraphics().quality, themeColors())
+    } catch (e) {
+      console.warn('3D solar system unavailable', e)
+      live.current.onFail()
+      return
+    }
+    sys.current = s
+    s.speed = () => live.current.speed
+    s.held = motionHeld
+    s.onLost = () => live.current.onFail()
+    let announced = false
+    s.onProgress = (ready, total) => {
+      if (!announced && total > 0 && ready === total) {
+        announced = true
+        live.current.onReady()
+      }
+    }
+    s.onFrame = (where) => place(where)
+    return () => {
+      s.dispose()
+      sys.current = null
+    }
+    // place() only reads refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // positions labels, tap targets and link lines over the planets, every drawn frame
+  const edgesRef = useRef(shown)
+  useLayoutEffect(() => {
+    edgesRef.current = shown
+  })
+  function place(where: Map<string, OnScreen>) {
+    const f = live.current.focused
+    for (const [k, p] of where) {
+      const el = tags.current.get(k)
+      if (!el) continue
+      const hide = !p.shown || (f !== null && k !== f)
+      el.style.visibility = hide ? 'hidden' : ''
+      if (hide) continue
+      el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`
+      el.style.setProperty('--r', `${Math.max(p.r, 20).toFixed(1)}px`)
+      el.style.zIndex = String(Math.round((1 - p.depth) * 1000))
+      el.classList.toggle('focused', k === f)
+    }
+    edgesRef.current.forEach((e, i) => {
+      const l = lines.current[i], a = where.get(e.a), b = where.get(e.b)
+      if (!l || !a || !b) return
+      l.style.visibility = f || !a.shown || !b.shown ? 'hidden' : ''
+      l.setAttribute('x1', a.x.toFixed(1))
+      l.setAttribute('y1', a.y.toFixed(1))
+      l.setAttribute('x2', b.x.toFixed(1))
+      l.setAttribute('y2', b.y.toFixed(1))
+    })
+  }
+
+  useEffect(() => {
+    sys.current?.setItems(items)
+    // itemsKey stands for items
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey])
+
+  // new theme colours land in the stylesheet after this render
+  useEffect(() => {
+    const id = requestAnimationFrame(() => sys.current?.setColors(themeColors()))
+    return () => cancelAnimationFrame(id)
+  }, [theme, mode])
+
+  useEffect(() => {
+    sys.current?.wake()
+  }, [motion, planets])
+
+  useEffect(() => {
+    sys.current?.setPaused(paused)
+  }, [paused])
+
+  useEffect(() => {
+    if (!focused) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  })
+
+  function open(key: string) {
+    const s = sys.current
+    if (!s || s.dragged) return
+    s.focus(key)
+    setFocused(key)
+  }
+  function close() {
+    sys.current?.focus(null)
+    setFocused(null)
+    setPaused(false)
+  }
+
+  const fb = focused ? bodies.find((b) => b.key === focused) : undefined
+  const fp = fb ? getPlanet(planetIdFor(String(fb.kind), planetOf)) : undefined
+  const tr = (x?: { en: string; ar: string }) => (x ? x[lang] : '')
+
+  return (
+    <div className={`system3d ${focused ? 'in-focus' : ''}`} ref={host} role="group" aria-label={label}>
+      <svg className="system3d-links" aria-hidden="true">
+        {shown.map((e, i) => (
+          <line key={e.a + e.b} ref={(el) => void (lines.current[i] = el)} className="tether" style={{ strokeWidth: Math.min(4.5, 1.8 + e.n * 0.6) }} />
+        ))}
+      </svg>
+      {bodies.map((b) => (
+        <button
+          key={b.key}
+          ref={(el) => void (el ? tags.current.set(b.key, el) : tags.current.delete(b.key))}
+          className="sys-body"
+          style={{ visibility: 'hidden' }}
+          aria-label={`${b.label} · ${b.stat}`}
+          onClick={() => (focused === b.key ? undefined : open(b.key))}
+        >
+          <i className="sys-hit" aria-hidden="true" />
+          <span className="sys-tag" aria-hidden="true">
+            <b>{b.label}</b>
+            <span className="small muted">{b.stat}</span>
+          </span>
+        </button>
+      ))}
+      {fb && fp && (
+        <div className="card sys-panel" role="dialog" aria-label={fb.label}>
+          <div className="row between" style={{ alignItems: 'flex-start', gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <b className="sys-panel-title">{fb.label}</b>
+              <div className="muted small">{fb.stat}</div>
+              <div className="sys-planet-name">
+                {tr(fp.name)}
+                {(fp.epithet || fp.tagline) && <span className="muted"> · {tr(fp.epithet ?? fp.tagline)}</span>}
+              </div>
+            </div>
+            <button
+              className="btn pri"
+              onClick={() => {
+                const hit = tags.current.get(fb.key)?.querySelector('.sys-hit')
+                if (hit) diveTo(hit, fp.atmosphere.color, fb.route)
+                else go(fb.route)
+              }}
+            >
+              {t('openWorld')}
+            </button>
+          </div>
+          <div className="row sys-panel-actions">
+            <button className="btn sm" onClick={close}>
+              {t('backToSystem')}
+            </button>
+            {planets && motion !== 'reduced' && (
+              <button className="btn sm" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+                {paused ? t('resumeMotion') : t('pauseMotion')}
+              </button>
+            )}
+            <button className="btn sm" onClick={() => go({ name: 'planets', for: String(fb.kind) })}>
+              {t('changePlanet')}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

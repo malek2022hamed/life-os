@@ -1,10 +1,12 @@
 // A small solar system: a star in the middle and one planet per space on tilted elliptical orbits.
 // Positions are computed every frame (closer planets move faster); planets behind the star are
 // drawn behind it and a little smaller and darker. Motion follows the user's motion setting.
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { usePrefs } from '../state/prefs'
 import { diveTo } from './dive'
-import { Planet, atmOf, type PlanetKind } from './Planet'
+import { atmOf, type PlanetKind } from './Planet'
+import { Fallback, PlanetBadge } from './Planet3D'
+import { use3DPlanets } from './use3d'
 import type { Route } from './router'
 import { motionHeld } from './hold'
 
@@ -15,7 +17,29 @@ const GOLDEN = 2.39996
 
 export type Edge = { a: string; b: string; n: number }
 
-export function Orbit({ bodies, label, edges = [] }: { bodies: Body[]; label: string; edges?: Edge[] }) {
+const System3D = lazy(() => import('./System3D'))
+
+/**
+ * The solar system of spaces: in 3D where the device and settings allow (System3D.tsx), with the
+ * 2D one below shown until every 3D planet is ready, and kept if 3D can't start.
+ */
+export function Orbit(props: { bodies: Body[]; label: string; edges?: Edge[] }) {
+  const want = use3DPlanets()
+  const [s, setS] = useState<'loading' | 'ready' | 'failed'>('loading')
+  if (!want || s === 'failed') return <Orbit2D {...props} />
+  return (
+    <div className={`orbit-switch ${s}`}>
+      {s !== 'ready' && <Orbit2D {...props} />}
+      <Fallback onFail={() => setS('failed')}>
+        <Suspense fallback={null}>
+          <System3D bodies={props.bodies} label={props.label} edges={props.edges ?? []} onReady={() => setS('ready')} onFail={() => setS('failed')} />
+        </Suspense>
+      </Fallback>
+    </div>
+  )
+}
+
+function Orbit2D({ bodies, label, edges = [] }: { bodies: Body[]; label: string; edges?: Edge[] }) {
   const stage = useRef<HTMLDivElement>(null)
   const els = useRef<(HTMLButtonElement | null)[]>([])
   const lines = useRef<(SVGLineElement | null)[]>([])
@@ -117,9 +141,9 @@ export function Orbit({ bodies, label, edges = [] }: { bodies: Body[]; label: st
           ref={(el) => void (els.current[i] = el)}
           className="body"
           style={{ ['--i' as string]: i }}
-          onClick={(e) => diveTo(e.currentTarget.querySelector('canvas') ?? e.currentTarget, atmOf(theme, b.kind), b.route)}
+          onClick={(e) => diveTo(e.currentTarget.querySelector('.p3d, canvas') ?? e.currentTarget, atmOf(theme, b.kind), b.route)}
         >
-          <Planet kind={b.kind} size={b.big ? (wide ? 92 : 62) : wide ? 70 : 46} />
+          {box.w > 0 && <PlanetBadge kind={b.kind} size={b.big ? (wide ? 92 : 62) : wide ? 70 : 46} />}
           <b>{b.label}</b>
           <span className="small muted">{b.stat}</span>
         </button>

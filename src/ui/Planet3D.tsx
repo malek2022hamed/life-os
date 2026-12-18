@@ -3,25 +3,15 @@
 // if the 3D code can't load (offline before it was ever cached) or WebGL fails, the 2D planet
 // simply stays. three.js is in its own chunk, loaded only when a 3D planet is shown.
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { deviceGraphics } from '../planet3d/device'
+import { planetIdFor } from '../planet3d/assign'
 import { usePrefs } from '../state/prefs'
 import { Planet, styleOf, type PlanetKind } from './Planet'
+import { use3DPlanets } from './use3d'
 
 const Canvas3D = lazy(() => import('./Planet3DCanvas'))
 
-/** Whether 3D planets should be drawn: the setting, then (on Auto) the device and theme. */
-function use3DPlanets() {
-  const mode = usePrefs((p) => p.planets3d)
-  const theme = usePrefs((p) => p.theme)
-  if (mode === 'off') return false
-  const d = deviceGraphics()
-  if (!d.webgl2) return false
-  if (mode === 'on') return true
-  // Auto: not on weak devices, and not in Pixel, whose planets are pixel art on purpose
-  return theme !== 'pixel' && d.quality !== 'low'
-}
-
-class Fallback extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
+/** Keeps the 2D version when the 3D code throws (e.g. it could not be loaded). */
+export class Fallback extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
@@ -38,8 +28,9 @@ class Fallback extends Component<{ onFail: () => void; children: ReactNode }, { 
 export function PlanetBadge({ kind, size, className = '' }: { kind: PlanetKind; size: number; className?: string }) {
   const want = use3DPlanets()
   const theme = usePrefs((p) => p.theme)
-  // per look: a new world starts over (2D first, then 3D)
-  const key = `${theme}:${kind}:${size}`
+  const planetOf = usePrefs((p) => p.planetOf)
+  // per planet: another planet starts over (2D first, then 3D)
+  const key = `${planetIdFor(String(kind), planetOf)}:${size}`
   const [state, setState] = useState<{ key: string; s: 'loading' | 'ready' | 'settled' | 'failed' }>({ key, s: 'loading' })
   const s = state.key === key ? state.s : 'loading'
   // once the 3D planet has faded in, the 2D one underneath stops (it would keep animating)

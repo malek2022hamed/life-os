@@ -61,12 +61,12 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: {
       input: (mode === 'native' ? { main: 'index.html' } : { main: 'index.html', lab: 'planet-lab.html' }) as Record<string, string>,
       // three.js and the 3D planet code in one chunk, loaded only when a 3D planet is shown
-      // (the device check is tiny and needed at start: a chunk of its own, so the app never preloads three.js)
+      // (the device check and the planet-for-each-space table are tiny and needed at start: a chunk of its own, so the app never preloads three.js)
       output: {
         codeSplitting: {
           groups: [
-            { name: 'device', test: /src[\\/]planet3d[\\/]device\./, priority: 2 },
-            { name: 'planet3d', test: /node_modules[\\/]three[\\/]|src[\\/]planet3d[\\/](?!device|presets|registry|thumbs|stage)/, priority: 1 },
+            { name: 'device', test: /src[\\/]planet3d[\\/](device|assign)\./, priority: 2 },
+            { name: 'planet3d', test: /node_modules[\\/]three[\\/]|src[\\/]planet3d[\\/](?!device|assign)/, priority: 1 },
           ],
         },
       },

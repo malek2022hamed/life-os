@@ -326,6 +326,14 @@ ${hole ? `// the cavity: no crust where the surface faces the opening; a ragged 
     }
   }
 
+  /**
+   * Scales the distances at which the sphere switches to fewer triangles, for a planet drawn at
+   * `k` times its usual size (a solar system shows many small planets from far away).
+   */
+  setLodScale(k: number) {
+    this.lod.levels.forEach((l, i) => (l.distance = [0, 6, 12][i] * k))
+  }
+
   /** Device pixel ratio, for the size of glowing motes. */
   setDpr(dpr: number) {
     this.shared.uDpr.value = dpr

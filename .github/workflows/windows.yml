@@ -23,7 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Build the app files (no service worker: everything is inside the program)
+      - name: Build the app files, with no service worker (everything is inside the program)
         run: npx tsc -b && npx vite build --mode native
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}

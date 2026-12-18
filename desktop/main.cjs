@@ -1,0 +1,57 @@
+// Life OS for Windows: one window showing the app's own files from inside the program (no server,
+// no browser), served on a private secure scheme so the database (SQLite in OPFS) works offline.
+// Links to other sites open in the normal browser.
+const { app, BrowserWindow, protocol, net, shell, Menu } = require('electron')
+const path = require('node:path')
+const { pathToFileURL } = require('node:url')
+
+const WEB = path.join(__dirname, 'web')
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
+
+if (!app.requestSingleInstanceLock()) app.quit()
+
+function open() {
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 860,
+    minWidth: 380,
+    minHeight: 560,
+    backgroundColor: '#070a14',
+    autoHideMenuBar: true,
+    title: 'Life OS',
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+  })
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!url.startsWith('app://')) {
+      e.preventDefault()
+      if (/^https?:/.test(url)) shell.openExternal(url)
+    }
+  })
+  win.loadURL('app://life-os/index.html')
+  return win
+}
+
+app.on('second-instance', () => {
+  const [w] = BrowserWindow.getAllWindows()
+  if (w) {
+    if (w.isMinimized()) w.restore()
+    w.focus()
+  }
+})
+
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null)
+  protocol.handle('app', (req) => {
+    const rel = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, '') || 'index.html'
+    const file = path.normalize(path.join(WEB, rel))
+    if (!file.startsWith(WEB)) return new Response('Not found', { status: 404 })
+    return net.fetch(pathToFileURL(file).toString())
+  })
+  open()
+})
+
+app.on('window-all-closed', () => app.quit())

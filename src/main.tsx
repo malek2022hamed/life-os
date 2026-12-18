@@ -18,6 +18,8 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { applyPrefsToDocument, usePrefs } from './state/prefs'
 import { listenForInstall } from './ui/install'
+import { loadLabData } from './ui/labData'
+import { want3D } from './ui/use3d'
 
 listenForInstall()
 
@@ -27,8 +29,14 @@ usePrefs.subscribe((p) => applyPrefsToDocument(p))
 // Ask the browser not to evict our data under storage pressure (architecture §2).
 navigator.storage?.persist?.().catch(() => {})
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// With 3D planets, a world's colours come from its planet: load that small catalogue before the
+// first paint (from the offline cache, a few milliseconds), so no page shows the old colours first.
+const prefs = usePrefs.getState()
+const ready = want3D(prefs.planets3d, prefs.theme) ? Promise.race([loadLabData(), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve()
+void ready.then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 )

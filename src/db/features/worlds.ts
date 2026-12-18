@@ -13,11 +13,15 @@ export const LOOK_GROUPS = {
 } as const
 export const WORLD_STYLES = Object.values(LOOK_GROUPS).flat()
 export type WorldStyle = (typeof WORLD_STYLES)[number]
+/** A Planet Lab planet as a world's or hobby's look ("lab:prismara"); shown in 3D where 3D is on. */
+export type LabStyle = `lab:${string}`
+export type PlanetStyle = WorldStyle | LabStyle
+export const isLabStyle = (s: string): s is LabStyle => /^lab:[a-z0-9-]{2,16}$/.test(s)
 
 export interface World {
   id: string
   title: string
-  style: WorldStyle
+  style: PlanetStyle
   description: string
   sort: number
   items: number
@@ -27,7 +31,7 @@ const COUNT = (t: string) => `(SELECT COUNT(*) FROM ${t} x WHERE x.world_id = w.
 
 export function worlds(c: Ctx) {
   const style = (s: string) => {
-    if (!(WORLD_STYLES as readonly string[]).includes(s)) throw new Error('bad style')
+    if (!(WORLD_STYLES as readonly string[]).includes(s) && !isLabStyle(s)) throw new Error('bad style')
     return s
   }
   const worldSql = `SELECT w.id,w.title,w.style,w.description,w.sort, ${COUNT('projects')} + ${COUNT('paths')} + ${COUNT('routines')} + ${COUNT('hobbies')} + ${COUNT('media')} AS items
@@ -36,9 +40,9 @@ export function worlds(c: Ctx) {
   return {
     listWorlds: () => c.all<World>(`${worldSql} ORDER BY w.sort, w.created_at`),
     getWorld: (id: string) => c.one<World>(`${worldSql} AND w.id = ?`, [id]),
-    createWorld: async (title: string, s: WorldStyle, description = '') =>
+    createWorld: async (title: string, s: PlanetStyle, description = '') =>
       c.insert(T.worlds, { title: c.need(title), style: style(s), description: description.trim(), sort: c.clock() }),
-    async updateWorld(id: string, patch: Partial<{ title: string; style: WorldStyle; description: string }>) {
+    async updateWorld(id: string, patch: Partial<{ title: string; style: PlanetStyle; description: string }>) {
       await c.update(T.worlds, id, {
         title: patch.title === undefined ? undefined : c.need(patch.title),
         style: patch.style === undefined ? undefined : style(patch.style),

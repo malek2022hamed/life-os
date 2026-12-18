@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { T, WORLD_STYLES, type World, type WorldStyle } from '../db/repo'
+import { T, WORLD_STYLES, type PlanetStyle, type World } from '../db/repo'
 import { useT, type Key } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
 import { usePrefs } from '../state/prefs'
@@ -9,10 +9,11 @@ import { IcEdit, IcPlus } from '../ui/icons'
 import { AddRow, ConfirmButton, Sheet } from '../ui/kit'
 import { ModuleHeader, BackBtn } from '../ui/ModuleHeader'
 import { Orbit, type Body } from '../ui/Orbit'
-import { StylePicker } from './Hobbies'
 import { Planet, atmOf } from '../ui/Planet'
 import { PlanetBadge } from '../ui/Planet3D'
 import { use3DPlanets } from '../ui/use3d'
+import { PlanetPicker } from '../ui/PlanetPicker'
+import { randomPlanetStyle } from '../planet3d/assign'
 import { diveTo } from '../ui/dive'
 import { go } from '../ui/router'
 import { useActiveSession } from '../ui/session'
@@ -92,7 +93,8 @@ function WorldSheet({ world, onClose }: { world?: World; onClose: () => void }) 
   const repo = useRepo()
   const [title, setTitle] = useState(world?.title ?? '')
   const [desc, setDesc] = useState(world?.description ?? '')
-  const [style, setStyle] = useState<WorldStyle>(world?.style ?? WORLD_STYLES[Math.floor(Math.random() * WORLD_STYLES.length)])
+  const three = use3DPlanets()
+  const [style, setStyle] = useState<PlanetStyle>(() => world?.style ?? randomPlanetStyle(three, WORLD_STYLES))
   return (
     <Sheet title={world ? t('edit') : t('addWorld')} onClose={onClose}>
       <form
@@ -114,7 +116,7 @@ function WorldSheet({ world, onClose }: { world?: World; onClose: () => void }) 
           <span>{t('worldName')}</span>
           <input className="input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
         </label>
-        <StylePicker value={style} onChange={setStyle} />
+        <PlanetPicker value={style} onChange={setStyle} />
         <label className="field">
           <span>{t('worldDesc')}</span>
           <textarea className="input" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} />

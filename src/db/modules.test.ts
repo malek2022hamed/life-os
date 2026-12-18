@@ -211,6 +211,9 @@ describe('worlds', () => {
   it('rejects unknown planet styles', async () => {
     const { repo } = await fresh()
     await expect(repo.createWorld('x', 'plaid' as never)).rejects.toThrow()
+    await expect(repo.createWorld('x', 'lab:Bad Id!' as never)).rejects.toThrow()
+    const w = await repo.createWorld('Glass', 'lab:veloria')
+    expect((await repo.getWorld(w))?.style).toBe('lab:veloria')
   })
 
   it('worlds sync and export with everything else', async () => {

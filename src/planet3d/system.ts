@@ -46,6 +46,8 @@ type Planet = {
   pos: Vector3
   /** A soft glow in the atmosphere's colour behind the planet. */
   halo?: Sprite
+  /** When it was ready: it grows in from then. */
+  born: number
 }
 
 const GOLDEN = 2.39996
@@ -99,6 +101,9 @@ export class SolarSystem {
   private pointers = new Map<number, { x: number; y: number }>()
   private pinch = 0
   private moved = 0
+  private appearing = 0
+  private spinVel = 0
+  private lastMove = 0
   private camPos = new Vector3()
   private target = new Vector3()
 
@@ -174,7 +179,7 @@ export class SolarSystem {
     for (const it of items) {
       const p = this.planets.get(it.key)
       if (p) p.item = it
-      else this.planets.set(it.key, { item: it, state: 'waiting', ring: 0, radius: 0, phase: 0, w: 0, incline: 0, node: 0, scale: 1, angle: 0, pos: new Vector3() })
+      else this.planets.set(it.key, { item: it, state: 'waiting', born: 0, ring: 0, radius: 0, phase: 0, w: 0, incline: 0, node: 0, scale: 1, angle: 0, pos: new Vector3() })
     }
     this.order = items.map((i) => i.key)
     this.layout()
@@ -288,6 +293,8 @@ export class SolarSystem {
         p.body = body
         p.maps = maps
         p.state = 'ready'
+        p.born = performance.now()
+        this.appearing = p.born + 900
       } catch (e) {
         console.warn('solar system: could not make', p.item.preset.id, e)
         p.state = 'failed'
@@ -378,21 +385,45 @@ export class SolarSystem {
       return
     }
     if (this.moved < 6) return
-    // touch screens keep vertical drags for scrolling the page (touch-action: pan-y)
-    const touch = e.pointerType === 'touch'
+    // drag to move the camera around: sideways turns, up and down tilts
+    const now = performance.now()
     if (this.focusKey) {
       this.focusYaw -= dx * 0.006
-      if (!touch) this.focusPitch = clamp(this.focusPitch + dy * 0.004, -0.9, 0.9)
+      this.focusPitch = clamp(this.focusPitch + dy * 0.004, -1.2, 1.2)
     } else {
       this.yaw -= dx * 0.005
-      if (!touch) this.pitch = clamp(this.pitch + dy * 0.003, 0.12, 1.2)
+      this.pitch = clamp(this.pitch + dy * 0.004, 0.06, 1.45)
+      // the system keeps turning a moment after a flick
+      const dt = Math.max(8, now - this.lastMove) / 1000
+      this.spinVel = this.spinVel * 0.5 + ((-dx * 0.005) / dt) * 0.5
     }
+    this.lastMove = now
     this.wake()
   }
 
   private up = (e: PointerEvent) => {
     this.pointers.delete(e.pointerId)
     if (this.pointers.size < 2) this.pinch = 0
+    // a drag that stopped before letting go doesn't fling
+    if (performance.now() - this.lastMove > 80) this.spinVel = 0
+    this.spinVel = clamp(this.spinVel, -3, 3)
+    this.wake()
+  }
+
+  /** Zoom in (< 1) or out (> 1), e.g. from buttons. */
+  zoomBy(f: number) {
+    this.setZoom(this.zoom * f)
+  }
+
+  /** Back to the starting view. */
+  resetView() {
+    this.yaw = 0.5
+    this.pitch = this.w / this.h < 1 ? 0.98 : 0.52
+    this.zoom = 1
+    this.spinVel = 0
+    this.focusYaw = 0
+    this.focusPitch = 0
+    this.wake()
   }
 
   private spread() {
@@ -450,11 +481,17 @@ export class SolarSystem {
     if (this.disposed || !this.visible || document.hidden) return
     const speed = this.paused ? 0 : this.speed()
     const flying = this.focusT !== this.focusTo
-    const moving = speed > 0 || flying || this.pointers.size > 0
+    const growing = now < this.appearing
+    const coasting = Math.abs(this.spinVel) > 0.01
+    const moving = speed > 0 || flying || growing || coasting || this.pointers.size > 0
     if (moving || this.dirty) this.raf = requestAnimationFrame(this.loop)
     const fps = QUALITY[this.quality].fps
-    if (this.held() || (!flying && fps < 60 && now - this.lastDraw < 1000 / fps - 2)) return
+    if (this.held() || (!flying && !this.pointers.size && fps < 60 && now - this.lastDraw < 1000 / fps - 2)) return
     const dt = Math.min((now - this.last) / 1000, 0.1)
+    if (coasting && !this.pointers.size) {
+      this.yaw += this.spinVel * dt
+      this.spinVel *= Math.exp(-dt * 3)
+    }
     this.last = now
     this.lastDraw = now
     this.dirty = false
@@ -472,6 +509,11 @@ export class SolarSystem {
       p.angle = p.phase + this.time * p.w
       this.orbitPoint(p, p.angle, p.pos)
       if (p.body) {
+        // grows in when it is ready (at once with reduced motion)
+        const g = reduced ? 1 : Math.min(1, (now - p.born) / 900)
+        const k = 1 - (1 - g) ** 3
+        p.body.group.scale.setScalar(p.scale * (0.35 + 0.65 * k))
+        if (p.halo) p.halo.material.opacity = 0.7 * k
         p.body.group.position.copy(p.pos)
         p.halo?.position.copy(p.pos)
         p.body.tick(dt, speed * 0.6)

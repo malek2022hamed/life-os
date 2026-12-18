@@ -7,7 +7,9 @@ import { planetIdFor } from '../planet3d/assign'
 import { deviceGraphics } from '../planet3d/device'
 import { getPlanet } from '../planet3d/registry'
 import { SolarSystem, STAR, type OnScreen, type SystemColors } from '../planet3d/system'
-import { usePrefs } from '../state/prefs'
+import { useRepo } from '../state/data'
+import { SPACES, usePrefs, type SpaceKey } from '../state/prefs'
+import { ConfirmButton } from './kit'
 import { diveTo } from './dive'
 import { motionHeld } from './hold'
 import type { Body, Edge } from './Orbit'
@@ -24,9 +26,10 @@ function cssColor(name: string, fallback: string) {
 }
 const themeColors = (): SystemColors => ({ star: cssColor('--glow', '#ffd27a'), orbit: cssColor('--ink', '#ffffff') })
 
-export default function System3D({ bodies, label, edges, onReady, onFail }: { bodies: Body[]; label: string; edges: Edge[]; onReady: () => void; onFail: () => void }) {
+export default function System3D({ bodies, label, edges, onFail }: { bodies: Body[]; label: string; edges: Edge[]; onFail: () => void }) {
   const t = useT()
-  const { motion, planets, planetOf, lang, theme, mode, name } = usePrefs()
+  const { motion, planets, planetOf, lang, theme, mode, name, spaces, set } = usePrefs()
+  const repo = useRepo()
   const host = useRef<HTMLDivElement>(null)
   const sys = useRef<SolarSystem | null>(null)
   const tags = useRef(new Map<string, HTMLButtonElement>())
@@ -34,9 +37,9 @@ export default function System3D({ bodies, label, edges, onReady, onFail }: { bo
   const lines = useRef<(SVGLineElement | null)[]>([])
   const [focused, setFocused] = useState<string | null>(null)
   const [paused, setPaused] = useState(false)
-  const live = useRef({ focused, onReady, onFail, speed: 1 })
+  const live = useRef({ focused, onFail, speed: 1 })
   useLayoutEffect(() => {
-    live.current = { focused, onReady, onFail, speed: planets ? SPEED[motion] : 0 }
+    live.current = { focused, onFail, speed: planets ? SPEED[motion] : 0 }
   })
 
   const items = useMemo(() => bodies.map((b) => ({ key: b.key, preset: getPlanet(planetIdFor(String(b.kind), planetOf)), big: b.big })), [bodies, planetOf])
@@ -56,13 +59,6 @@ export default function System3D({ bodies, label, edges, onReady, onFail }: { bo
     s.speed = () => live.current.speed
     s.held = motionHeld
     s.onLost = () => live.current.onFail()
-    let announced = false
-    s.onProgress = (ready, total) => {
-      if (!announced && total > 0 && ready === total) {
-        announced = true
-        live.current.onReady()
-      }
-    }
     s.onFrame = (where) => place(where)
     return () => {
       s.dispose()
@@ -157,6 +153,17 @@ export default function System3D({ bodies, label, edges, onReady, onFail }: { bo
           <line key={e.a + e.b} ref={(el) => void (lines.current[i] = el)} className="tether" style={{ strokeWidth: Math.min(4.5, 1.8 + e.n * 0.6) }} />
         ))}
       </svg>
+      <div className="sys-ctrls">
+        <button className="icon-btn" aria-label={t('zoomIn')} onClick={() => sys.current?.zoomBy(0.8)}>
+          +
+        </button>
+        <button className="icon-btn" aria-label={t('zoomOut')} onClick={() => sys.current?.zoomBy(1.25)}>
+          −
+        </button>
+        <button className="icon-btn" aria-label={t('resetView')} onClick={() => sys.current?.resetView()}>
+          ⟲
+        </button>
+      </div>
       <div className="sys-body sys-star" ref={starTag} style={{ visibility: 'hidden' }} aria-hidden="true">
         <span className="sys-tag">
           <b>{name.trim() || t('you')}</b>
@@ -209,10 +216,37 @@ export default function System3D({ bodies, label, edges, onReady, onFail }: { bo
                 {paused ? t('resumeMotion') : t('pauseMotion')}
               </button>
             )}
-            <button className="btn sm" onClick={() => go({ name: 'planets', for: String(fb.kind) })}>
+            <button className="btn sm" onClick={() => go({ name: 'planets', for: fb.route.name === 'world' ? `world:${fb.route.id}` : String(fb.kind) })}>
               {t('changePlanet')}
             </button>
           </div>
+          {fb.route.name === 'world' ? (
+            <>
+              <p className="muted small" style={{ margin: 0 }}>{t('deleteWorldHint')}</p>
+              <ConfirmButton
+                className="sm"
+                onConfirm={async () => {
+                  const id = fb.route.name === 'world' ? fb.route.id : ''
+                  close()
+                  await repo.deleteWorld(id)
+                }}
+              >
+                {t('deleteWorld')}
+              </ConfirmButton>
+            </>
+          ) : (
+            SPACES.includes(fb.key as SpaceKey) && (
+              <button
+                className="btn sm ghost"
+                onClick={() => {
+                  close()
+                  set({ spaces: { ...spaces, [fb.key]: false } })
+                }}
+              >
+                {t('hideSpace')}
+              </button>
+            )
+          )}
         </div>
       )}
     </div>

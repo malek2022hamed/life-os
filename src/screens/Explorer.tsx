@@ -3,6 +3,7 @@
 // Loaded on demand with three.js. Portraits are made on this device and kept in its cache.
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { T, type PlanetStyle } from '../db/repo'
 import { useT, type Key } from '../lib/i18n'
 import { planetIdFor } from '../planet3d/assign'
 import { deviceGraphics } from '../planet3d/device'
@@ -10,6 +11,7 @@ import type { Family, PlanetPreset } from '../planet3d/presets'
 import { ALL_PLANETS, FAMILIES } from '../planet3d/registry'
 import { DEFAULT_SETTINGS, PlanetStage } from '../planet3d/stage'
 import { ThumbMaker } from '../planet3d/thumbs'
+import { useLive, useRepo } from '../state/data'
 import { usePrefs } from '../state/prefs'
 import { BackBtn } from '../ui/ModuleHeader'
 import { back } from '../ui/router'
@@ -42,12 +44,16 @@ export default function Explorer({ forKind }: { forKind?: string }) {
   const lang = usePrefs((p) => p.lang)
   const planetOf = usePrefs((p) => p.planetOf)
   const set = usePrefs((p) => p.set)
-  const current = forKind ? planetIdFor(forKind, planetOf) : undefined
+  const repo = useRepo()
+  // `for` is a space or flat look (its planet is a preference), or "world:<id>" (the world's own look)
+  const worldId = forKind?.startsWith('world:') ? forKind.slice(6) : null
+  const world = useLive(async (r) => (worldId ? r.getWorld(worldId) : null), [T.worlds], [worldId])
+  const current = world ? planetIdFor(world.style, planetOf) : forKind && !worldId ? planetIdFor(forKind, planetOf) : undefined
+  const tr = (x?: { en: string; ar: string }) => (x ? x[lang] : '')
   const startFamily = (current && ALL_PLANETS.find((p) => p.id === current)?.family) || 'prismatic'
   const [family, setFamily] = useState<Family>(SHOWN.includes(startFamily) ? startFamily : 'prismatic')
   const [open, setOpen] = useState<PlanetPreset | null>(null)
-  const forName = forKind ? t((BUILTIN.includes(forKind) ? forKind : `w_${forKind}`) as Key) : ''
-  const tr = (x?: { en: string; ar: string }) => (x ? x[lang] : '')
+  const forName = world ? world.title : forKind && !worldId ? (forKind.startsWith('lab:') ? tr(ALL_PLANETS.find((p) => p.id === forKind.slice(4))?.name) : t((BUILTIN.includes(forKind) ? forKind : `w_${forKind}`) as Key)) : ''
   const list = ALL_PLANETS.filter((p) => p.family === family)
   const info = FAMILIES.find((f) => f.id === family)
 
@@ -100,8 +106,9 @@ export default function Explorer({ forKind }: { forKind?: string }) {
                 ? { label: t('inUseFor', { name: forName }), disabled: true }
                 : {
                     label: t('useFor', { name: forName }),
-                    run: () => {
-                      set({ planetOf: { ...planetOf, [forKind]: open.id } })
+                    run: async () => {
+                      if (worldId) await repo.updateWorld(worldId, { style: `lab:${open.id}` })
+                      else set({ planetOf: { ...planetOf, [forKind]: open.id } })
                       back({ name: 'spaces' })
                     },
                   }
@@ -109,6 +116,39 @@ export default function Explorer({ forKind }: { forKind?: string }) {
           }
         />
       )}
+    </div>
+  )
+}
+
+/** Choosing a lab planet for a world or hobby (in its sheet): families, then small portraits. */
+export function LabPicker({ value, onChange }: { value: PlanetStyle; onChange: (s: PlanetStyle) => void }) {
+  const t = useT()
+  const lang = usePrefs((p) => p.lang)
+  const planetOf = usePrefs((p) => p.planetOf)
+  const chosen = planetIdFor(value, planetOf)
+  const [family, setFamily] = useState<Family>(() => {
+    const f = ALL_PLANETS.find((p) => p.id === chosen)?.family
+    return f && SHOWN.includes(f) ? f : 'prismatic'
+  })
+  const tr = (x?: { en: string; ar: string }) => (x ? x[lang] : '')
+  return (
+    <div className="field">
+      <span>{t('worldLook')}</span>
+      <div className="chips explorer-families" role="tablist">
+        {SHOWN.map((f) => (
+          <button type="button" key={f} role="tab" aria-selected={f === family} className={`chip ${f === family ? 'on' : ''}`} onClick={() => setFamily(f)}>
+            {tr(FAMILIES.find((x) => x.id === f)?.name)}
+          </button>
+        ))}
+      </div>
+      <div className="looks lab-looks" role="radiogroup" aria-label={t('worldLook')}>
+        {ALL_PLANETS.filter((p) => p.family === family).map((p) => (
+          <button type="button" key={p.id} role="radio" aria-checked={p.id === chosen} className="look" onClick={() => onChange(`lab:${p.id}`)}>
+            <Portrait p={p} />
+            <span className="small">{tr(p.name)}</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

@@ -28,9 +28,27 @@ const LOOKS: Record<string, string> = {
   altar: 'gravitara', miracle: 'seraphel', ink: 'vortexia', grief: 'rhea-silent', twinmoon: 'iapetus-dual',
 }
 
-/** The planet for a space or look: the user's own choice, else the default match. */
+/** The planet for a space or look: a lab look names it, else the user's own choice or the default match. */
 export function planetIdFor(kind: string, chosen: Record<string, string> = {}): string {
+  if (kind.startsWith('lab:')) return kind.slice(4)
   return chosen[kind] ?? SPACES[kind] ?? LOOKS[kind] ?? 'earth-prime'
 }
 
+/** The 2D look closest to a lab planet, for where planets are flat (the Pixel theme, no WebGL). */
+export function flatLookFor(id: string): string {
+  const hit = Object.keys(LOOKS).find((k) => LOOKS[k] === id)
+  if (hit) return hit
+  const keys = Object.keys(LOOKS)
+  let h = 0
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return keys[h % keys.length]
+}
+
 export const DEFAULT_PLANETS = { ...SPACES, ...LOOKS }
+
+/** A random look for a new world: a lab planet ("lab:<id>") with 3D on, else one of the flat looks. */
+export function randomPlanetStyle<F extends string>(three: boolean, flat: readonly F[]): F | `lab:${string}` {
+  if (!three) return flat[Math.floor(Math.random() * flat.length)]
+  const ids = [...new Set(Object.values(DEFAULT_PLANETS))]
+  return `lab:${ids[Math.floor(Math.random() * ids.length)]}`
+}

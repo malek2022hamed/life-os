@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ITEM_STATUSES, LOOK_GROUPS, T, type Hobby, type HobbyItem, type WorldStyle } from '../db/repo'
+import { ITEM_STATUSES, T, type Hobby, type HobbyItem, type PlanetStyle, type WorldStyle } from '../db/repo'
 import { TEMPLATES, templateOf, tr, type Section, type Template } from '../lib/hobbies'
 import { useT, type Key } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
@@ -11,6 +11,7 @@ import { LinksCard } from '../ui/Links'
 import { BackBtn, ModuleHeader } from '../ui/ModuleHeader'
 import { Planet } from '../ui/Planet'
 import { PlanetBadge } from '../ui/Planet3D'
+import { PlanetPicker } from '../ui/PlanetPicker'
 import { go } from '../ui/router'
 import { startFocus } from '../ui/session'
 import { LogTimeSheet, TimeLog } from '../ui/TimeLog'
@@ -117,7 +118,7 @@ function NewHobbySheet({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState('')
   const [days, setDays] = useState<number[]>([])
   const [goal, setGoal] = useState(0)
-  const [style, setStyle] = useState<WorldStyle>('ocean')
+  const [style, setStyle] = useState<PlanetStyle>('ocean')
 
   if (!tpl)
     return (
@@ -174,38 +175,11 @@ function NewHobbySheet({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </div>
-        <StylePicker value={style} onChange={setStyle} />
+        <PlanetPicker value={style} onChange={setStyle} />
         <button className="btn pri block" disabled={!title.trim()}>{t('createHobby')}</button>
         <button type="button" className="btn ghost block" onClick={() => setTpl(null)}>{t('otherTemplate')}</button>
       </form>
     </Sheet>
-  )
-}
-
-export function StylePicker({ value, onChange }: { value: WorldStyle; onChange: (s: WorldStyle) => void }) {
-  const t = useT()
-  const theme = usePrefs((p) => p.theme)
-  // The current theme's own looks come first.
-  const groups = (Object.entries(LOOK_GROUPS) as [keyof typeof LOOK_GROUPS, readonly WorldStyle[]][]).sort(([a], [b]) => +(b === theme) - +(a === theme))
-  return (
-    <div className="field">
-      <span>{t('worldLook')}</span>
-      <div role="radiogroup" aria-label={t('worldLook')} className="look-groups">
-        {groups.map(([g, list]) => (
-          <div key={g} role="group" aria-label={t(`lg_${g}` as Key)}>
-            <small className="muted look-head">{t(`lg_${g}` as Key)}</small>
-            <div className="looks">
-              {list.map((s) => (
-                <button type="button" key={s} role="radio" aria-checked={value === s} className="look" onClick={() => onChange(s)}>
-                  <Planet kind={s} size={34} />
-                  <span className="small">{t(`w_${s}` as Key)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
   )
 }
 
@@ -362,7 +336,7 @@ function EditHobby({ h, onClose }: { h: Hobby; onClose: () => void }) {
   const repo = useRepo()
   const [title, setTitle] = useState(h.title)
   const [desc, setDesc] = useState(h.description)
-  const [style, setStyle] = useState<WorldStyle>(h.style as WorldStyle)
+  const [style, setStyle] = useState<PlanetStyle>(h.style as PlanetStyle)
   const [goal, setGoal] = useState(h.weekly_min)
   return (
     <Sheet title={t('edit')} onClose={onClose}>
@@ -387,7 +361,7 @@ function EditHobby({ h, onClose }: { h: Hobby; onClose: () => void }) {
           <span>{t('weeklyGoal')}</span>
           <input className="input" type="number" min={0} max={10000} value={goal} onChange={(e) => setGoal(Math.max(0, Number(e.target.value) || 0))} />
         </label>
-        <StylePicker value={style} onChange={setStyle} />
+        <PlanetPicker value={style} onChange={setStyle} />
         <button className="btn pri block" disabled={!title.trim()}>{t('save')}</button>
       </form>
       <ConfirmButton

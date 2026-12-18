@@ -20,7 +20,7 @@ export { ENTRY_KINDS, RESOURCE_TYPES, safeUrl, type Entry, type EntryKind, type 
 export { HOBBY_TEMPLATES, ITEM_STATUSES, weekStart, type Hobby, type HobbyItem, type HobbyTemplate, type ItemStatus } from './features/hobbies'
 export { MEDIA_STATUSES, MEDIA_TYPES, type Media, type MediaStatus, type MediaType } from './features/media'
 export { NODE_TYPES, SPACE_KEYS, SPACE_OF, type LinkView, type Node, type NodeType, type SpaceKey } from './features/links'
-export { LOOK_GROUPS, WORLD_STYLES, type World, type WorldStyle } from './features/worlds'
+export { LOOK_GROUPS, WORLD_STYLES, isLabStyle, type LabStyle, type PlanetStyle, type World, type WorldStyle } from './features/worlds'
 
 // Kept for existing imports.
 export const T_PROJECTS = T.projects

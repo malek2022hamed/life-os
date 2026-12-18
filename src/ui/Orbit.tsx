@@ -20,19 +20,18 @@ export type Edge = { a: string; b: string; n: number }
 const System3D = lazy(() => import('./System3D'))
 
 /**
- * The solar system of spaces: in 3D where the device and settings allow (System3D.tsx), with the
- * 2D one below shown until every 3D planet is ready, and kept if 3D can't start.
+ * The solar system of spaces: in 3D where the device and settings allow (System3D.tsx), shown at
+ * once (each planet grows in as it is ready); the flat one only if 3D can't start.
  */
 export function Orbit(props: { bodies: Body[]; label: string; edges?: Edge[] }) {
   const want = use3DPlanets()
-  const [s, setS] = useState<'loading' | 'ready' | 'failed'>('loading')
-  if (!want || s === 'failed') return <Orbit2D {...props} />
+  const [failed, setFailed] = useState(false)
+  if (!want || failed) return <Orbit2D {...props} />
   return (
-    <div className={`orbit-switch ${s}`}>
-      {s !== 'ready' && <Orbit2D {...props} />}
-      <Fallback onFail={() => setS('failed')}>
-        <Suspense fallback={null}>
-          <System3D bodies={props.bodies} label={props.label} edges={props.edges ?? []} onReady={() => setS('ready')} onFail={() => setS('failed')} />
+    <div className="orbit-switch">
+      <Fallback onFail={() => setFailed(true)}>
+        <Suspense fallback={<div className="star star-wait" aria-hidden="true" />}>
+          <System3D bodies={props.bodies} label={props.label} edges={props.edges ?? []} onFail={() => setFailed(true)} />
         </Suspense>
       </Fallback>
     </div>

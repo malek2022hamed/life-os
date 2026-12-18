@@ -2,12 +2,16 @@
 // on the sphere (no seams), lit from the top-left, with relief shading and a soft atmosphere.
 // Decorative only: aria-hidden, paused when off screen, still when motion is reduced.
 import { useEffect, useRef } from 'react'
-import type { WorldStyle } from '../db/repo'
+import type { LabStyle, WorldStyle } from '../db/repo'
+import { flatLookFor } from '../planet3d/assign'
+import { useLabPlanet } from './labData'
+import { labTones } from './palette'
+import { use3DPlanets } from './use3d'
 import { usePrefs, type Theme } from '../state/prefs'
 import { motionHeld } from './hold'
 
 export type BuiltinKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'focus' | 'settings' | 'hobbies' | 'library' | 'insights'
-export type PlanetKind = BuiltinKind | WorldStyle
+export type PlanetKind = BuiltinKind | WorldStyle | LabStyle
 
 type Stop = [number, string]
 type Style = {
@@ -120,7 +124,8 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     settings: WORLD.guilt, hobbies: WORLD.grief, library: WORLD.ossuary, insights: WORLD.altar,
   },
 }
-export const styleOf = (theme: Theme, kind: PlanetKind): Style => (kind in WORLD ? WORLD[kind as WorldStyle] : STYLES[theme][kind as BuiltinKind])
+export const styleOf = (theme: Theme, kind: PlanetKind): Style =>
+  kind.startsWith('lab:') ? WORLD[flatLookFor(kind.slice(4)) as WorldStyle] : kind in WORLD ? WORLD[kind as WorldStyle] : STYLES[theme][kind as BuiltinKind]
 export const atmOf = (theme: Theme, kind: PlanetKind) => styleOf(theme, kind).atm
 /** How much room a planet needs around its disc for rings, wreaths, moons and shards. */
 const padOf = (st: Style) => (st.ring || st.thorns || st.moon ? 1.7 : st.spikes ? 1.45 : 1)
@@ -308,7 +313,32 @@ function lut(S: number): Lut {
   return out
 }
 
+/**
+ * A planet. With 3D planets on, the flat look would show the old colours: a soft sphere in the 3D
+ * planet's own colours stands in instead (the 3D planet itself fades in over it where it is drawn).
+ */
 export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size: number; className?: string }) {
+  const three = use3DPlanets()
+  const lab = useLabPlanet(String(kind), three)
+  if (lab) {
+    const t = labTones(lab)
+    return (
+      <span
+        className={`planet labdot ${className}`}
+        style={{
+          width: size,
+          height: size,
+          ['--atm' as string]: t.atm,
+          background: `radial-gradient(circle at 34% 30%, ${t.light} 0%, ${t.atm} 38%, ${t.deep} 72%, #05060d 100%)`,
+        }}
+        aria-hidden="true"
+      />
+    )
+  }
+  return <FlatPlanet kind={kind} size={size} className={className} />
+}
+
+function FlatPlanet({ kind, size, className = '' }: { kind: PlanetKind; size: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const { theme, motion, planets } = usePrefs()
 

@@ -91,9 +91,10 @@ export function ModuleHeader({
   const bg = useRef<HTMLDivElement>(null)
   const hero = useRef<HTMLElement>(null)
 
+  const flatSurface = !three || surfState === 'failed'
   useEffect(() => {
-    if (surface.current) paintSurface(surface.current, theme, space)
-  }, [theme, space])
+    if (surface.current && flatSurface) paintSurface(surface.current, theme, space)
+  }, [theme, space, flatSurface])
 
   // Parallax: the backdrop scrolls slower than the page.
   useEffect(() => {
@@ -113,8 +114,8 @@ export function ModuleHeader({
   return (
     <header className={`whero ${worldLook ? '' : 'plain'}`} ref={hero} style={{ ['--atm' as string]: atm }}>
       {worldLook && (
-        <div className="wbg" ref={bg} aria-hidden="true">
-          <canvas ref={surface} className={`wsurf ${surfState === 'ready' ? 'under3d' : ''}`} />
+        <div className={`wbg ${surfState === 'ready' ? 'surf-ready' : ''}`} ref={bg} aria-hidden="true">
+          {flatSurface && <canvas ref={surface} className="wsurf" />}
           {three && surfState !== 'failed' && (
             <Fallback onFail={() => setSurf({ key: surfKey, s: 'failed' })}>
               <Suspense fallback={null}>

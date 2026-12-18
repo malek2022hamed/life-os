@@ -233,3 +233,15 @@ Planet Lab's own planets:
    - URL options: `?planet=saturn-zen` (any id; `?preset=` still works), `?q=mobile|low|high`, `?lang=en|ar`.
 4. On the phone, open `/planet-lab.html` on the live site and repeat step 3. The Settings button opens the panel as a bottom sheet.
 5. Check that the app is unaffected: open `/`. It loads as before, works offline, and doesn't download the lab's files.
+
+### 5.x Worlds on lab planets, removing planets, the camera
+
+- A world's or hobby's look may be any lab planet: style `lab:<id>` (checked in `db/features/worlds.ts`).
+  The sheet's picker (`ui/PlanetPicker.tsx`) shows lab planets by family when 3D is on, flat looks otherwise.
+  Where planets are flat, a lab look shows its closest flat look (`flatLookFor` in `assign.ts`).
+- The focus panel deletes a world (its items stay) or hides a space (back from Settings).
+  Explorer with `#/planets/world:<id>` changes that world's own planet.
+- No old look first: with 3D on, `main.tsx` loads the planet catalogue before the first paint (capped at
+  1.5 s); 2D planets render as a sphere in the 3D planet's colours; the solar system shows at once and each
+  planet grows in; the header never paints the flat surface.
+- Camera: drag any way (turn and tilt, with a flick that coasts), pinch or Ctrl+wheel to zoom, and +/−/reset buttons.

@@ -5,6 +5,11 @@ import { usePrefs } from '../state/prefs'
 export function use3DPlanets() {
   const mode = usePrefs((p) => p.planets3d)
   const theme = usePrefs((p) => p.theme)
+  return want3D(mode, theme)
+}
+
+/** The same answer outside React (e.g. before the first render). */
+export function want3D(mode: 'auto' | 'on' | 'off', theme: string) {
   if (mode === 'off') return false
   const d = deviceGraphics()
   if (!d.webgl2) return false

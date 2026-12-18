@@ -66,7 +66,9 @@ export default defineConfig(({ mode }) => ({
         codeSplitting: {
           groups: [
             { name: 'device', test: /src[\\/]planet3d[\\/](device|assign)\./, priority: 2 },
-            { name: 'planet3d', test: /node_modules[\\/]three[\\/]|src[\\/]planet3d[\\/](?!device|assign)/, priority: 1 },
+            // the planet catalogue is plain data: the app reads its colours without loading three.js
+            { name: 'planet-data', test: /src[\\/]planet3d[\\/](presets\.|registry[\\/])/, priority: 2 },
+            { name: 'planet3d', test: /node_modules[\\/]three[\\/]|src[\\/]planet3d[\\/](?!device|assign|presets\.|registry[\\/])/, priority: 1 },
           ],
         },
       },

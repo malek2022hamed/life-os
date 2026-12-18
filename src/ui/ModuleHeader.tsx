@@ -1,16 +1,20 @@
 // The top of every world page: the planet's surface as a slowly drifting backdrop, ambient
 // particles in the planet's colour, and the title. While a world page is open, the whole app
 // wears that planet's palette (see palette.ts), like stepping onto the planet.
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useT } from '../lib/i18n'
 import { useSkin } from '../state/skin'
 import { usePrefs } from '../state/prefs'
 import { consumeDive } from './dive'
 import { motionHeld } from './hold'
 import { IcBack } from './icons'
-import { paletteFor } from './palette'
+import { labTones, paletteFor, paletteFrom } from './palette'
+import { loadLabData, useLabPlanet } from './labData'
+import { use3DPlanets } from './use3d'
 import { paintSurface, styleOf, type PlanetKind } from './Planet'
-import { PlanetBadge } from './Planet3D'
+import { Fallback, PlanetBadge } from './Planet3D'
+
+const SurfaceView = lazy(() => import('./Planet3DCanvas').then((m) => ({ default: m.SurfaceView })))
 import { back, type Route } from './router'
 
 export function BackBtn({ to }: { to: Route }) {
@@ -26,10 +30,16 @@ export function BackBtn({ to }: { to: Route }) {
 export function SkinApplier() {
   const kind = useSkin((s) => s.kind)
   const { theme, mode, worldLook } = usePrefs()
+  const three = use3DPlanets()
+  // with 3D planets, a world wears its 3D planet's colours (the catalogue loads in the background)
+  const lab = useLabPlanet(kind ? String(kind) : null, three && worldLook)
+  useEffect(() => {
+    if (three) void loadLabData()
+  }, [three])
   useLayoutEffect(() => {
     if (!kind || !worldLook) return
     const el = document.documentElement
-    const vars = paletteFor(theme, kind, mode)
+    const vars = lab ? paletteFrom(labTones(lab), theme, mode) : paletteFor(theme, kind, mode)
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v)
     el.dataset.skin = String(kind)
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', vars['--bg'])
@@ -38,7 +48,7 @@ export function SkinApplier() {
       delete el.dataset.skin
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--bg').trim())
     }
-  }, [kind, theme, mode, worldLook])
+  }, [kind, theme, mode, worldLook, lab])
   return null
 }
 
@@ -70,6 +80,13 @@ export function ModuleHeader({
   useWorldSkin(space)
   const theme = usePrefs((p) => p.theme)
   const worldLook = usePrefs((p) => p.worldLook)
+  const three = use3DPlanets()
+  // with 3D planets the page is inside its 3D planet: its colours, and its own surface as backdrop
+  const lab = useLabPlanet(String(space), three && worldLook)
+  const atm = lab ? labTones(lab).atm : styleOf(theme, space).atm
+  const [surf, setSurf] = useState<{ key: string; s: 'loading' | 'ready' | 'failed' }>({ key: '', s: 'loading' })
+  const surfKey = String(space)
+  const surfState = surf.key === surfKey ? surf.s : 'loading'
   const surface = useRef<HTMLCanvasElement>(null)
   const bg = useRef<HTMLDivElement>(null)
   const hero = useRef<HTMLElement>(null)
@@ -94,11 +111,18 @@ export function ModuleHeader({
   }, [])
 
   return (
-    <header className={`whero ${worldLook ? '' : 'plain'}`} ref={hero} style={{ ['--atm' as string]: styleOf(theme, space).atm }}>
+    <header className={`whero ${worldLook ? '' : 'plain'}`} ref={hero} style={{ ['--atm' as string]: atm }}>
       {worldLook && (
         <div className="wbg" ref={bg} aria-hidden="true">
-          <canvas ref={surface} className="wsurf" />
-          <Particles kind={space} />
+          <canvas ref={surface} className={`wsurf ${surfState === 'ready' ? 'under3d' : ''}`} />
+          {three && surfState !== 'failed' && (
+            <Fallback onFail={() => setSurf({ key: surfKey, s: 'failed' })}>
+              <Suspense fallback={null}>
+                <SurfaceView kind={space} onReady={() => setSurf({ key: surfKey, s: 'ready' })} onFail={() => setSurf({ key: surfKey, s: 'failed' })} />
+              </Suspense>
+            </Fallback>
+          )}
+          <Particles kind={space} color={atm} />
           <div className="wshade" />
         </div>
       )}
@@ -132,7 +156,7 @@ const FAMILY: Record<string, Family> = {
 const SPEED = { expressive: 1, balanced: 0.7, subtle: 0.4, reduced: 0 }
 
 /** Ambient particles in the planet's atmosphere colour; each family moves differently. */
-function Particles({ kind }: { kind: PlanetKind }) {
+function Particles({ kind, color }: { kind: PlanetKind; color: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const { theme, mode, motion, planets } = usePrefs()
   useEffect(() => {
@@ -144,7 +168,7 @@ function Particles({ kind }: { kind: PlanetKind }) {
     const c = cv.getContext('2d')!
     // The dark themes keep their own weather in every world: ash and embers, or incense and dust.
     const fam: Family = theme === 'eclipse' ? 'ash' : theme === 'sanctum' ? 'incense' : FAMILY[kind] ?? 'spores'
-    const col = styleOf(theme, kind).atm
+    const col = color
     let seed = String(kind).length * 977 + 13
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
     const ps = Array.from({ length: fam === 'twinkle' ? 46 : 60 }, () => ({ x: r() * W, y: r() * H, z: r(), p: r() * 6.28 }))
@@ -233,6 +257,6 @@ function Particles({ kind }: { kind: PlanetKind }) {
     draw()
     if (speed > 0) raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [kind, theme, mode, motion, planets])
+  }, [kind, color, theme, mode, motion, planets])
   return <canvas ref={ref} className="wfx" aria-hidden="true" />
 }

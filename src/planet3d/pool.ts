@@ -22,6 +22,11 @@ export type ViewOptions = {
   onReady: () => void
   /** Called if this planet can't be drawn in 3D after all. */
   onFail: () => void
+  /**
+   * Instead of the whole disc: a wide view from just above the planet, its surface curving
+   * away under an atmosphere (a world page's backdrop). Size in CSS pixels.
+   */
+  surface?: { width: number; height: number }
 }
 
 type Entry = {
@@ -41,7 +46,8 @@ type View = ViewOptions & {
   entry: Entry
   out: HTMLCanvasElement
   ctx: CanvasRenderingContext2D
-  box: number
+  w: number
+  h: number
   visible: boolean
   drawn: boolean
   announced: boolean
@@ -66,7 +72,8 @@ class Pool {
   private raf = 0
   private last = 0
   private frameNo = 0
-  private side = 0
+  private sideW = 0
+  private sideH = 0
   private keep: number
   broken = false
   readonly quality: Quality
@@ -113,13 +120,24 @@ class Pool {
     }
     entry.users++
     entry.unused = 0
-    entry.px = Math.max(entry.px, o.size * this.dpr)
-    const box = Math.min(CAP, Math.round(o.size * o.pad * this.dpr))
     const out = document.createElement('canvas')
-    out.width = out.height = box
-    out.style.width = out.style.height = `${(box / this.dpr).toFixed(1)}px`
+    let w: number, h: number
+    if (o.surface) {
+      // a backdrop: sharp enough, but not drawn at the full pixel density of the screen
+      const k = Math.min(this.dpr, 1.25, 1600 / Math.max(o.surface.width, 1))
+      w = Math.round(o.surface.width * k)
+      h = Math.round(o.surface.height * k)
+      // seen from up close, the planet fills several screens: it needs its sharpest maps
+      entry.px = Math.max(entry.px, 4000)
+    } else {
+      w = h = Math.min(CAP, Math.round(o.size * o.pad * this.dpr))
+      out.style.width = out.style.height = `${(w / this.dpr).toFixed(1)}px`
+      entry.px = Math.max(entry.px, o.size * this.dpr)
+    }
+    out.width = w
+    out.height = h
     const ctx = out.getContext('2d')!
-    const view: View = { ...o, entry, out, ctx, box, visible: false, drawn: false, announced: false }
+    const view: View = { ...o, entry, out, ctx, w, h, visible: false, drawn: false, announced: false }
     this.views.add(view)
     this.io.observe(out)
     if (entry.state === 'waiting') {
@@ -153,9 +171,9 @@ class Pool {
       }
       try {
         // half the texture faces the viewer across the disc
-        const tex = this.quality === 'low' || e.px < 100 ? 512 : 1024
+        const tex = e.px >= 4000 ? Math.min(QUALITY[this.quality].tex, 2048) : this.quality === 'low' || e.px < 100 ? 512 : 1024
         const maps = await this.baker.bake(e.preset, tex)
-        const body = new PlanetBody(e.preset, e.px > 200 ? [96, 48, 24] : [64, 32, 16], QUALITY[this.quality].detail)
+        const body = new PlanetBody(e.preset, e.px >= 4000 ? QUALITY[this.quality].segments : e.px > 200 ? [96, 48, 24] : [64, 32, 16], QUALITY[this.quality].detail)
         body.setMaps(maps)
         body.setLook(DEFAULT_LOOK)
         body.setDpr(this.dpr)
@@ -226,18 +244,30 @@ class Pool {
 
   private draw(v: View) {
     const body = v.entry.body!
-    if (v.box > this.side) {
-      this.side = v.box
-      this.renderer.setSize(this.side, this.side, false)
+    if (v.w > this.sideW || v.h > this.sideH) {
+      this.sideW = Math.max(this.sideW, v.w)
+      this.sideH = Math.max(this.sideH, v.h)
+      this.renderer.setSize(this.sideW, this.sideH, false)
     }
-    // the disc fills `size` of the `box`, or less when rings or structures reach further out
-    const k = Math.min((v.size * this.dpr) / v.box, 0.98 / body.extent) * Math.tan(((this.camera.fov / 2) * Math.PI) / 180)
-    this.camera.position.set(0, 0.12, 1).normalize().multiplyScalar(1 / Math.sin(Math.atan(k)))
-    this.camera.lookAt(0, 0, 0)
+    const t = Math.tan(((this.camera.fov / 2) * Math.PI) / 180)
+    if (v.surface) {
+      // just above the planet, looking out over the curve of its surface: the horizon about a
+      // third of the way down, space above it, the ground filling the rest
+      this.camera.aspect = v.w / v.h
+      this.camera.position.set(0, 0.62, 1.12)
+      this.camera.lookAt(0, 1.18, -0.8)
+    } else {
+      // the disc fills `size` of the box, or less when rings or structures reach further out
+      const k = Math.min((v.size * this.dpr) / v.w, 0.98 / body.extent) * t
+      this.camera.aspect = 1
+      this.camera.position.set(0, 0.12, 1).normalize().multiplyScalar(1 / Math.sin(Math.atan(k)))
+      this.camera.lookAt(0, 0, 0)
+    }
+    this.camera.updateProjectionMatrix()
     this.camera.updateMatrixWorld()
     const r = this.renderer
-    r.setViewport(0, 0, v.box, v.box)
-    r.setScissor(0, 0, v.box, v.box)
+    r.setViewport(0, 0, v.w, v.h)
+    r.setScissor(0, 0, v.w, v.h)
     r.setScissorTest(true)
     r.clear()
     body.group.visible = true
@@ -245,8 +275,8 @@ class Pool {
     r.render(this.scene, this.camera)
     body.group.visible = false
     // the corner drawn is the bottom-left in WebGL, which is the bottom of the canvas picture
-    v.ctx.clearRect(0, 0, v.box, v.box)
-    v.ctx.drawImage(this.gl, 0, this.side - v.box, v.box, v.box, 0, 0, v.box, v.box)
+    v.ctx.clearRect(0, 0, v.w, v.h)
+    v.ctx.drawImage(this.gl, 0, this.sideH - v.h, v.w, v.h, 0, 0, v.w, v.h)
     v.drawn = true
     if (!v.announced) {
       v.announced = true

@@ -1,11 +1,15 @@
 // Builds a full colour palette (the same tokens the themes define) from a planet's own colours,
 // so entering a world repaints the whole app in that planet's look. Contrast is checked:
 // primary buttons keep at least 4.5:1 against their text.
+import type { PlanetPreset } from '../planet3d/presets'
 import type { Mode, Theme } from '../state/prefs'
 import { styleOf, type PlanetKind } from './Planet'
 
 type RGB = [number, number, number]
-const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
+const hex = (h: string): RGB => {
+  if (h.length === 4) h = '#' + [...h.slice(1)].map((c) => c + c).join('')
+  return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
+}
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 const css = (c: RGB) => `rgb(${c.map((v) => Math.round(v)).join(' ')})`
 const rgba = (c: RGB, a: number) => `rgb(${c.map((v) => Math.round(v)).join(' ')} / ${a})`
@@ -19,11 +23,38 @@ const contrast = (a: RGB, b: RGB) => {
 }
 const WHITE: RGB = [255, 255, 255], BLACK: RGB = [0, 0, 0]
 
+/** The three colours a palette is built from: the atmosphere, a deep surface colour and a light one. */
+export type Tones = { atm: string; deep: string; light: string }
+
 export function paletteFor(theme: Theme, kind: PlanetKind, mode: Mode): Record<string, string> {
   const st = styleOf(theme, kind)
-  const atm = hex(st.atm)
-  const deep = hex(st.stops[1][1])
-  const light = hex(st.stops[Math.max(0, st.stops.length - 2)][1])
+  return paletteFrom({ atm: st.atm, deep: st.stops[1][1], light: st.stops[Math.max(0, st.stops.length - 2)][1] }, theme, mode)
+}
+
+/**
+ * A 3D planet's tones: its atmosphere (or, when that is faint, its most colourful surface
+ * colour), its darkest broad colour (the sea when it has one) and its brightest one.
+ */
+export function labTones(p: PlanetPreset): Tones {
+  const cols = p.kind === 'gas' ? p.bands.map((s) => s[1]) : [...p.land.map((s) => s[1]), ...(p.sea > 0.2 && p.deep ? [p.deep] : [])]
+  const byLum = [...cols].sort((a, b) => lum(hex(a)) - lum(hex(b)))
+  const sat = (c: string) => {
+    const [r, g, b] = hex(c)
+    return Math.max(r, g, b) - Math.min(r, g, b)
+  }
+  const vivid = [...cols].sort((a, b) => sat(b) - sat(a))[0]
+  const deep = p.kind === 'terrain' && p.sea >= 0.45 && p.deep ? p.deep : byLum[Math.min(1, byLum.length - 1)]
+  // a white-hot or near-white top colour says little about the planet: one step below it
+  const top = byLum[byLum.length - 1]
+  const light = lum(hex(top)) > 0.8 && byLum.length > 2 ? byLum[byLum.length - 2] : top
+  return { atm: p.atmosphere.strength >= 0.3 ? p.atmosphere.color : vivid, deep, light }
+}
+
+export function paletteFrom(t: Tones, theme: Theme, mode: Mode): Record<string, string> {
+  const st = { atm: t.atm }
+  const atm = hex(t.atm)
+  const deep = hex(t.deep)
+  const light = hex(t.light)
   const pixel = theme === 'pixel'
 
   if (mode === 'dark') {

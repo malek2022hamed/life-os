@@ -183,6 +183,14 @@ Planet Lab's own planets:
 - Planet Explorer (`#/planets`, `src/screens/Explorer.tsx`): the eight families and the solar set,
   portraits made on the device and cached, and a full-screen viewer to turn a planet freely.
 - Reduced motion: no orbits or spin, the camera jumps instead of flying.
+- The layout follows the app's earlier orbit: big planets packed close around the star (labelled
+  with the user's name), each with a soft glow in its atmosphere's colour; two wide rings seen from
+  high up on phones, more rings on wide screens.
+- **Inside a world, the app wears its 3D planet.** The palette (`labTones` in `src/ui/palette.ts`) is
+  built from the planet's atmosphere, its darkest broad colour (the sea, when it has one) and its
+  brightest; the header's backdrop is the planet itself seen from just above its surface (the
+  pool's `surface` view), with the horizon a third of the way down. The catalogue is plain data in
+  its own small chunk (`planet-data`, 15 KB gzip), loaded in the background when 3D is on.
 
 **Header and list planets** (space and world pages, the world list, hobby cards) are drawn in 3D too.
 - `src/ui/Planet3D.tsx` (`PlanetBadge`) shows the 2D planet, loads the 3D code in the background,

@@ -925,3 +925,9 @@ html[data-motion='reduced'] .ts-dive-p { scale: 1; }
   .explorer-view { flex-direction: row; }
   .explorer-info { width: 360px; margin: auto 24px auto 0; }
 }
+/* with 3D planets: the planet's own surface, seen from just above it (Planet3DCanvas.tsx SurfaceView) */
+.wsurf3d { position: absolute; inset: 0; display: block; }
+.wsurf3d > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; opacity: 0; transition: opacity calc(var(--dur-slow) * 2) ease; }
+.wsurf.under3d { opacity: 0; transition: opacity calc(var(--dur-slow) * 2) ease; }
+.wsurf.under3d + .wsurf3d > canvas { opacity: 1; }
+html[data-mode='light'] .wsurf.under3d + .wsurf3d > canvas { opacity: 0.6; }

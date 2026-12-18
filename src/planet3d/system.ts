@@ -19,6 +19,9 @@ import { DEFAULT_LOOK, PlanetBody } from './body'
 import { EnvSky } from './env'
 import { QUALITY, type PlanetPreset, type Quality } from './presets'
 
+/** The key of the star in onFrame's map. */
+export const STAR = '@star'
+
 export type SystemItem = { key: string; preset: PlanetPreset; big?: boolean }
 export type SystemColors = { star: string; orbit: string }
 /** Where a planet is on screen, in CSS pixels from the canvas's top left. */
@@ -41,9 +44,12 @@ type Planet = {
   scale: number
   angle: number
   pos: Vector3
+  /** A soft glow in the atmosphere's colour behind the planet. */
+  halo?: Sprite
 }
 
 const GOLDEN = 2.39996
+const ORBIT_OPACITY = 0.08
 const UP = new Vector3(0, 1, 0)
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
@@ -58,6 +64,7 @@ export class SolarSystem {
   private star = new Group()
   private starCore: Mesh<SphereGeometry, MeshBasicMaterial>
   private starGlow: Sprite
+  private glowMap!: CanvasTexture
   private orbits = new Group()
   private planets = new Map<string, Planet>()
   private order: string[] = []
@@ -125,7 +132,8 @@ export class SolarSystem {
 
     // the star: a bright core, a soft glow around it, and the light every planet gets
     this.starCore = new Mesh(new SphereGeometry(1, 48, 24), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }))
-    this.starGlow = new Sprite(new SpriteMaterial({ map: glowTexture(), blending: AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }))
+    this.glowMap = glowTexture()
+    this.starGlow = new Sprite(new SpriteMaterial({ map: this.glowMap, blending: AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }))
     this.starGlow.scale.setScalar(9)
     this.starCore.scale.setScalar(0.8)
     this.star.add(this.starGlow, this.starCore, this.light)
@@ -191,6 +199,10 @@ export class SolarSystem {
     }
     p.maps?.dispose()
     p.sharp?.dispose()
+    if (p.halo) {
+      this.scene.remove(p.halo)
+      p.halo.material.dispose()
+    }
     this.planets.delete(key)
     if (this.focusKey === key) this.focus(null)
   }
@@ -199,9 +211,11 @@ export class SolarSystem {
   private layout() {
     const n = this.order.length
     const wide = this.w / this.h > 1.15
-    const rings = Math.max(1, Math.min(n, wide ? 5 : 3))
+    // tall screens: two wide rings seen from high up fill the height; wide screens: more rings
+    const rings = Math.max(1, Math.min(n, wide ? 5 : n > 10 ? 3 : 2))
     const perRing = Math.ceil(n / rings)
-    const r0 = 3.1, gap = wide ? 1.9 : 2.2
+    // packed close: big planets, orbits just wider than a planet, so they pass in front of each other
+    const r0 = wide ? 3.4 : 3.2, gap = wide ? 2.7 : 3
     this.order.forEach((k, i) => {
       const p = this.planets.get(k)!
       const ring = i % rings
@@ -212,7 +226,7 @@ export class SolarSystem {
       // each ring a little inclined, so the system doesn't look flat
       p.incline = (((ring * 37) % 7) - 3) * 0.022
       p.node = ring * 1.7
-      p.scale = p.item.big ? 1.05 : 0.78
+      p.scale = (p.item.big ? 1.6 : 1.25) * (wide ? 1 : 0.92)
     })
     // orbit lines
     for (const l of [...this.orbits.children] as LineLoop<BufferGeometry, LineBasicMaterial>[]) {
@@ -229,7 +243,7 @@ export class SolarSystem {
       }
       const g = new BufferGeometry()
       g.setAttribute('position', new Float32BufferAttribute(pts, 3))
-      this.orbits.add(new LineLoop(g, new LineBasicMaterial({ color: this.orbitColor, transparent: true, opacity: 0.2, depthWrite: false })))
+      this.orbits.add(new LineLoop(g, new LineBasicMaterial({ color: this.orbitColor, transparent: true, opacity: ORBIT_OPACITY, depthWrite: false })))
     }
     this.outer = r0 + (rings - 1) * gap
     this.wake()
@@ -267,6 +281,10 @@ export class SolarSystem {
         body.group.scale.setScalar(p.scale)
         body.setLodScale(p.scale)
         this.scene.add(body.group)
+        const halo = new Sprite(new SpriteMaterial({ map: this.glowMap, color: new Color(p.item.preset.atmosphere.color), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7, toneMapped: false }))
+        halo.scale.setScalar(p.scale * 3.6)
+        this.scene.add(halo)
+        p.halo = halo
         p.body = body
         p.maps = maps
         p.state = 'ready'
@@ -401,7 +419,7 @@ export class SolarSystem {
     if (!w || !h) return
     const wasWide = this.w / this.h > 1.15
     // tall screens see the system from higher up, so the orbits open out and the planets spread
-    if (this.w === 1 && this.h === 1) this.pitch = w / h < 1 ? 0.8 : 0.42
+    if (this.w === 1 && this.h === 1) this.pitch = w / h < 1 ? 0.98 : 0.52
     this.w = w
     this.h = h
     this.renderer.setSize(w, h, false)
@@ -414,9 +432,10 @@ export class SolarSystem {
   /** Distance at which the outer orbit about fills the width (a little past it: zoomed in). */
   private fitDistance() {
     const t = Math.tan(((this.camera.fov / 2) * Math.PI) / 180)
-    const byWidth = (this.outer + 0.9) / (t * this.camera.aspect)
-    const byHeight = (this.outer * Math.sin(this.pitch) + 1.6) / t
-    return Math.max(byWidth * 0.88, byHeight)
+    const byWidth = (this.outer + 1.1) / (t * this.camera.aspect)
+    const byHeight = (this.outer * Math.sin(this.pitch) + 2) / t
+    // wide screens: a little past the edges (zoomed in); phones: the whole cluster on screen
+    return Math.max(byWidth * (this.camera.aspect > 1.15 ? 0.86 : 1.02), byHeight)
   }
 
   wake = () => {
@@ -454,6 +473,7 @@ export class SolarSystem {
       this.orbitPoint(p, p.angle, p.pos)
       if (p.body) {
         p.body.group.position.copy(p.pos)
+        p.halo?.position.copy(p.pos)
         p.body.tick(dt, speed * 0.6)
       }
     }
@@ -493,7 +513,7 @@ export class SolarSystem {
     // the star's glow breathes slowly
     this.starGlow.scale.setScalar(9 * (1 + 0.025 * Math.sin(now / 900)))
     this.orbits.visible = this.focusT < 0.98
-    for (const l of this.orbits.children as LineLoop<BufferGeometry, LineBasicMaterial>[]) l.material.opacity = 0.2 * (1 - this.focusT)
+    for (const l of this.orbits.children as LineLoop<BufferGeometry, LineBasicMaterial>[]) l.material.opacity = ORBIT_OPACITY * (1 - this.focusT)
 
     const toStar = new Vector3()
     for (const p of this.planets.values()) {
@@ -514,6 +534,9 @@ export class SolarSystem {
     const out = new Map<string, OnScreen>()
     const v = new Vector3()
     const t = Math.tan(((this.camera.fov / 2) * Math.PI) / 180)
+    v.set(0, 0, 0).project(this.camera)
+    const sd = this.camera.position.length()
+    out.set(STAR, { x: ((v.x + 1) / 2) * this.w, y: ((1 - v.y) / 2) * this.h, r: (0.8 / (sd * t)) * (this.h / 2), depth: v.z, shown: v.z < 1 && this.focusT < 0.5 })
     for (const [k, p] of this.planets) {
       v.copy(p.pos).project(this.camera)
       const dist = this.camera.position.distanceTo(p.pos)
@@ -555,7 +578,7 @@ export class SolarSystem {
     }
     this.starCore.geometry.dispose()
     this.starCore.material.dispose()
-    this.starGlow.material.map?.dispose()
+    this.glowMap.dispose()
     this.starGlow.material.dispose()
     this.env.dispose()
     this.baker.dispose()

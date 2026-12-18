@@ -15,3 +15,18 @@ describe('planet for each space and look', () => {
     expect(planetIdFor('ocean', { projects: 'prismara' })).toBe('thalassyn')
   })
 })
+
+describe('world colours from the 3D planet', () => {
+  it('every lab planet gives usable tones and a full palette in both modes', async () => {
+    const { labTones, paletteFrom } = await import('../ui/palette')
+    const { ALL_PLANETS } = await import('./registry')
+    for (const p of ALL_PLANETS) {
+      const t = labTones(p)
+      for (const c of [t.atm, t.deep, t.light]) expect(c, p.id).toMatch(/^#[0-9a-f]{3}([0-9a-f]{3})?$/i)
+      for (const mode of ['dark', 'light'] as const) {
+        const v = paletteFrom(t, 'cosmos', mode)
+        for (const k of ['--bg', '--pri', '--pri-ink', '--ink', '--glow']) expect(v[k], `${p.id} ${mode} ${k}`).toBeTruthy()
+      }
+    }
+  })
+})

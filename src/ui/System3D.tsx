@@ -6,7 +6,7 @@ import { useT } from '../lib/i18n'
 import { planetIdFor } from '../planet3d/assign'
 import { deviceGraphics } from '../planet3d/device'
 import { getPlanet } from '../planet3d/registry'
-import { SolarSystem, type OnScreen, type SystemColors } from '../planet3d/system'
+import { SolarSystem, STAR, type OnScreen, type SystemColors } from '../planet3d/system'
 import { usePrefs } from '../state/prefs'
 import { diveTo } from './dive'
 import { motionHeld } from './hold'
@@ -26,10 +26,11 @@ const themeColors = (): SystemColors => ({ star: cssColor('--glow', '#ffd27a'), 
 
 export default function System3D({ bodies, label, edges, onReady, onFail }: { bodies: Body[]; label: string; edges: Edge[]; onReady: () => void; onFail: () => void }) {
   const t = useT()
-  const { motion, planets, planetOf, lang, theme, mode } = usePrefs()
+  const { motion, planets, planetOf, lang, theme, mode, name } = usePrefs()
   const host = useRef<HTMLDivElement>(null)
   const sys = useRef<SolarSystem | null>(null)
   const tags = useRef(new Map<string, HTMLButtonElement>())
+  const starTag = useRef<HTMLDivElement>(null)
   const lines = useRef<(SVGLineElement | null)[]>([])
   const [focused, setFocused] = useState<string | null>(null)
   const [paused, setPaused] = useState(false)
@@ -78,6 +79,12 @@ export default function System3D({ bodies, label, edges, onReady, onFail }: { bo
   })
   function place(where: Map<string, OnScreen>) {
     const f = live.current.focused
+    const star = where.get(STAR), st = starTag.current
+    if (star && st) {
+      st.style.visibility = star.shown && !f ? '' : 'hidden'
+      st.style.transform = `translate(${star.x.toFixed(1)}px, ${star.y.toFixed(1)}px)`
+      st.style.setProperty('--r', `${star.r.toFixed(1)}px`)
+    }
     for (const [k, p] of where) {
       const el = tags.current.get(k)
       if (!el) continue
@@ -150,6 +157,11 @@ export default function System3D({ bodies, label, edges, onReady, onFail }: { bo
           <line key={e.a + e.b} ref={(el) => void (lines.current[i] = el)} className="tether" style={{ strokeWidth: Math.min(4.5, 1.8 + e.n * 0.6) }} />
         ))}
       </svg>
+      <div className="sys-body sys-star" ref={starTag} style={{ visibility: 'hidden' }} aria-hidden="true">
+        <span className="sys-tag">
+          <b>{name.trim() || t('you')}</b>
+        </span>
+      </div>
       {bodies.map((b) => (
         <button
           key={b.key}

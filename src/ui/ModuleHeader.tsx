@@ -9,7 +9,8 @@ import { consumeDive } from './dive'
 import { motionHeld } from './hold'
 import { IcBack } from './icons'
 import { paletteFor } from './palette'
-import { Planet, paintSurface, styleOf, type PlanetKind } from './Planet'
+import { paintSurface, styleOf, type PlanetKind } from './Planet'
+import { PlanetBadge } from './Planet3D'
 import { back, type Route } from './router'
 
 export function BackBtn({ to }: { to: Route }) {
@@ -106,7 +107,7 @@ export function ModuleHeader({
         <div className="row wrap" style={{ justifyContent: 'flex-end' }}>{children}</div>
       </div>
       <div className="wtitle">
-        <Planet kind={space} size={64} className="wbadge" />
+        <PlanetBadge kind={space} size={64} className="wbadge" />
         <div className="grow" style={{ minWidth: 0 }}>
           {eyebrow && <small className="muted">{eyebrow}</small>}
           <h1 className="h1" style={{ overflowWrap: 'anywhere' }}>{title}</h1>

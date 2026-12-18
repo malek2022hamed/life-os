@@ -167,6 +167,24 @@ Packages evaluated and not used:
 
 ## 5. Integration plan (small, reversible steps)
 
+**Done so far (steps 1, 2, 4 and 5, on one screen):** the header planet of every space and world page
+(`ModuleHeader`) is drawn in 3D.
+- `src/planet3d/looks.ts` turns each 2D look (Planet.tsx) into a 3D description: same colours, bands
+  become a gas giant, clear-blue low stops become a sea, cracks glow, craters, a ring, shards, thorny
+  arches, night lights. Tested for every world style and every theme's space planets.
+- `src/ui/Planet3D.tsx` (`PlanetBadge`) shows the 2D planet, loads the 3D code in the background,
+  and fades the 3D planet in once it has drawn. If the code can't load or WebGL fails, the 2D planet
+  stays. `src/planet3d/mini.ts` is the small renderer: transparent, no stars or controls, at most 30
+  fps, nothing while off screen, hidden or during a page transition, one still frame with reduced motion.
+- Settings → **3D planets (preview)**: Auto / On / Off. Auto means WebGL 2, not a weak device, and not
+  the Pixel theme (its planets are pixel art on purpose).
+- three.js and the 3D code are one chunk (`planet3d-*.js`, 169 KB gzip) loaded only when a 3D planet
+  is shown; the app's main bundle didn't grow. It is precached (38 files instead of 36), so 3D works
+  offline. The lab's own code stays out of the app.
+- On this PC a header planet appears 0.1–3 s after the page (the first one compiles the shaders; the
+  2D planet shows meanwhile).
+
+
 1. **Look mapping, data untouched.** Add `src/planet3d/looks.ts`, mapping each `WorldStyle` and module kind to a preset plus overrides (colours, seed). It is rendering config only. `World.style` stays the key: no schema change, no textures in SQLite.
 2. **`<Planet3D kind size>`**, with the same props as `<Planet>`. It is loaded with `React.lazy`. The 2D `<Planet>` shows while three.js loads, and permanently when WebGL 2 is missing, the context is lost, quality is "low" or the user turns 3D off.
 3. **One WebGL context for many planets.** Browsers allow only about 16 contexts, and the solar system shows up to 8 or more planets, so they can't each own a renderer. Two options:

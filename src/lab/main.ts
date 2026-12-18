@@ -2,7 +2,8 @@
 // app. Plain TypeScript, no React, so it shares nothing with the app's bundle; three.js loads only
 // here. A debug panel adjusts the light, the materials and the textures, and measures performance.
 import './lab.css'
-import { QUALITY, pickQuality, type PlanetPreset, type Quality } from '../planet3d/presets'
+import { deviceGraphics } from '../planet3d/device'
+import { QUALITY, type PlanetPreset, type Quality } from '../planet3d/presets'
 import { ALL_PLANETS, FAMILIES, getPlanet, hasPlanet, planetsOf } from '../planet3d/registry'
 import { DEFAULT_SETTINGS, PlanetStage, WebGLUnavailable, type StageSettings, type StageStats } from '../planet3d/stage'
 import { ThumbMaker } from '../planet3d/thumbs'
@@ -74,17 +75,7 @@ const T = {
 const t = (k: keyof typeof T) => T[k][lang]
 
 const params = new URLSearchParams(location.search)
-const gl2 = document.createElement('canvas').getContext('webgl2')
-const maxTexture = gl2 ? (gl2.getParameter(gl2.MAX_TEXTURE_SIZE) as number) : 0
-gl2?.getExtension('WEBGL_lose_context')?.loseContext()
-const nav = navigator as Navigator & { deviceMemory?: number }
-const autoQuality = pickQuality({
-  coarse: matchMedia('(pointer: coarse)').matches,
-  minSide: Math.min(screen.width, screen.height),
-  memory: nav.deviceMemory,
-  cores: navigator.hardwareConcurrency,
-  maxTexture,
-})
+const autoQuality = deviceGraphics().quality
 const asked = params.get('planet') ?? params.get('preset') ?? ''
 /** The settings a planet starts with: its own seed, and its own sun when it has one. */
 const planetStart = (p: PlanetPreset): Partial<StageSettings> => ({

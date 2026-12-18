@@ -39,7 +39,13 @@ export function Sky() {
     }
 
     const css = getComputedStyle(document.documentElement)
-    const col = (v: string) => css.getPropertyValue(v).trim()
+    // as #rrggbb, whatever form the variable is in (a world's palette writes rgb(...)), since the
+    // nebulas below append a hex alpha to it; the canvas normalises colours it is given
+    const col = (v: string) => {
+      ctx.fillStyle = '#000'
+      ctx.fillStyle = css.getPropertyValue(v).trim() || '#000'
+      return ctx.fillStyle
+    }
     const bg = col('--bg'), bg2 = col('--bg2'), pri = col('--pri'), glow = col('--glow')
     const dark = mode === 'dark'
 

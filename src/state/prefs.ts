@@ -31,6 +31,8 @@ interface Prefs {
   lastExport: number | null
   spaces: Record<SpaceKey, boolean>
   planets: boolean
+  /** Realistic 3D planets where the app has them: auto (capable devices, not the Pixel theme), on or off. */
+  planets3d: 'auto' | 'on' | 'off'
   /** Inside a world, the whole app takes that planet's colours, backdrop and particles. */
   worldLook: boolean
   focusMin: number
@@ -58,6 +60,7 @@ export const usePrefs = create<Prefs>()(
       lastExport: null,
       spaces: { projects: true, learning: true, fitness: true, hobbies: true, library: true, insights: true },
       planets: true,
+      planets3d: 'auto',
       worldLook: true,
       focusMin: 25,
       syncOn: false,

@@ -60,6 +60,8 @@ export default defineConfig(({ mode }) => ({
   build: {
     rolldownOptions: {
       input: (mode === 'native' ? { main: 'index.html' } : { main: 'index.html', lab: 'planet-lab.html' }) as Record<string, string>,
+      // three.js and the 3D planet code in one chunk, loaded only when a 3D planet is shown
+      output: { codeSplitting: { groups: [{ name: 'planet3d', test: /node_modules[\\/]three[\\/]|src[\\/]planet3d[\\/](?!device|presets|registry|thumbs|stage)/ }] } },
     },
   },
   // SQLite WASM ships its own .wasm file and must not be pre-bundled.

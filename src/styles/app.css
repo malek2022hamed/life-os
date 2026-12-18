@@ -871,3 +871,11 @@ html[data-motion='reduced'] .ts-links path { stroke-dashoffset: 0; }
 html[data-motion='reduced'] .ts-dive-card { opacity: 1; }
 html[data-motion='reduced'] .ts-dive-p { scale: 1; }
 .name-field .input { text-align: start; }
+
+/* A planet drawn in 3D (Planet3D.tsx): the 2D planet underneath until the 3D one has drawn. */
+.p3d { position: relative; display: block; flex: none; }
+.p3d > .planet, .p3d-canvas > canvas { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0 !important; }
+.p3d-canvas > canvas { display: block; opacity: 0; transition: opacity var(--dur-slow) ease; pointer-events: none; }
+.p3d > .planet { transition: opacity var(--dur-slow) ease; }
+.p3d.ready > .p3d-canvas > canvas { opacity: 1; }
+.p3d.ready > .planet { opacity: 0; }

@@ -91,6 +91,8 @@ export type SunSpec = { azimuth?: number; elevation?: number; intensity?: number
 export type Family =
   | 'core' | 'solar'
   | 'prismatic' | 'elemental' | 'living' | 'architecture' | 'dream' | 'exotic' | 'relics' | 'anomalies'
+  /** Looks made from the app's own 2D planets (see looks.ts); not in the lab's catalogue. */
+  | 'app'
 
 type Common = {
   id: PresetId

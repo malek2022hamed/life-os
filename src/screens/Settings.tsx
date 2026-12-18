@@ -152,6 +152,12 @@ export function Settings() {
           </div>
         </div>
         <Choice label={t('planetsOn')} value={prefs.planets ? 'on' : 'off'} options={[['on', '✓'], ['off', '✕']]} onPick={(v) => prefs.set({ planets: v === 'on' })} />
+        <Choice
+          label={t('planets3d')}
+          value={prefs.planets3d}
+          options={[['auto', t('planets3dAuto')], ['on', '✓'], ['off', '✕']]}
+          onPick={(v) => prefs.set({ planets3d: v as 'auto' | 'on' | 'off' })}
+        />
         <Choice label={t('worldLookToggle')} value={prefs.worldLook ? 'on' : 'off'} options={[['on', '✓'], ['off', '✕']]} onPick={(v) => prefs.set({ worldLook: v === 'on' })} />
       </section>
 

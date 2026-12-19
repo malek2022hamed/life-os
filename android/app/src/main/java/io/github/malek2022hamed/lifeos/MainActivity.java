@@ -14,6 +14,8 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // the app's own plugin: the Home Screen icon follows the logo picked in Settings
+        registerPlugin(AppIconPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

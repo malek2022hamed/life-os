@@ -18,13 +18,166 @@
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:exported="true">
+        </activity>
 
+        <!-- The launcher entry: one per NOUS logo, only the one picked in Settings enabled
+             (AppIconPlugin.java). Orbit, the default, is on at install. -->
+        <activity-alias
+            android:name=".LogoEclipse"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_eclipse"
+            android:roundIcon="@mipmap/ic_logo_eclipse"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoOrbit"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:label="@string/app_name"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoMonogram"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_monogram"
+            android:roundIcon="@mipmap/ic_logo_monogram"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoViolet"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_violet"
+            android:roundIcon="@mipmap/ic_logo_violet"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoPortal"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_portal"
+            android:roundIcon="@mipmap/ic_logo_portal"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoAtom"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_atom"
+            android:roundIcon="@mipmap/ic_logo_atom"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoCompass"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_compass"
+            android:roundIcon="@mipmap/ic_logo_compass"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoRinged"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_ringed"
+            android:roundIcon="@mipmap/ic_logo_ringed"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoCrescent"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_crescent"
+            android:roundIcon="@mipmap/ic_logo_crescent"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoBinary"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_binary"
+            android:roundIcon="@mipmap/ic_logo_binary"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoHorizon"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_horizon"
+            android:roundIcon="@mipmap/ic_logo_horizon"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".LogoWordmark"
+            android:targetActivity=".MainActivity"
+            android:icon="@mipmap/ic_logo_wordmark"
+            android:roundIcon="@mipmap/ic_logo_wordmark"
+            android:label="@string/app_name"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <provider
             android:name="androidx.core.content.FileProvider"

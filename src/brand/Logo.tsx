@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react'
+import { syncAppIcon } from '../lib/appIcon'
 import { usePrefs } from '../state/prefs'
 import { logoDataUrl, logoSvg, type LogoId } from './logos'
 
@@ -11,7 +12,7 @@ export function Logo({ id, size = 48, mark = false, className = '' }: { id?: Log
   return <span className={`logo ${className}`} style={{ width: size, height: size }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
 }
 
-/** Keeps the browser tab icon on the chosen logo. */
+/** Keeps the browser tab icon (and on Android the Home Screen icon) on the chosen logo. */
 export function FaviconSync() {
   const logo = usePrefs((p) => p.logo)
   useEffect(() => {
@@ -23,6 +24,7 @@ export function FaviconSync() {
     }
     link.type = 'image/svg+xml'
     link.href = logoDataUrl(logo, true)
+    void syncAppIcon(logo)
   }, [logo])
   return null
 }

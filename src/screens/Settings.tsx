@@ -3,6 +3,7 @@ import { LOGOS } from '../brand/logos'
 import { useEffect, useRef, useState } from 'react'
 import { T, T_PROJECTS, T_TASKS } from '../db/repo'
 import { disconnect, signIn, syncConfigured } from '../sync/drive'
+import { canChangeAppIcon } from '../lib/appIcon'
 import { isNative, saveTextFile } from '../lib/native'
 import { runSync, useSync } from '../state/sync'
 import { install, isIOS, useInstall } from '../ui/install'
@@ -107,7 +108,7 @@ export function Settings() {
               </button>
             ))}
           </div>
-          <p className="note">{t('logoNote')}</p>
+          <p className="note">{t(canChangeAppIcon ? 'logoNoteAndroid' : 'logoNote')}</p>
         </div>
         <Choice label={t('mode')} value={prefs.mode} options={(['dark', 'light'] as Mode[]).map((m) => [m, t(m)])} onPick={(mode) => prefs.set({ mode })} />
         <Choice label={t('motion')} value={prefs.motion} options={MOTIONS.map((m) => [m, t(`m_${m}`)])} onPick={(motion) => prefs.set({ motion })} />

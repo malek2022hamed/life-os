@@ -48,6 +48,16 @@ sleep 4; shot 3-app
 # Google sign-in: the button must open Google's own account sheet (no Google account on the emulator)
 tap_text 'الإعدادات' || tap_text 'Settings' || true
 sleep 3; shot 4a-settings
+# App icon: pick logo 8 (Ringed) in Settings; leaving the app switches the launcher entry to it
+launcher() { adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $PKG | tail -1; }
+echo "ICON before: $(launcher)" | tee "$OUT/icon.txt"
+tap_text 'اللوجو 8' || tap_text 'Logo 8' || true
+sleep 2; shot 4d-logo-picked
+adb shell input keyevent KEYCODE_HOME; sleep 4
+echo "ICON after: $(launcher)" | tee -a "$OUT/icon.txt"
+adb shell input swipe 540 2000 540 600 300; sleep 3; shot 4e-app-drawer
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell am start -n $PKG/.MainActivity; sleep 6; shot 4f-back-in-app
 # the Google account card sits further down Settings: scroll until its button is on screen
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 900 300; sleep 1; done
 tap_text 'ادخل بحساب Google' || tap_text 'Sign in with Google' || true

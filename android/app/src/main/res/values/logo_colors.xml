@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by scripts/android-icons.mjs: the background of each logo's launcher icon. -->
+<resources>
+    <color name="logo_bg_eclipse">#07081a</color>
+    <color name="logo_bg_monogram">#0a0a18</color>
+    <color name="logo_bg_violet">#120c2c</color>
+    <color name="logo_bg_portal">#160f33</color>
+    <color name="logo_bg_atom">#0a1030</color>
+    <color name="logo_bg_compass">#0d0d28</color>
+    <color name="logo_bg_ringed">#15100d</color>
+    <color name="logo_bg_crescent">#0a0a16</color>
+    <color name="logo_bg_binary">#140e2e</color>
+    <color name="logo_bg_horizon">#090a1d</color>
+    <color name="logo_bg_wordmark">#14100e</color>
+</resources>

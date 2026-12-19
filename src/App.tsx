@@ -28,6 +28,7 @@ import { NowPlaying } from './ui/session'
 import { Sky } from './ui/Sky'
 import { SkinApplier } from './ui/ModuleHeader'
 import { AutoSync } from './ui/AutoSync'
+import { FaviconSync, Logo } from './brand/Logo'
 
 // with three.js: loaded only when opened
 const Explorer = lazy(() => import('./screens/Explorer'))
@@ -41,11 +42,16 @@ function deviceId() {
 
 type Boot = { s: 'loading' } | { s: 'ok'; repo: Repo } | { s: 'locked' | 'failed'; msg: string }
 
+// One database worker per page. React may run the start effect twice (development checks, a
+// remount); a second worker would find the files held by the first and report "open elsewhere".
+// Kept on globalThis so a hot reload of this file in development reuses the same worker too.
+const g = globalThis as { __nousDb?: ReturnType<typeof openWorkerDb> }
+
 export default function App() {
   const [boot, setBoot] = useState<Boot>({ s: 'loading' })
   const start = useCallback(() => {
     setBoot({ s: 'loading' })
-    openWorkerDb().then((r) => {
+    ;(g.__nousDb ??= openWorkerDb()).then((r) => {
       if (r.ok) setBoot({ s: 'ok', repo: createRepo(r.db, deviceId()) })
       else setBoot({ s: r.reason, msg: r.message })
     })
@@ -55,6 +61,7 @@ export default function App() {
   return (
     <div className="app">
       <SkinApplier />
+      <FaviconSync />
       <Sky />
       {boot.s === 'loading' && <Splash />}
       {(boot.s === 'locked' || boot.s === 'failed') && <BootError kind={boot.s} onRetry={() => location.reload()} />}
@@ -72,7 +79,8 @@ export default function App() {
 function Splash() {
   const t = useT()
   return (
-    <main className="full" aria-busy="true">
+    <main className="full splash" aria-busy="true">
+      <Logo size={96} mark />
       <p className="muted" style={{ textAlign: 'center' }}>{t('loading')}</p>
     </main>
   )
@@ -152,7 +160,10 @@ function Shell() {
       <NowPlaying hidden={route.name === 'focus' || route.name === 'routine'} />
 
       <nav className="tabbar" aria-label="Main">
-        <span className="rail-brand" aria-hidden="true">Life OS</span>
+        <span className="rail-brand" aria-hidden="true">
+          <Logo size={44} mark />
+          <span>NOUS</span>
+        </span>
         <Tab label={t('today')} on={cur === 'today'} onClick={() => tabTransition(() => go({ name: 'today' }))} icon={<IcToday />} />
         <Tab label={t('calendar')} on={cur === 'calendar'} onClick={() => tabTransition(() => go({ name: 'calendar' }))} icon={<IcCalendar />} />
         <button className="fab" aria-label={t('add')} onClick={() => setAdding('task')}>

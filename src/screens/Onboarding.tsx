@@ -6,6 +6,7 @@ import { runSync } from '../state/sync'
 import { signIn, syncConfigured } from '../sync/drive'
 import { toast } from '../ui/kit'
 import { GoogleG } from './Settings'
+import { Logo } from '../brand/Logo'
 
 
 /** First run. The database is empty; the user chooses whether to add one labelled example. */
@@ -25,7 +26,10 @@ export function Onboarding() {
           </button>
         ))}
       </div>
-      <h1 className="h1">{t('welcomeTitle')}</h1>
+      <div className="brand-hero">
+        <Logo size={88} />
+        <h1 className="h1">{t('welcomeTitle')}</h1>
+      </div>
       <p className="muted" style={{ margin: 0 }}>{t('welcomeBody')}</p>
 
       <label className="set-row name-field">

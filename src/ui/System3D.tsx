@@ -76,16 +76,19 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
   })
   function place(where: Map<string, OnScreen>) {
     const f = live.current.focused
+    // Before the canvas has a size the projection can come out as NaN: an invalid transform is
+    // ignored, which would leave every label piled in the corner. Treat those as not on screen.
+    const ok = (p: OnScreen) => p.shown && Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.r)
     const star = where.get(STAR), st = starTag.current
     if (star && st) {
-      st.style.visibility = star.shown && !f ? '' : 'hidden'
+      st.style.visibility = ok(star) && !f ? '' : 'hidden'
       st.style.transform = `translate(${star.x.toFixed(1)}px, ${star.y.toFixed(1)}px)`
       st.style.setProperty('--r', `${star.r.toFixed(1)}px`)
     }
     for (const [k, p] of where) {
       const el = tags.current.get(k)
       if (!el) continue
-      const hide = !p.shown || (f !== null && k !== f)
+      const hide = !ok(p) || (f !== null && k !== f)
       el.style.visibility = hide ? 'hidden' : ''
       if (hide) continue
       el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`
@@ -96,7 +99,7 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
     edgesRef.current.forEach((e, i) => {
       const l = lines.current[i], a = where.get(e.a), b = where.get(e.b)
       if (!l || !a || !b) return
-      l.style.visibility = f || !a.shown || !b.shown ? 'hidden' : ''
+      l.style.visibility = f || !ok(a) || !ok(b) ? 'hidden' : ''
       l.setAttribute('x1', a.x.toFixed(1))
       l.setAttribute('y1', a.y.toFixed(1))
       l.setAttribute('x2', b.x.toFixed(1))

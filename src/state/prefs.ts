@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { setBarsFor } from '../lib/native'
+import { DEFAULT_LOGO, LOGOS, type LogoId } from '../brand/logos'
 
 export type Theme = 'cosmos' | 'pixel' | 'neon' | 'eclipse' | 'sanctum'
 export type Mode = 'dark' | 'light'
@@ -37,6 +38,8 @@ interface Prefs {
   planetOf: Record<string, string>
   /** Inside a world, the whole app takes that planet's colours, backdrop and particles. */
   worldLook: boolean
+  /** Which NOUS logo the app shows (in the app and on the browser tab). */
+  logo: LogoId
   focusMin: number
   syncOn: boolean
   /** Shown in Settings so you can see which Google account holds the copy. Stays on this device. */
@@ -65,6 +68,7 @@ export const usePrefs = create<Prefs>()(
       planets3d: 'auto',
       planetOf: {},
       worldLook: true,
+      logo: DEFAULT_LOGO,
       focusMin: 25,
       syncOn: false,
       account: null,
@@ -83,6 +87,7 @@ export const usePrefs = create<Prefs>()(
         const merged = { ...current, ...p, spaces: { ...current.spaces, ...(p.spaces ?? {}) } }
         // A theme that was removed (Renaissance, in 0.3) falls back to its closest successor.
         if (!THEMES.includes(merged.theme)) merged.theme = 'sanctum'
+        if (!LOGOS.includes(merged.logo)) merged.logo = DEFAULT_LOGO
         return merged
       },
     },

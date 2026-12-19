@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Life OS</string>
-    <string name="title_activity_main">Life OS</string>
+    <string name="app_name">NOUS</string>
+    <string name="title_activity_main">NOUS</string>
     <string name="package_name">io.github.malek2022hamed.lifeos</string>
     <string name="custom_url_scheme">io.github.malek2022hamed.lifeos</string>
 </resources>

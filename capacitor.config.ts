@@ -3,7 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 // The Android app: the built web app (dist/) packed inside a native shell.
 const config: CapacitorConfig = {
   appId: 'io.github.malek2022hamed.lifeos',
-  appName: 'Life OS',
+  appName: 'NOUS',
   webDir: 'dist',
   backgroundColor: '#05060d',
   ios: {

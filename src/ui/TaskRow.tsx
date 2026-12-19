@@ -46,7 +46,7 @@ export function TaskRow({ task, isMain, sub }: { task: Task; isMain: boolean; su
       {!editing && !done && (
         <button
           type="button"
-          className="star"
+          className="task-star"
           aria-pressed={isMain}
           aria-label={isMain ? t('isMain') : t('setMain')}
           title={isMain ? t('isMain') : t('setMain')}

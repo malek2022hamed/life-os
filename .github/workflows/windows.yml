@@ -1,6 +1,6 @@
 name: Windows app
 
-# Builds Life OS for Windows: the web app packed in its own window (Electron, desktop/), working
+# Builds NOUS for Windows: the web app packed in its own window (Electron, desktop/), working
 # offline with the data kept on the computer. Gives an installer and a portable .exe on a release.
 on:
   workflow_dispatch:
@@ -58,9 +58,9 @@ jobs:
         run: |
           v=$(node -p "require('./package.json').version")
           tag="windows-v$v"
-          notes="Life OS for Windows. Download the Setup .exe to install it, or life-os-portable.exe to run it with no install. Windows may warn that the publisher is unknown (the app is not code-signed): choose More info, then Run anyway. Works offline; your data stays on this computer."
+          notes="NOUS for Windows. Download the Setup .exe to install it, or nous-portable.exe to run it with no install. Windows may warn that the publisher is unknown (the app is not code-signed): choose More info, then Run anyway. Works offline; your data stays on this computer."
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" win/*.exe --clobber
           else
-            gh release create "$tag" win/*.exe --title "Life OS $v for Windows" --notes "$notes" --latest=false
+            gh release create "$tag" win/*.exe --title "NOUS $v for Windows" --notes "$notes" --latest=false
           fi

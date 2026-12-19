@@ -1,6 +1,6 @@
 // Forty realistic worlds, after the Solar System's planets and moons and some well-known
 // exoplanets. The surfaces are generated, not copied from photographs; the taglines tie each one
-// to an area of life in Life OS.
+// to an area of life in NOUS.
 import type { PlanetPreset } from '../presets'
 import { gas, n, terrain } from './make'
 

@@ -1,4 +1,4 @@
-// Life OS for Windows: one window showing the app's own files from inside the program (no server,
+// NOUS (formerly Life OS) for Windows: one window showing the app's own files from inside the program (no server,
 // no browser), served on a private secure scheme so the database (SQLite in OPFS) works offline.
 // Links to other sites open in the normal browser.
 const { app, BrowserWindow, protocol, net, shell, Menu, session } = require('electron')
@@ -7,6 +7,9 @@ const { pathToFileURL } = require('node:url')
 
 const WEB = path.join(__dirname, 'web')
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
+
+// The app was called Life OS before: keep its data folder, so the rename loses nothing.
+app.setPath('userData', path.join(app.getPath('appData'), 'Life OS'))
 
 if (!app.requestSingleInstanceLock()) app.quit()
 
@@ -18,7 +21,7 @@ function open() {
     minHeight: 560,
     backgroundColor: '#070a14',
     autoHideMenuBar: true,
-    title: 'Life OS',
+    title: 'NOUS',
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   })
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -40,6 +43,7 @@ function open() {
     clearInterval(timer)
     flush()
   })
+  // The origin stays app://life-os: the browser keeps the database per origin.
   win.loadURL('app://life-os/index.html')
   return win
 }

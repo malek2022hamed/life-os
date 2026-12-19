@@ -18,14 +18,25 @@ async function init() {
   const hasOpfs = typeof navigator !== 'undefined' && !!navigator.storage?.getDirectory
   let mode: StorageMode = 'memory'
   if (hasOpfs) {
-    try {
-      const pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'lifeos-sahpool', preserveOnInitFailure: true })
-      db = new pool.OpfsSAHPoolDb('/lifeos.sqlite3')
-      mode = 'persistent'
-    } catch (e) {
-      // OPFS exists but the pool could not be opened: almost always another open tab holds it.
-      // Never fall back to memory here, or the user would type into a database that vanishes.
-      post({ type: 'fatal', reason: 'locked', message: String(e) })
+    // Right after a reload the page that just closed can still hold the files for a moment, so a
+    // failed open is retried for about two seconds before it is reported as "open in another tab".
+    let last: unknown = null
+    // forceReinitIfPreviouslyFailed is supported at runtime but missing from the bundled types.
+    const opts = { name: 'lifeos-sahpool', preserveOnInitFailure: true, forceReinitIfPreviouslyFailed: true }
+    for (let i = 0; i < 8 && !db; i++) {
+      try {
+        const pool = await sqlite3.installOpfsSAHPoolVfs(opts)
+        db = new pool.OpfsSAHPoolDb('/lifeos.sqlite3')
+        mode = 'persistent'
+      } catch (e) {
+        last = e
+        await new Promise((r) => setTimeout(r, 250))
+      }
+    }
+    if (!db) {
+      // Still held: almost always another open tab. Never fall back to memory here, or the user
+      // would type into a database that vanishes.
+      post({ type: 'fatal', reason: 'locked', message: String(last) })
       return
     }
   } else {

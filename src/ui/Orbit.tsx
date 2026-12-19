@@ -102,7 +102,13 @@ function Orbit2D({ bodies, label, edges = [] }: { bodies: Body[]; label: string;
     }
     const tick = (t: number) => {
       if (!t0) t0 = t
-      if (!motionHeld()) place((t - t0) / 1000)
+      // While a dive holds motion, wait for it to end: with motion off (speed 0) this first
+      // placement is the only one, so skipping it would leave every planet unplaced.
+      if (motionHeld()) {
+        if (!paused) raf = requestAnimationFrame(tick)
+        return
+      }
+      place((t - t0) / 1000)
       if (speed > 0 && !paused) raf = requestAnimationFrame(tick)
     }
     const onVis = () => {

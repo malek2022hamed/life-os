@@ -75,8 +75,10 @@ export function Spaces() {
           <li key={b.key} style={{ ['--i' as string]: n }}>
             <button className="card worldrow" onClick={(e) => diveTo(e.currentTarget.querySelector('.p3d, canvas') ?? e.currentTarget, atmOf(theme, b.kind), b.route)}>
               <PlanetBadge kind={b.kind} size={34} />
-              <b className="grow">{b.label}</b>
-              <span className="muted small">{b.stat}</span>
+              <span className="worldrow-text">
+                <b>{b.label}</b>
+                <span className="muted small">{b.stat}</span>
+              </span>
             </button>
           </li>
         ))}

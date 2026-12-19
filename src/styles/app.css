@@ -143,9 +143,9 @@ html[data-theme='pixel'] .check { border-radius: 0; }
 .check svg { width: 16px; height: 16px; opacity: 0; }
 .check[aria-checked='true'] svg { opacity: 1; }
 @keyframes pop { 50% { transform: scale(calc(1 + 0.25 * var(--m))); } }
-.star { width: 34px; height: 34px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; flex: none; }
-.star[aria-pressed='true'] { color: var(--glow); }
-.star svg { width: 20px; height: 20px; }
+.task-star { width: 34px; height: 34px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; flex: none; }
+.task-star[aria-pressed='true'] { color: var(--glow); }
+.task-star svg { width: 20px; height: 20px; }
 
 /* ---------- Progress ---------- */
 .bar { height: 8px; border-radius: 99px; background: var(--surface2); overflow: hidden; }
@@ -203,6 +203,21 @@ html[data-theme='pixel'] .empty .orb { border-radius: 0; box-shadow: 6px 6px 0 v
 .theme-card[aria-pressed='true'] { border-color: var(--pri); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 30%, transparent); }
 .theme-card .sw { height: 62px; display: block; }
 .theme-card span { display: block; padding: 6px 10px; font-size: 13px; font-weight: 600; }
+/* NOUS logos: a rounded tile around the SVG, and the picker in Settings */
+.logo { display: inline-block; flex: none; border-radius: 23%; overflow: hidden; line-height: 0; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06); }
+.logo svg { width: 100%; height: 100%; display: block; }
+.logos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (min-width: 560px) { .logos { grid-template-columns: repeat(6, 1fr); } }
+.logo-pick { padding: 3px; border: 2px solid transparent; border-radius: 26%; background: none; display: grid; place-items: center; min-height: 44px; }
+.logo-pick .logo { width: 100% !important; height: auto !important; aspect-ratio: 1; }
+.logo-pick[aria-checked='true'] { border-color: var(--pri); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pri) 30%, transparent); }
+.logo-pick:focus-visible { outline: 2px solid var(--pri); outline-offset: 2px; }
+.splash { align-items: center; }
+.brand-hero { display: flex; align-items: center; gap: 16px; }
+.brand-hero .h1 { margin: 0; }
+.splash .logo { animation: splashIn 0.6s ease-out both; }
+@keyframes splashIn { from { opacity: 0; transform: scale(0.92); } }
+html[data-motion='reduced'] .splash .logo { animation: none; }
 .sw.cosmos { background: radial-gradient(circle at 70% 40%, #22e1ff 0 7%, transparent 8%), radial-gradient(circle at 30% 60%, #3d7bff, #120c3a 60%, #05060d); }
 .sw.pixel { background: linear-gradient(#0f1433 50%, #1a1f4d 50%); background-size: 100% 12px; box-shadow: inset 0 -16px 0 #3df59a; }
 .sw.eclipse {
@@ -336,6 +351,7 @@ html[data-theme='pixel'] .system-rings ellipse { stroke-dasharray: 2 4; stroke-w
 html[data-theme='pixel'] .star { border-radius: 0; image-rendering: pixelated; box-shadow: 0 0 0 4px var(--glow), 0 0 0 8px color-mix(in srgb, var(--glow) 40%, transparent); }
 html[data-motion='reduced'] .star { animation: none; }
 @keyframes corona { 50% { scale: calc(1 + 0.06 * var(--m)); filter: brightness(1.15); } }
+.system .body:not([style*='transform']) { visibility: hidden; } /* not placed yet: don't pile up in the corner */
 .body {
   position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
   background: none; border: 0; padding: 4px; color: var(--ink); will-change: transform;
@@ -353,7 +369,9 @@ html[data-motion='reduced'] .star { animation: none; }
 .worldlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .worldlist li { animation: pageIn var(--dur-slow) var(--ease) both; animation-delay: calc(var(--i) * 50ms * var(--m)); }
 .worldrow { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: start; color: var(--ink); transition: transform var(--dur) var(--ease-spring), border-color var(--dur-fast); }
+.worldrow-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .worldrow b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.worldrow-text .small { font-size: 12px; }
 .worldrow:active { transform: scale(0.97); }
 @media (min-width: 900px) { .worldlist { grid-template-columns: repeat(3, 1fr); } }
 
@@ -448,7 +466,7 @@ a.btn { color: inherit; text-decoration: none; }
     inset-inline: 16px auto; top: 16px; bottom: 16px; margin: 0; max-width: none; width: 92px; height: auto;
     grid-template-columns: 1fr; grid-auto-rows: min-content; align-content: start; gap: 8px; padding: 14px 8px;
   }
-  .rail-brand { display: block; text-align: center; font: 700 13px var(--fh); color: var(--glow); padding: 4px 0 10px; letter-spacing: 0.04em; }
+  .rail-brand { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 600 11px var(--fh); color: var(--glow); padding: 2px 0 10px; letter-spacing: 0.32em; text-indent: 0.32em; }
   .tabbar .fab { order: 1; margin: 6px auto; }
   .tab { padding: 10px 4px; font-size: 12px; }
   .main { padding-inline: 132px 32px; padding-bottom: 48px; }
@@ -790,10 +808,11 @@ html[dir='rtl'] .tour-slide { --flip: -1; }
 .tour-text { text-align: center; display: flex; flex-direction: column; gap: 8px; }
 .tour-text .muted { margin: 0; font-size: 15.5px; line-height: 1.65; }
 .tour-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 520px; width: 100%; margin-inline: auto; }
-.tour-nav .btn { min-width: 96px; }
-.tour-dots { display: flex; gap: 7px; }
-.tour-dots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 25%, transparent); transition: width var(--dur) var(--ease), background var(--dur); }
-.tour-dots button[aria-selected='true'] { width: 24px; background: var(--pri); }
+.tour-nav .btn { min-width: 84px; }
+.tour-dots { display: flex; gap: 0; }
+/* 8px dots, with a finger-sized hit area from the padding (the colour stays on the dot) */
+.tour-dots button { width: 8px; height: 8px; padding: 14px 3px; box-sizing: content-box; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 25%, transparent) content-box; transition: width var(--dur) var(--ease), background var(--dur); }
+.tour-dots button[aria-selected='true'] { width: 24px; background: var(--pri) content-box; }
 html[data-theme='pixel'] .tour-dots button { border-radius: 0; }
 .ts-bar { display: block; height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 22%, transparent); position: relative; overflow: hidden; }
 .ts-bar.thin { height: 7px; opacity: 0.7; }
@@ -942,3 +961,14 @@ html[data-mode='light'] .wbg.surf-ready .wsurf3d > canvas { opacity: 0.6; }
 canvas.pixelated { image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
 .explorer-thumb canvas { width: 100%; height: 100%; }
 html[data-theme='pixel'] .p3d-canvas canvas, html[data-theme='pixel'] .explorer-thumb canvas { filter: drop-shadow(3px 3px 0 var(--line)); }
+
+/* ---- Touch targets (kept last so they win over the component rules above) ----
+   Small controls keep their look; an invisible margin around them takes the tap. */
+@media (pointer: coarse) {
+  .btn.sm, .pill { min-height: 42px; }
+}
+.check, .task-star { position: relative; }
+.check::after, .task-star::after { content: ''; position: absolute; inset: -9px; }
+.task-star::after { inset: -5px; }
+/* A scroll area inside a card shows a quiet scrollbar, not a grey slab. */
+.timeline { scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent; }

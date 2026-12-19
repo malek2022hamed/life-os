@@ -22,7 +22,7 @@ export function data(c: Ctx) {
   /** Accepts the current format and the v0.1 format (projects/tasks/meta at the top level). */
   function readFile(file: unknown): Record<string, Row[]> {
     const f = file as Partial<ExportFile> & Record<string, unknown>
-    if (!f || f.app !== 'life-os') throw new Error('not a Life OS export')
+    if (!f || f.app !== 'life-os') throw new Error('not a NOUS export')
     if (typeof f.schema !== 'number' || f.schema > MIGRATIONS.length) throw new Error('export is from a newer version')
     const tables = (f.tables ?? { projects: f.projects, tasks: f.tasks, meta: f.meta }) as Record<string, unknown>
     const out: Record<string, Row[]> = {}

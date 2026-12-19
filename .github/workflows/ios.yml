@@ -2,7 +2,7 @@ name: iPhone app
 
 # Builds the iPhone app on a Mac: the web app packed inside a native shell (Capacitor).
 # 1) a simulator build, opened on an iPhone simulator with screenshots, so a broken build shows up;
-# 2) an unsigned device build (life-os-unsigned.ipa) for sideloading with your own Apple ID.
+# 2) an unsigned device build (nous-unsigned.ipa) for sideloading with your own Apple ID.
 on:
   workflow_dispatch:
   push:
@@ -65,8 +65,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 15
           mkdir -p Payload
           cp -R build/dev/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry life-os-unsigned.ipa Payload
-          ls -la life-os-unsigned.ipa
+          zip -qry nous-unsigned.ipa Payload
+          ls -la nous-unsigned.ipa
 
       - name: Attach the .ipa to a release
         env:
@@ -74,9 +74,9 @@ jobs:
         run: |
           v=$(node -p "require('./package.json').version")
           tag="ios-v$v"
-          notes="Life OS for iPhone (unsigned). Install it with your own Apple ID using a sideloading tool such as Sideloadly or AltStore; a free Apple ID needs re-signing every 7 days. For the App Store or TestFlight an Apple Developer account is required. The simplest way on iPhone is still Safari: Share > Add to Home Screen."
+          notes="NOUS for iPhone (unsigned). Install it with your own Apple ID using a sideloading tool such as Sideloadly or AltStore; a free Apple ID needs re-signing every 7 days. For the App Store or TestFlight an Apple Developer account is required. The simplest way on iPhone is still Safari: Share > Add to Home Screen."
           if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" life-os-unsigned.ipa --clobber
+            gh release upload "$tag" nous-unsigned.ipa --clobber
           else
-            gh release create "$tag" life-os-unsigned.ipa --title "Life OS $v for iPhone (unsigned)" --notes "$notes" --latest=false
+            gh release create "$tag" nous-unsigned.ipa --title "NOUS $v for iPhone (unsigned)" --notes "$notes" --latest=false
           fi

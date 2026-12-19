@@ -44,12 +44,12 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/life-os.apk"
-          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$GITHUB_WORKSPACE/life-os.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/nous.apk"
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$GITHUB_WORKSPACE/nous.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: life-os-apk
-          path: life-os.apk
+          path: nous.apk
 
   emulator-check:
     needs: apk
@@ -70,7 +70,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash .github/scripts/android-smoke.sh life-os.apk smoke
+          script: bash .github/scripts/android-smoke.sh nous.apk smoke
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -91,9 +91,9 @@ jobs:
         run: |
           v=$(node -p "require('./package.json').version")
           tag="android-v$v"
-          notes="Life OS for Android. Install: open this page on the phone, download life-os.apk, open it and allow installing from this source. Everything is inside the app and works offline; your data stays on the phone."
+          notes="NOUS for Android. Install: open this page on the phone, download nous.apk, open it and allow installing from this source. Everything is inside the app and works offline; your data stays on the phone."
           if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" life-os.apk --clobber
+            gh release upload "$tag" nous.apk --clobber
           else
-            gh release create "$tag" life-os.apk --title "Life OS $v for Android" --notes "$notes" --latest
+            gh release create "$tag" nous.apk --title "NOUS $v for Android" --notes "$notes" --latest
           fi

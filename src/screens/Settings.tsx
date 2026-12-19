@@ -1,3 +1,5 @@
+import { Logo } from '../brand/Logo'
+import { LOGOS } from '../brand/logos'
 import { useEffect, useRef, useState } from 'react'
 import { T, T_PROJECTS, T_TASKS } from '../db/repo'
 import { disconnect, signIn, syncConfigured } from '../sync/drive'
@@ -54,7 +56,7 @@ export function Settings() {
   const doExport = async () => {
     const data = await repo.exportAll()
     try {
-      await saveTextFile(`life-os-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'Life OS')
+      await saveTextFile(`nous-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'NOUS')
     } catch {
       return // the share sheet was closed without saving
     }
@@ -95,6 +97,17 @@ export function Settings() {
               </button>
             ))}
           </div>
+        </div>
+        <div className="set-row">
+          <b>{t('logo')}</b>
+          <div className="logos" role="radiogroup" aria-label={t('logo')}>
+            {LOGOS.map((id, i) => (
+              <button key={id} className="logo-pick" role="radio" aria-checked={prefs.logo === id} aria-label={`${t('logo')} ${i + 1}`} onClick={() => prefs.set({ logo: id })}>
+                <Logo id={id} size={64} />
+              </button>
+            ))}
+          </div>
+          <p className="note">{t('logoNote')}</p>
         </div>
         <Choice label={t('mode')} value={prefs.mode} options={(['dark', 'light'] as Mode[]).map((m) => [m, t(m)])} onPick={(mode) => prefs.set({ mode })} />
         <Choice label={t('motion')} value={prefs.motion} options={MOTIONS.map((m) => [m, t(`m_${m}`)])} onPick={(motion) => prefs.set({ motion })} />

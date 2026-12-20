@@ -1,7 +1,7 @@
 // Animated background per theme. Decorative only; respects the motion setting
 // and pauses when the tab is hidden.
 import { useEffect, useRef } from 'react'
-import { usePrefs } from '../state/prefs'
+import { isBlack, usePrefs } from '../state/prefs'
 import { useSkin } from '../state/skin'
 import { motionHeld } from './hold'
 import { startDarkSky } from './skyDark'
@@ -11,6 +11,7 @@ type Star = { x: number; y: number; r: number; tw: number; hue: number }
 export function Sky() {
   const ref = useRef<HTMLCanvasElement>(null)
   const { theme, mode, motion, worldLook } = usePrefs()
+  const black = usePrefs(isBlack)
   // Re-read the colours when a world's palette is put on or taken off.
   const skin = useSkin((s) => (worldLook ? s.kind : null))
 
@@ -59,10 +60,11 @@ export function Sky() {
       const g = ctx.createLinearGradient(0, 0, 0, h)
       g.addColorStop(0, bg)
       g.addColorStop(1, bg2)
-      ctx.fillStyle = g
+      ctx.fillStyle = black ? '#000' : g
       ctx.fillRect(0, 0, w, h)
 
-      if (theme === 'cosmos') {
+      // pure black keeps only the stars: no nebula glow
+      if (theme === 'cosmos' && !black) {
         const neb = (cx: number, cy: number, r: number, c: string, a: number) => {
           const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
           rg.addColorStop(0, c + Math.round(a * 255).toString(16).padStart(2, '0'))
@@ -131,7 +133,7 @@ export function Sky() {
       removeEventListener('resize', onResize)
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [theme, mode, motion, skin])
+  }, [theme, mode, motion, skin, black])
 
   return <canvas ref={ref} className="sky" aria-hidden="true" style={{ width: '100%', height: '100%' }} />
 }

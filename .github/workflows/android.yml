@@ -2,6 +2,8 @@ name: Android app
 
 # Builds the real Android app: the web app packed inside the APK (Capacitor), so it opens
 # with no browser and works offline. Signed with the key from repository secrets.
+# Also builds nous.aab, the App Bundle that Google Play takes (Play does not take APKs),
+# signed with the same key.
 on:
   workflow_dispatch:
   push:
@@ -36,20 +38,26 @@ jobs:
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: echo "$KS" | base64 -d > "$RUNNER_TEMP/lifeos.p12"
-      - name: Build and sign the APK
+      - name: Build and sign the APK and the App Bundle
         working-directory: android
         env:
           LIFEOS_KEYSTORE: ${{ runner.temp }}/lifeos.p12
           LIFEOS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon assembleRelease bundleRelease
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/nous.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/nous.aab"
+          jarsigner -verify "$GITHUB_WORKSPACE/nous.aab" | tail -1
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$GITHUB_WORKSPACE/nous.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: life-os-apk
           path: nous.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nous-aab
+          path: nous.aab
 
   emulator-check:
     needs: apk
@@ -85,15 +93,18 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: life-os-apk
-      - name: Attach the APK to a release
+      - uses: actions/download-artifact@v4
+        with:
+          name: nous-aab
+      - name: Attach the APK and the App Bundle to a release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(node -p "require('./package.json').version")
           tag="android-v$v"
-          notes="NOUS for Android. Install: open this page on the phone, download nous.apk, open it and allow installing from this source. Everything is inside the app and works offline; your data stays on the phone."
+          notes="NOUS for Android. Install: open this page on the phone, download nous.apk, open it and allow installing from this source. Everything is inside the app and works offline; your data stays on the phone. (nous.aab is the same app packed for Google Play: it does not install on a phone.)"
           if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" nous.apk --clobber
+            gh release upload "$tag" nous.apk nous.aab --clobber
           else
-            gh release create "$tag" nous.apk --title "NOUS $v for Android" --notes "$notes" --latest
+            gh release create "$tag" nous.apk nous.aab --title "NOUS $v for Android" --notes "$notes" --latest
           fi

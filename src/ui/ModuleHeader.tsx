@@ -4,7 +4,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useT } from '../lib/i18n'
 import { useSkin } from '../state/skin'
-import { usePrefs } from '../state/prefs'
+import { isBlack, usePrefs } from '../state/prefs'
 import { consumeDive } from './dive'
 import { motionHeld } from './hold'
 import { IcBack } from './icons'
@@ -30,6 +30,7 @@ export function BackBtn({ to }: { to: Route }) {
 export function SkinApplier() {
   const kind = useSkin((s) => s.kind)
   const { theme, mode, worldLook } = usePrefs()
+  const black = usePrefs(isBlack)
   const three = use3DPlanets()
   // with 3D planets, a world wears its 3D planet's colours (the catalogue loads in the background)
   const lab = useLabPlanet(kind ? String(kind) : null, three && worldLook)
@@ -39,7 +40,9 @@ export function SkinApplier() {
   useLayoutEffect(() => {
     if (!kind || !worldLook) return
     const el = document.documentElement
-    const vars = lab ? paletteFrom(labTones(lab), theme, mode) : paletteFor(theme, kind, mode)
+    const vars = { ...(lab ? paletteFrom(labTones(lab), theme, mode) : paletteFor(theme, kind, mode)) }
+    // pure black stays black inside a world too; the world still brings its colours
+    if (black) Object.assign(vars, { '--bg': '#000', '--bg2': '#000' })
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v)
     el.dataset.skin = String(kind)
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', vars['--bg'])
@@ -48,7 +51,7 @@ export function SkinApplier() {
       delete el.dataset.skin
       document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(el).getPropertyValue('--bg').trim())
     }
-  }, [kind, theme, mode, worldLook, lab])
+  }, [kind, theme, mode, worldLook, lab, black])
   return null
 }
 

@@ -9,7 +9,7 @@ import { runSync, useSync } from '../state/sync'
 import { install, isIOS, useInstall } from '../ui/install'
 import { useT } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
-import { firstName, MOTIONS, SPACES, THEMES, THEME_NAMES, usePrefs, type Lang, type Mode } from '../state/prefs'
+import { firstName, isBlack, MOTIONS, SPACES, THEMES, THEME_NAMES, usePrefs, type Lang, type Mode } from '../state/prefs'
 import { themeTransition } from '../ui/vt'
 import { IcDownload, IcUpload } from '../ui/icons'
 import { toast } from '../ui/kit'
@@ -110,7 +110,19 @@ export function Settings() {
           </div>
           <p className="note">{t(canChangeAppIcon ? 'logoNoteAndroid' : 'logoNote')}</p>
         </div>
-        <Choice label={t('mode')} value={prefs.mode} options={(['dark', 'light'] as Mode[]).map((m) => [m, t(m)])} onPick={(mode) => prefs.set({ mode })} />
+        {prefs.theme === 'cosmos' ? (
+          <>
+            <Choice
+              label={t('mode')}
+              value={isBlack(prefs) ? 'black' : prefs.mode}
+              options={(['dark', 'black', 'light'] as const).map((m) => [m, t(m)])}
+              onPick={(m) => prefs.set(m === 'black' ? { mode: 'dark', amoled: true } : { mode: m, amoled: false })}
+            />
+            {isBlack(prefs) && <p className="note">{t('blackNote')}</p>}
+          </>
+        ) : (
+          <Choice label={t('mode')} value={prefs.mode} options={(['dark', 'light'] as Mode[]).map((m) => [m, t(m)])} onPick={(mode) => prefs.set({ mode })} />
+        )}
         <Choice label={t('motion')} value={prefs.motion} options={MOTIONS.map((m) => [m, t(`m_${m}`)])} onPick={(motion) => prefs.set({ motion })} />
         <Choice label={t('language')} value={prefs.lang} options={[['ar', 'العربية'], ['en', 'English']] as [Lang, string][]} onPick={(lang) => prefs.set({ lang })} />
       </section>

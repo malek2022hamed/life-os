@@ -22,6 +22,8 @@ export const SPACES: SpaceKey[] = ['projects', 'learning', 'fitness', 'hobbies',
 interface Prefs {
   theme: Theme
   mode: Mode
+  /** Cosmos only, in dark mode: a pure black sky and pure black behind everything (AMOLED screens). */
+  amoled: boolean
   motion: Motion
   lang: Lang
   onboarded: boolean
@@ -57,6 +59,7 @@ export const usePrefs = create<Prefs>()(
     (set) => ({
       theme: 'cosmos',
       mode: 'dark',
+      amoled: false,
       motion: systemMotion(),
       lang: 'ar',
       onboarded: false,
@@ -94,11 +97,16 @@ export const usePrefs = create<Prefs>()(
   ),
 )
 
+/** Pure black is on: it only exists for Cosmos in dark mode. */
+export const isBlack = (p: Pick<Prefs, 'theme' | 'mode' | 'amoled'>) => p.amoled && p.theme === 'cosmos' && p.mode === 'dark'
+
 /** Mirrors preferences onto <html> so CSS tokens switch instantly. */
-export function applyPrefsToDocument(p: Pick<Prefs, 'theme' | 'mode' | 'motion' | 'lang'>) {
+export function applyPrefsToDocument(p: Pick<Prefs, 'theme' | 'mode' | 'amoled' | 'motion' | 'lang'>) {
   const el = document.documentElement
   el.dataset.theme = p.theme
   el.dataset.mode = p.mode
+  if (isBlack(p)) el.dataset.black = ''
+  else delete el.dataset.black
   el.dataset.motion = p.motion
   el.lang = p.lang
   el.dir = p.lang === 'ar' ? 'rtl' : 'ltr'

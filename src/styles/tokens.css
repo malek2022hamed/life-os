@@ -44,6 +44,15 @@ html[data-theme='cosmos'][data-mode='dark'] {
   --c-proj: #a78bfa;
   color-scheme: dark;
 }
+/* Pure black (AMOLED): black sky, nearly black cards, so the screen's pixels stay off. */
+html[data-theme='cosmos'][data-mode='dark'][data-black] {
+  --bg: #000;
+  --bg2: #000;
+  --surface: rgb(12 13 20 / 0.94);
+  --surface2: rgb(255 255 255 / 0.07);
+  --line: rgb(255 255 255 / 0.11);
+  --shadow: none;
+}
 html[data-theme='cosmos'][data-mode='light'] {
   --bg: #eceafb;
   --bg2: #d9d6f6;

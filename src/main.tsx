@@ -33,13 +33,16 @@ navigator.storage?.persist?.().catch(() => {})
 // first paint (from the offline cache, a few milliseconds), so no page shows the old colours first.
 const prefs = usePrefs.getState()
 const ready = want3D(prefs.planets3d) ? Promise.race([loadLabData(), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve()
-// The 3D planets' code is the biggest part of the app: start loading it now, alongside the data,
-// rather than when the first planet is drawn.
-if (want3D(prefs.planets3d)) void import('./ui/System3D').catch(() => {})
-void ready.then(() =>
+// The 3D planets' code is the biggest part of the app. With 3D on, fetch it once the first screen
+// is drawn (when the phone is idle), not when the first planet asks for it; never before the first
+// paint, so it doesn't slow the start.
+const load3D = () => void import('./ui/System3D').catch(() => {})
+const whenIdle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300))
+void ready.then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />
     </StrictMode>,
-  ),
-)
+  )
+  if (want3D(prefs.planets3d)) whenIdle(load3D)
+})

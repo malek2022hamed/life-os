@@ -9,6 +9,7 @@
     "build:native": "tsc -b && vite build --mode native && cap sync android",
     "lint": "oxlint",
     "preview": "vite preview",
+    "prebake": "node scripts/prebake-planets.mjs",
     "test": "vitest run",
     "typecheck": "tsc -b"
   },

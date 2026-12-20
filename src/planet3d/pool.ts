@@ -151,6 +151,7 @@ class Pool {
     if (entry.state === 'waiting') {
       entry.state = 'baking'
       this.queue.push(entry)
+      this.baker.preload(entry.preset, this.texFor(entry))
       void this.pump()
     } else if (entry.state === 'failed') queueMicrotask(o.onFail)
     else if (entry.state === 'ready') this.wake()
@@ -163,6 +164,14 @@ class Pool {
         this.collect()
       },
     }
+  }
+
+  /**
+   * Texture width for a look. Half the texture faces the viewer across the disc: 512 (the size
+   * shipped ready-made, see prebaked.ts) is sharp enough up to a disc about 260 device pixels wide.
+   */
+  private texFor(e: Entry) {
+    return e.px >= 4000 ? Math.min(QUALITY[this.quality].tex, 2048) : this.quality === 'low' || e.px < 260 ? 512 : 1024
   }
 
   /** Bakes looks one at a time, so a page full of new planets doesn't stall the phone. */
@@ -178,9 +187,7 @@ class Pool {
         continue
       }
       try {
-        // half the texture faces the viewer across the disc
-        const tex = e.px >= 4000 ? Math.min(QUALITY[this.quality].tex, 2048) : this.quality === 'low' || e.px < 100 ? 512 : 1024
-        const maps = await this.baker.bake(e.preset, tex)
+        const maps = await this.baker.bake(e.preset, this.texFor(e))
         const body = new PlanetBody(e.preset, e.px >= 4000 ? QUALITY[this.quality].segments : e.px > 200 ? [96, 48, 24] : [64, 32, 16], QUALITY[this.quality].detail)
         body.setMaps(maps)
         body.setLook(DEFAULT_LOOK)

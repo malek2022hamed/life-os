@@ -26,6 +26,7 @@ import {
 } from 'three'
 import { BAKE_FRAG, BAKE_VERT } from './bake.glsl'
 import { glowPeak, latLonToVec, type Accent, type PlanetPreset, type Stop, type Storm } from './presets'
+import { PREBAKED_WIDTH, loadPrebaked, preloadPrebaked, type MapName } from './prebaked'
 
 export type PlanetMaps = {
   albedo: Texture
@@ -234,8 +235,52 @@ export class PlanetBaker {
     u.uStormA.value = s.a; u.uStormB.value = s.b; u.uStormN.value = s.n
   }
 
-  /** Bakes every map the preset needs, at `width` x `width/2`. */
+  /** Starts getting the shipped maps of a planet that will be baked soon at this size. */
+  preload(p: PlanetPreset, width: number) {
+    if (width === PREBAKED_WIDTH) preloadPrebaked(p)
+  }
+
+  /**
+   * Every map the preset needs, at `width` x `width/2`: the shipped ones when the app has them for
+   * this look and size (see prebaked.ts), else baked here on the GPU.
+   */
   async bake(p: PlanetPreset, width: number, seed = p.seed): Promise<PlanetMaps> {
+    const t0 = performance.now()
+    if (width === PREBAKED_WIDTH && seed === p.seed) {
+      const m = await loadPrebaked(p, this.anisotropy)
+      if (m) {
+        const list = Object.values(m)
+        for (const t of list) this.renderer.initTexture(t)
+        return {
+          albedo: m.albedo!,
+          normal: m.normal!,
+          orm: m.orm!,
+          emissive: m.emissive ?? null,
+          clouds: m.clouds ?? null,
+          size: [width, width / 2],
+          bytes: Math.round(list.length * width * (width / 2) * 4 * (4 / 3)),
+          ms: Math.round(performance.now() - t0),
+          dispose: () => list.forEach((t) => t.dispose()),
+        }
+      }
+    }
+    const { targets, ms } = await this.bakeTargets(p, width, seed)
+    const all = Object.values(targets).filter((t): t is WebGLRenderTarget => !!t)
+    return {
+      albedo: targets.albedo!.texture,
+      normal: targets.normal!.texture,
+      orm: targets.orm!.texture,
+      emissive: targets.emissive?.texture ?? null,
+      clouds: targets.clouds?.texture ?? null,
+      size: [width, width / 2],
+      bytes: Math.round(all.length * width * (width / 2) * 4 * (4 / 3)),
+      ms,
+      dispose: () => all.forEach((t) => t.dispose()),
+    }
+  }
+
+  /** Bakes the maps on the GPU into render targets (which the caller then owns). */
+  async bakeTargets(p: PlanetPreset, width: number, seed = p.seed): Promise<{ targets: Partial<Record<MapName, WebGLRenderTarget>>; ms: number }> {
     const t0 = performance.now()
     const w = width, h = width / 2
     this.load({ ...p, seed })
@@ -285,18 +330,10 @@ export class PlanetBaker {
     mask?.dispose()
     this.uniforms.uHeight.value = null
     this.uniforms.uMask.value = null
-    const targets = [albedo, normal, orm, emissive, clouds].filter((t): t is WebGLRenderTarget => !!t)
-    return {
-      albedo: albedo.texture,
-      normal: normal.texture,
-      orm: orm.texture,
-      emissive: emissive?.texture ?? null,
-      clouds: clouds?.texture ?? null,
-      size: [w, h],
-      bytes: Math.round(targets.length * w * h * 4 * (4 / 3)),
-      ms: Math.round(performance.now() - t0),
-      dispose: () => targets.forEach((t) => t.dispose()),
-    }
+    const targets: Partial<Record<MapName, WebGLRenderTarget>> = { albedo, normal, orm }
+    if (emissive) targets.emissive = emissive
+    if (clouds) targets.clouds = clouds
+    return { targets, ms: Math.round(performance.now() - t0) }
   }
 
   /** The faint nebula behind the stars. */

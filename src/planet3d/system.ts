@@ -190,6 +190,7 @@ export class SolarSystem {
       if (p.state === 'waiting') {
         p.state = 'baking'
         this.queue.push(p)
+        this.baker.preload(p.item.preset, this.texSize)
       }
     }
     this.report()
@@ -266,6 +267,11 @@ export class SolarSystem {
     return out
   }
 
+  /** The planets' texture width (512 is shipped ready-made, see prebaked.ts). */
+  private get texSize() {
+    return this.quality === 'high' ? 1024 : 512
+  }
+
   /** Bakes the planets one at a time. */
   private async pump() {
     if (this.baking) return
@@ -275,7 +281,7 @@ export class SolarSystem {
       const p = this.queue.shift()!
       if (this.planets.get(p.item.key) !== p) continue
       try {
-        const maps = await this.baker.bake(p.item.preset, this.quality === 'high' ? 1024 : 512)
+        const maps = await this.baker.bake(p.item.preset, this.texSize)
         if (this.disposed || this.planets.get(p.item.key) !== p) {
           maps.dispose()
           continue
@@ -342,7 +348,7 @@ export class SolarSystem {
   /** In focus, the planet gets the device's best textures; the usual ones come back after. */
   private async sharpen(p: Planet) {
     const tex = QUALITY[this.quality].tex
-    if (tex <= (this.quality === 'high' ? 1024 : 512) || p.sharp) return
+    if (tex <= this.texSize || p.sharp) return
     try {
       const maps = await this.baker.bake(p.item.preset, tex)
       if (this.disposed || this.focusKey !== p.item.key || !p.body) return maps.dispose()

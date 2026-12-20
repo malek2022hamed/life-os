@@ -41,6 +41,16 @@ export default defineConfig(({ mode }) => ({
         // ...and the app's offline fallback must not answer for it
         navigateFallbackDenylist: [/planet-lab/],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        // The planets' ready-made textures (public/planets) are not in the install: each is kept
+        // the first time a planet is shown. Their names change with the look, so a kept one never
+        // goes stale.
+        runtimeCaching: [
+          {
+            urlPattern: /\/planets\/[a-z0-9-]+\.webp$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'planet-maps-v1', expiration: { maxEntries: 120 } },
+          },
+        ],
       },
     }),
     {

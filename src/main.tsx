@@ -33,6 +33,9 @@ navigator.storage?.persist?.().catch(() => {})
 // first paint (from the offline cache, a few milliseconds), so no page shows the old colours first.
 const prefs = usePrefs.getState()
 const ready = want3D(prefs.planets3d) ? Promise.race([loadLabData(), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve()
+// The 3D planets' code is the biggest part of the app: start loading it now, alongside the data,
+// rather than when the first planet is drawn.
+if (want3D(prefs.planets3d)) void import('./ui/System3D').catch(() => {})
 void ready.then(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

@@ -63,7 +63,7 @@ export function Notes() {
                   {!x.done_at && (
                     <button
                       type="button"
-                      className="task-star"
+                      className="task-star pin"
                       aria-pressed={!!x.home}
                       aria-label={x.home ? t('unpinToday') : t('pinToday')}
                       title={x.home ? t('unpinToday') : t('pinToday')}

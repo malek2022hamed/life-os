@@ -974,15 +974,18 @@ html[data-theme='pixel'] .p3d-canvas canvas, html[data-theme='pixel'] .explorer-
 .timeline { scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent; }
 
 /* ---------- General planet: priority, pinned to Today, notes ---------- */
-.prio-1 { --pc: var(--pri); } .prio-2 { --pc: var(--glow); } .prio-3 { --pc: var(--danger); }
+/* Fixed colours, like the detail kinds: a planet's skin must not change what "high" looks like. */
+.prio-1 { --pc: #60a5fa; } .prio-2 { --pc: #f5a524; } .prio-3 { --pc: #ff5d73; }
+.task-star.pin[aria-pressed='true'] { color: var(--pri-ink); background: var(--pri); border-radius: 50%; }
+html[data-theme='pixel'] .task-star.pin[aria-pressed='true'] { border-radius: 0; }
 .prio-mark { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 22%, transparent); }
 html[data-theme='pixel'] .prio-mark, html[data-theme='pixel'] .prio-dot { border-radius: 0; }
 .prio-pill { display: inline-flex; align-items: center; gap: 6px; }
 .prio-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pc); }
-.prio-pill[aria-pressed='true'] .prio-dot { background: currentColor; }
+.prio-pill[aria-pressed='true'] .prio-dot { box-shadow: 0 0 0 2px var(--pri-ink); }
 .pin-toggle { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; }
 .pin-toggle svg { width: 16px; height: 16px; }
-.pinned-ic { display: inline-grid; color: var(--glow); flex: none; }
+.pinned-ic { display: inline-grid; color: var(--pri); flex: none; }
 .pinned-ic svg { width: 14px; height: 14px; }
 .clamp1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task .title .row { min-width: 0; }

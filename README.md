@@ -20,7 +20,9 @@ npm run preview    # serve the build on http://localhost:4173
 
 - Opens empty on first run (or with one labelled example project).
 - **Today:** main thing for the day (+ start focus), today's calendar blocks, today's routine, next learning step, open tasks.
-- **Projects & tasks:** status, "stopped at", due date, inline edit, two-tap delete.
+- **Pinned to Today:** pin any to-do or note to Today, move items up and down, or sort them by priority in one tap. Change priority, text and links from Today itself.
+- **To-dos & notes (the General planet):** general to-dos (tasks with no project) and notes, each with a priority (none / low / medium / high), "pin to Today" and links to any project, world or item.
+- **Projects & tasks:** status, "stopped at", due date, inline edit, two-tap delete; each task also has priority, pin to Today and links (the ⋯ button).
 - **Focus:** timer from timestamps (correct after reloads and sleep), pause/resume, planned or open-ended, end note becomes the project/path "stopped at". A bar above the tabs shows the running session everywhere.
 - **Calendar:** Saturday-first week strip, day timeline, add/move/resize/complete blocks (moving updates the same record), the day's sessions.
 - **Learning:** paths → phases → steps (type, minutes, link), progress, next step, focus on a step.
@@ -32,7 +34,7 @@ npm run preview    # serve the build on http://localhost:4173
 - **Theme skins:** Pixel (hard shadows, coloured card bars, step animations, pixelated surfaces) and Neon Drive (glow, buzzing edges, flicker entrances, gradient titles, striped sun). Theme switch spreads from the tap point; tab changes use each theme's own transition (View Transitions API, off with reduced motion).
 - **Hobbies:** 14 templates (music, drawing, reading, photography, cooking, gaming, writing, language, running, gardening, chess, films, crafts, custom). Each has its own planet look, sections (skills, pieces, recipes, gear…) with tap-to-add suggestions, session ideas, days, an optional weekly goal, time log and focus.
 - **Library:** books, courses, videos, articles, podcasts, films, series, games: status (queued / in progress / done / dropped), progress with units, dates set automatically, links, focus and time log.
-- **Links:** connect any project, path, routine, hobby, library item, world or space to any other. Links show on both sides and as lines between planets in the orbit.
+- **Links:** connect any project, path, routine, hobby, library item, to-do, note, world or space to any other. Links show on both sides and as lines between planets in the orbit.
 - **Insights:** time per planet over 7 / 30 / 90 days and plain patterns (evening/morning sessions, longest session, busiest day). Descriptive only: no scores. Weekly review with three questions, kept per week.
 - **Google account (optional):** sign in with Google to keep a copy in your own Drive (hidden app-data folder) and restore it on any device, including from the welcome screen. Saves automatically while the app is open (after changes, on leave/return, every 5 min). Without a server there is no refresh token, so about once an hour Google needs one tap: a small banner asks for it. Needs a Client ID (`VITE_GOOGLE_CLIENT_ID`, a repository variable for the Pages build): see `../docs/setup-google-sync.md`.
 - **Install as an app:** Settings → App installs it (Chrome/Edge on Android, Windows, Mac); on iPhone use Safari → Share → Add to Home Screen. Opens on its own and works offline.

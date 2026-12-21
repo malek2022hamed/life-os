@@ -9,6 +9,7 @@ import { Focus } from './screens/Focus'
 import { Hobbies, HobbyPage } from './screens/Hobbies'
 import { Insights } from './screens/Insights'
 import { Notes } from './screens/Notes'
+import { Tasks } from './screens/Tasks'
 import { Library, MediaPage } from './screens/Library'
 import { Learning, PathPage } from './screens/Learning'
 import { Onboarding } from './screens/Onboarding'
@@ -19,8 +20,9 @@ import { Projects } from './screens/Projects'
 import { Settings } from './screens/Settings'
 import { Today } from './screens/Today'
 import { RepoProvider, useLive, useRepo } from './state/data'
-import { usePrefs } from './state/prefs'
-import { IcCalendar, IcPlus, IcSettings, IcSpaces, IcToday } from './ui/icons'
+import { usePrefs, type DockKey } from './state/prefs'
+import { IcPlus, IcSettings, IcSpaces, IcToday } from './ui/icons'
+import { DOCK } from './ui/dock'
 import { Sheet, ToastHost } from './ui/kit'
 import { go, tabOf, useRoute } from './ui/router'
 import { DiveLayer } from './ui/dive'
@@ -33,6 +35,7 @@ import { FaviconSync, Logo } from './brand/Logo'
 
 // with three.js: loaded only when opened
 const Explorer = lazy(() => import('./screens/Explorer'))
+const NoteEditor = lazy(() => import('./screens/NoteEditor'))
 
 const DEVICE_KEY = 'lifeos-device'
 function deviceId() {
@@ -123,7 +126,9 @@ function Shell() {
   const t = useT()
   const route = useRoute()
   const [adding, setAdding] = useState<null | 'task' | 'project'>(null)
-  const cur = tabOf(route)
+  const dockPref = usePrefs((p) => p.dock)
+  const dock = dockPref.filter((k, i): k is Exclude<DockKey, 'none'> => k !== 'none' && k in DOCK && dockPref.indexOf(k) === i).map((key) => ({ key, ...DOCK[key] }))
+  const cur = tabOf(route, dock)
   const pageKey = 'id' in route ? `${route.name}:${route.id}` : route.name + ('day' in route ? route.day ?? '' : '')
 
   useEffect(() => {
@@ -150,7 +155,13 @@ function Shell() {
         {route.name === 'library' && <Library />}
         {route.name === 'media' && <MediaPage id={route.id} />}
         {route.name === 'insights' && <Insights />}
-        {route.name === 'notes' && <Notes />}
+        {route.name === 'notes' && <Notes key={route.folder ?? ''} folder={route.folder} />}
+        {route.name === 'note' && (
+          <Suspense fallback={null}>
+            <NoteEditor key={route.id} id={route.id} />
+          </Suspense>
+        )}
+        {route.name === 'tasks' && <Tasks view={route.view} />}
         {route.name === 'planets' && (
           <Suspense fallback={null}>
             <Explorer forKind={route.for} />
@@ -167,11 +178,14 @@ function Shell() {
           <span>NOUS</span>
         </span>
         <Tab label={t('today')} on={cur === 'today'} onClick={() => tabTransition(() => go({ name: 'today' }))} icon={<IcToday />} />
-        <Tab label={t('calendar')} on={cur === 'calendar'} onClick={() => tabTransition(() => go({ name: 'calendar' }))} icon={<IcCalendar />} />
-        <button className="fab" aria-label={t('add')} onClick={() => setAdding('task')}>
-          <IcPlus />
-        </button>
+        {dock[0] && <Tab label={t(dock[0].label)} on={cur === dock[0].key} onClick={() => tabTransition(() => go(dock[0].route))} icon={dock[0].icon} />}
         <Tab label={t('spaces')} on={cur === 'spaces'} onClick={() => tabTransition(() => go({ name: 'spaces' }))} icon={<IcSpaces />} />
+        {dock[1] && <Tab label={t(dock[1].label)} on={cur === dock[1].key} onClick={() => tabTransition(() => go(dock[1].route))} icon={dock[1].icon} />}
+        {route.name !== 'note' && (
+          <button className="fab" aria-label={t('add')} onClick={() => setAdding('task')}>
+            <IcPlus />
+          </button>
+        )}
         <Tab label={t('settings')} on={cur === 'settings'} onClick={() => tabTransition(() => go({ name: 'settings' }))} icon={<IcSettings />} />
       </nav>
 
@@ -217,6 +231,16 @@ function QuickAdd({ initial, projectId, onClose }: { initial: 'task' | 'project'
       <div className="pills">
         <button className="pill" aria-pressed={kind === 'task'} onClick={() => setKind('task')}>{t('quickTask')}</button>
         <button className="pill" aria-pressed={kind === 'project'} onClick={() => setKind('project')}>{t('newProject')}</button>
+        <button
+          className="pill"
+          onClick={async () => {
+            const id = await repo.newNote(null)
+            onClose()
+            go({ name: 'note', id })
+          }}
+        >
+          {t('newNote')}
+        </button>
       </div>
       <form className="stack" onSubmit={submit}>
         <input

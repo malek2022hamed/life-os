@@ -6,7 +6,7 @@ import { activeMs, type Session } from '../types'
 export const NODE_TYPES = ['project', 'path', 'routine', 'hobby', 'media', 'world', 'space', 'task', 'note'] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 /** Built-in spaces that have a planet but no row. */
-export const SPACE_KEYS = ['projects', 'learning', 'fitness', 'hobbies', 'library', 'focus', 'calendar', 'insights', 'notes'] as const
+export const SPACE_KEYS = ['projects', 'learning', 'fitness', 'hobbies', 'library', 'focus', 'calendar', 'insights', 'notes', 'tasks'] as const
 export type SpaceKey = (typeof SPACE_KEYS)[number]
 /** Which built-in space an item lives in when it is not inside a user world. */
 export const SPACE_OF: Record<Exclude<NodeType, 'world' | 'space'>, SpaceKey> = {
@@ -15,7 +15,7 @@ export const SPACE_OF: Record<Exclude<NodeType, 'world' | 'space'>, SpaceKey> = 
   routine: 'fitness',
   hobby: 'hobbies',
   media: 'library',
-  task: 'notes',
+  task: 'tasks',
   note: 'notes',
 }
 

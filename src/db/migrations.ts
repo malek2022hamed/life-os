@@ -307,4 +307,49 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX notes_live ON notes (deleted_at, sort);
   CREATE INDEX tasks_home ON tasks (home, deleted_at);
   `,
+  // 0.10: folders for notes, rich note content, attachments, task lists and due dates.
+  `
+  CREATE TABLE folders (
+    id          TEXT PRIMARY KEY,
+    parent_id   TEXT,
+    title       TEXT NOT NULL,
+    sort        REAL NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  CREATE INDEX folders_live ON folders (deleted_at, parent_id);
+  ALTER TABLE notes ADD COLUMN folder_id TEXT;
+  ALTER TABLE notes ADD COLUMN doc TEXT NOT NULL DEFAULT '';
+  ALTER TABLE notes ADD COLUMN edited_at INTEGER NOT NULL DEFAULT 0;
+  UPDATE notes SET edited_at = created_at;
+  CREATE INDEX notes_folder ON notes (folder_id, deleted_at);
+  CREATE TABLE files (
+    id          TEXT PRIMARY KEY,
+    note_id     TEXT,
+    name        TEXT NOT NULL DEFAULT '',
+    mime        TEXT NOT NULL DEFAULT '',
+    size        INTEGER NOT NULL DEFAULT 0,
+    data        TEXT NOT NULL DEFAULT '',
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  CREATE INDEX files_note ON files (note_id, deleted_at);
+  CREATE TABLE task_lists (
+    id          TEXT PRIMARY KEY,
+    title       TEXT NOT NULL,
+    color       TEXT NOT NULL DEFAULT '',
+    sort        REAL NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  ALTER TABLE tasks ADD COLUMN list_id TEXT;
+  ALTER TABLE tasks ADD COLUMN due_date TEXT;
+  CREATE INDEX tasks_due ON tasks (due_date, deleted_at);
+  `,
 ]

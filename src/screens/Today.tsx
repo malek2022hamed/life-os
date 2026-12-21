@@ -8,6 +8,7 @@ import { ItemSheet, PriorityMark } from '../ui/ItemSheet'
 import { Check, Empty, Sheet } from '../ui/kit'
 import { TaskRow } from '../ui/TaskRow'
 import { startFocus } from '../ui/session'
+import { go } from '../ui/router'
 
 const SHOW = 7
 
@@ -102,7 +103,7 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
               </div>
               <ul className="tasks">
                 {pinned.map((x, i) => (
-                  <PinnedRow key={x.kind + x.id} x={x} first={i === 0} last={i === pinned.length - 1} onOpen={() => setEditing({ kind: x.kind, id: x.id })} />
+                  <PinnedRow key={x.kind + x.id} x={x} first={i === 0} last={i === pinned.length - 1} onOpen={() => (x.kind === 'note' ? go({ name: 'note', id: x.id }) : setEditing({ kind: x.kind, id: x.id }))} />
                 ))}
               </ul>
               {pinned.length > 1 && <p className="muted small" style={{ margin: 0 }}>{t('pinnedTodayHint')}</p>}

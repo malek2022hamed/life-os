@@ -1,5 +1,5 @@
 // Export, import and sync-merge of everything the user owns.
-import { SYNC_TABLES, T, type Ctx } from '../core'
+import { LOCAL_TABLES, SYNC_TABLES, T, type Ctx } from '../core'
 import { MIGRATIONS } from '../migrations'
 import type { Param, Row, Stmt } from '../types'
 
@@ -10,7 +10,9 @@ export interface ExportFile {
   tables: Record<string, Row[]>
 }
 
-const ALL_TABLES = [...SYNC_TABLES, T.meta]
+const ALL_TABLES = [...SYNC_TABLES, ...LOCAL_TABLES, T.meta]
+/** What Drive sync uploads: everything but attachments. */
+const SYNC_EXPORT = [...SYNC_TABLES, T.meta]
 
 export function data(c: Ctx) {
   const colCache = new Map<string, string[]>()
@@ -73,13 +75,15 @@ export function data(c: Ctx) {
       }
     },
 
-    async exportAll(): Promise<ExportFile> {
-      const res = await c.db.batch(ALL_TABLES.map((t) => ({ sql: `SELECT * FROM ${t}` })))
+    /** Everything, for a backup file. `forSync` leaves attachments out (Drive sync stays small). */
+    async exportAll(opts: { forSync?: boolean } = {}): Promise<ExportFile> {
+      const list = opts.forSync ? SYNC_EXPORT : ALL_TABLES
+      const res = await c.db.batch(list.map((t) => ({ sql: `SELECT * FROM ${t}` })))
       return {
         app: 'life-os',
         schema: MIGRATIONS.length,
         exported_at: new Date(c.clock()).toISOString(),
-        tables: Object.fromEntries(ALL_TABLES.map((t, i) => [t, res[i]])),
+        tables: Object.fromEntries(list.map((t, i) => [t, res[i]])),
       }
     },
 

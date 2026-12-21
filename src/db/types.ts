@@ -44,6 +44,10 @@ export interface Task {
   /** 1 when it is shown on the Today page. */
   home: number
   home_sort: number
+  /** A general to-do's list (null = Inbox). */
+  list_id?: string | null
+  /** YYYY-MM-DD, or null. */
+  due_date?: string | null
 }
 
 export interface Session {

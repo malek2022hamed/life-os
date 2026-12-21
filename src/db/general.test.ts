@@ -83,9 +83,8 @@ describe('general to-dos and notes', () => {
     expect((await repo.linksOf('project', p)).map((x) => [x.type, x.title])).toEqual([['note', 'Lyrics idea']])
     expect((await repo.linksOf('note', n)).map((x) => x.title)).toEqual(['Album'])
     const edges = await repo.worldEdges()
-    expect(edges).toHaveLength(1)
-    expect([edges[0].a, edges[0].b].sort()).toEqual([music, 'notes'].sort())
-    expect(edges[0].n).toBe(2)
+    // since 0.10 a to-do belongs to the Tasks planet and a note to the Notes planet
+    expect(edges.map((e) => [[e.a, e.b].sort().join('|'), e.n]).sort()).toEqual([[[music, 'notes'].sort().join('|'), 1], [[music, 'tasks'].sort().join('|'), 1]].sort())
     await repo.deleteNote(n)
     expect(await repo.linksOf('project', p)).toEqual([])
   })

@@ -23,10 +23,16 @@ export const T = {
   links: 'links',
   reviews: 'reviews',
   notes: 'notes',
+  folders: 'folders',
+  files: 'files',
+  taskLists: 'task_lists',
 } as const
 
 /** Parents before children: the order rows are inserted on import and merge. */
-export const SYNC_TABLES = [T.worlds, T.projects, T.tasks, T.paths, T.phases, T.steps, T.routines, T.exercises, T.sessions, T.sets, T.blocks, T.entries, T.hobbies, T.hobbyItems, T.media, T.links, T.reviews, T.notes] as const
+export const SYNC_TABLES = [T.worlds, T.taskLists, T.projects, T.tasks, T.paths, T.phases, T.steps, T.routines, T.exercises, T.sessions, T.sets, T.blocks, T.entries, T.hobbies, T.hobbyItems, T.media, T.links, T.reviews, T.folders, T.notes] as const
+
+/** Kept on the device: in backups and the Export Center, but not in Drive sync (attachments can be large). */
+export const LOCAL_TABLES = [T.files] as const
 
 export type Ctx = ReturnType<typeof createCtx>
 

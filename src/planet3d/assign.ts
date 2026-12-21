@@ -13,6 +13,7 @@ const SPACES: Record<string, string> = {
   library: 'titania-dream', // Fantasy · Inspiration
   insights: 'sedna-depth', // Depth · Introspection
   notes: 'europa-ice', // Clarity · Focus
+  tasks: 'mars-inferno', // Courage · Action
   settings: 'mercury-swift', // Speed · Efficiency
 }
 

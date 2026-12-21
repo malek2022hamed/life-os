@@ -9,9 +9,10 @@ import { runSync, useSync } from '../state/sync'
 import { install, isIOS, useInstall } from '../ui/install'
 import { useT } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
-import { firstName, isBlack, MOTIONS, SPACES, THEMES, THEME_NAMES, usePrefs, type Lang, type Mode } from '../state/prefs'
+import { firstName, isBlack, MOTIONS, SPACES, THEMES, THEME_NAMES, usePrefs, type DockKey, type Lang, type Mode } from '../state/prefs'
 import { themeTransition } from '../ui/vt'
-import { IcDownload, IcUpload } from '../ui/icons'
+import { IcDownload, IcSettings, IcSpaces, IcToday, IcUpload } from '../ui/icons'
+import { DOCK, DOCK_KEYS } from '../ui/dock'
 import { toast } from '../ui/kit'
 
 
@@ -162,6 +163,40 @@ export function Settings() {
               if (f) doImport(f)
             }}
           />
+        </div>
+      </section>
+
+      <section className="card set-group">
+        <h2 className="h2">{t('dockTitle')}</h2>
+        <p className="muted small" style={{ margin: 0 }}>{t('dockHint')}</p>
+        <div className="dock-pick">
+          {([0, 1] as const).map((i) => (
+            <label key={i} className="field">
+              <span>{t(i === 0 ? 'dockSlot1' : 'dockSlot2')}</span>
+              <select
+                className="input"
+                value={prefs.dock[i]}
+                onChange={(e) => {
+                  const next = [...prefs.dock] as [DockKey, DockKey]
+                  next[i] = e.target.value as DockKey
+                  if (next[i] !== 'none' && next[i] === next[1 - i]) next[1 - i] = prefs.dock[i]
+                  prefs.set({ dock: next })
+                }}
+              >
+                {DOCK_KEYS.map((k) => (
+                  <option key={k} value={k}>{t(DOCK[k].label)}</option>
+                ))}
+                <option value="none">{t('dockNone')}</option>
+              </select>
+            </label>
+          ))}
+        </div>
+        <div className="dock-preview" aria-hidden="true">
+          <span><IcToday />{t('today')}</span>
+          {prefs.dock[0] !== 'none' && <span className="mine">{DOCK[prefs.dock[0]].icon}{t(DOCK[prefs.dock[0]].label)}</span>}
+          <span><IcSpaces />{t('spaces')}</span>
+          {prefs.dock[1] !== 'none' && <span className="mine">{DOCK[prefs.dock[1]].icon}{t(DOCK[prefs.dock[1]].label)}</span>}
+          <span><IcSettings />{t('settings')}</span>
         </div>
       </section>
 

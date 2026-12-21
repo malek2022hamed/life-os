@@ -16,8 +16,10 @@ export const MOTIONS: Motion[] = ['expressive', 'balanced', 'subtle', 'reduced']
 export const PREFS_KEY = 'lifeos-prefs'
 /** First word of a Google display name, used for the greeting. */
 export const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? ''
-export type SpaceKey = 'projects' | 'learning' | 'fitness' | 'hobbies' | 'library' | 'insights' | 'notes'
-export const SPACES: SpaceKey[] = ['notes', 'projects', 'learning', 'fitness', 'hobbies', 'library', 'insights']
+export type DockKey = 'calendar' | 'tasks' | 'notes' | 'projects' | 'focus' | 'learning' | 'fitness' | 'hobbies' | 'library' | 'insights' | 'none'
+export type CalView = 'day' | 'week' | 'month' | 'year'
+export type SpaceKey = 'projects' | 'learning' | 'fitness' | 'hobbies' | 'library' | 'insights' | 'notes' | 'tasks'
+export const SPACES: SpaceKey[] = ['tasks', 'notes', 'projects', 'learning', 'fitness', 'hobbies', 'library', 'insights']
 
 interface Prefs {
   theme: Theme
@@ -33,6 +35,10 @@ interface Prefs {
   tourSeen: boolean
   lastExport: number | null
   spaces: Record<SpaceKey, boolean>
+  /** The two bottom-bar buttons you choose (Today, Worlds and Settings are always there). */
+  dock: [DockKey, DockKey]
+  /** The calendar's last view. */
+  calView: CalView
   planets: boolean
   /** Realistic 3D planets where the app has them: auto (capable devices, not the Pixel theme), on or off. */
   planets3d: 'auto' | 'on' | 'off'
@@ -66,7 +72,9 @@ export const usePrefs = create<Prefs>()(
       name: '',
       tourSeen: false,
       lastExport: null,
-      spaces: { projects: true, learning: true, fitness: true, hobbies: true, library: true, insights: true, notes: true },
+      spaces: { projects: true, learning: true, fitness: true, hobbies: true, library: true, insights: true, notes: true, tasks: true },
+      dock: ['calendar', 'tasks'],
+      calView: 'month',
       planets: true,
       planets3d: 'auto',
       planetOf: {},

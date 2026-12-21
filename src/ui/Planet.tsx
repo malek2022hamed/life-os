@@ -10,7 +10,7 @@ import { use3DPlanets } from './use3d'
 import { usePrefs, type Theme } from '../state/prefs'
 import { motionHeld } from './hold'
 
-export type BuiltinKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'focus' | 'settings' | 'hobbies' | 'library' | 'insights' | 'notes'
+export type BuiltinKind = 'projects' | 'learning' | 'fitness' | 'calendar' | 'focus' | 'settings' | 'hobbies' | 'library' | 'insights' | 'notes' | 'tasks'
 export type PlanetKind = BuiltinKind | WorldStyle | LabStyle
 
 type Stop = [number, string]
@@ -92,6 +92,7 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     library: { stops: [[0, '#1c1300'], [0.4, '#7a5a12'], [0.55, '#f5c76b'], [0.62, '#2f9e8f'], [0.8, '#fde68a'], [1, '#fffbeb']], freq: 3.6, warp: 0.8, atm: '#f5c76b', spin: 0.02 },
     insights: { stops: [[0, '#2a0618'], [0.45, '#9d174d'], [0.6, '#f472b6'], [0.75, '#fbcfe8'], [1, '#fff']], freq: 1.6, bands: 6, warp: 1.8, atm: '#f472b6', spin: 0.028 },
     notes: { stops: [[0, '#0f1b2e'], [0.45, '#3f6a8a'], [0.6, '#9fd8cb'], [0.75, '#f1f5d8'], [1, '#fff']], freq: 1.8, bands: 4, warp: 1.4, atm: '#9fd8cb', spin: 0.022 },
+    tasks: { stops: [[0, '#0b2a1a'], [0.42, '#15803d'], [0.58, '#4ade80'], [0.74, '#d9f99d'], [1, '#fff']], freq: 2.6, bands: 3, warp: 1.1, atm: '#4ade80', spin: 0.024 },
   },
   pixel: {
     projects: { stops: [[0, '#5b1050'], [0.5, '#ff4fd8'], [0.7, '#ffb3f0'], [1, '#fff']], freq: 3, ring: '#ffd25a', atm: '#ff4fd8', spin: 0.02 },
@@ -104,6 +105,7 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     library: { stops: [[0, '#2b2466'], [0.5, '#b9a6ff'], [0.62, '#ffd25a'], [1, '#fff']], freq: 3, atm: '#b9a6ff', spin: 0.02 },
     insights: { stops: [[0, '#5a0f14'], [0.5, '#ff7a7a'], [0.7, '#ffd0d0'], [1, '#fff']], freq: 1.4, bands: 5, atm: '#ff7a7a', spin: 0.028 },
     notes: { stops: [[0, '#1e5a3a'], [0.5, '#3df59a'], [0.72, '#fff8e7'], [1, '#fff']], freq: 2.4, atm: '#3df59a', spin: 0.022 },
+    tasks: { stops: [[0, '#0b3a7a'], [0.5, '#5bc0ff'], [0.72, '#f2f0e6'], [1, '#fff']], freq: 2.6, bands: 3, atm: '#5bc0ff', spin: 0.024 },
   },
   neon: {
     projects: { stops: [[0, '#1a0b24'], [0.5, '#ff5ca8'], [0.65, '#ffb3d6'], [1, '#fff']], freq: 2.6, warp: 1.4, ring: '#00f0ff', atm: '#ff5ca8', spin: 0.018 },
@@ -116,15 +118,16 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     library: { stops: [[0, '#1a1600'], [0.5, '#c9a800'], [0.66, '#ffe66b'], [1, '#fffbe0']], freq: 1.2, bands: 9, warp: 0.6, atm: '#ffe66b', spin: 0.02 },
     insights: { stops: [[0, '#2a0a00'], [0.5, '#ff5c3d'], [0.68, '#ff8c6b'], [1, '#fff']], freq: 1.6, bands: 7, warp: 1.6, atm: '#ff8c6b', spin: 0.028 },
     notes: { stops: [[0, '#001a14'], [0.5, '#00c98d'], [0.68, '#7dffd0'], [1, '#f0fff8']], freq: 1.6, bands: 6, warp: 1.2, atm: '#7dffd0', spin: 0.022 },
+    tasks: { stops: [[0, '#001433'], [0.5, '#3d7bff'], [0.68, '#9ec0ff'], [1, '#f0f6ff']], freq: 2.2, bands: 5, warp: 1.3, atm: '#9ec0ff', spin: 0.024 },
   },
   // The two dark themes take their built-in planets from the worlds above.
   eclipse: {
     projects: WORLD.eclipse, learning: WORLD.astral, fitness: WORLD.wrath, calendar: WORLD.paradise, focus: WORLD.abyss,
-    settings: WORLD.iron, hobbies: WORLD.sigil, library: WORLD.bone, insights: WORLD.styx, notes: WORLD.ovum,
+    settings: WORLD.iron, hobbies: WORLD.sigil, library: WORLD.bone, insights: WORLD.styx, notes: WORLD.ovum, tasks: WORLD.astral,
   },
   sanctum: {
     projects: WORLD.cathedral, learning: WORLD.twinmoon, fitness: WORLD.miracle, calendar: WORLD.bell, focus: WORLD.ink,
-    settings: WORLD.guilt, hobbies: WORLD.grief, library: WORLD.ossuary, insights: WORLD.altar, notes: WORLD.penance,
+    settings: WORLD.guilt, hobbies: WORLD.grief, library: WORLD.ossuary, insights: WORLD.altar, notes: WORLD.penance, tasks: WORLD.bell,
   },
 }
 export const styleOf = (theme: Theme, kind: PlanetKind): Style =>

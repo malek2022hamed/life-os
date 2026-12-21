@@ -44,7 +44,8 @@ export function Spaces() {
     spaces.hobbies && { key: 'hobbies', kind: 'hobbies', label: t('hobbies'), route: { name: 'hobbies' }, stat: String(hobbies.length) },
     { key: 'calendar', kind: 'calendar', label: t('calendar'), route: { name: 'calendar' }, stat: String(c.blocks) },
     spaces.library && { key: 'library', kind: 'library', label: t('library'), route: { name: 'library' }, stat: reading ? `${reading} · ${media.length}` : String(media.length) },
-    spaces.notes && { key: 'notes', kind: 'notes', label: t('notes'), route: { name: 'notes' }, stat: `${todos} · ${c.notes}` },
+    spaces.tasks && { key: 'tasks', kind: 'tasks', label: t('tasks'), route: { name: 'tasks' }, stat: String(todos) },
+    spaces.notes && { key: 'notes', kind: 'notes', label: t('notes'), route: { name: 'notes' }, stat: String(c.notes) },
     spaces.insights && { key: 'insights', kind: 'insights', label: t('insights'), route: { name: 'insights' }, stat: String(c.sessions) },
     ...worlds.map((w): Body => ({ key: w.id, kind: w.style, label: w.title, route: { name: 'world', id: w.id }, stat: t('items', { n: w.items }) })),
   ].filter(Boolean) as Body[]

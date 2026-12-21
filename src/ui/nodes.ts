@@ -20,8 +20,8 @@ export function nodeRoute(type: NodeType, id: string, extra?: string | null): Ro
     case 'hobby': return { name: 'hobby', id }
     case 'media': return { name: 'media', id }
     case 'world': return { name: 'world', id }
-    case 'note': return { name: 'notes' }
-    case 'task': return extra ? { name: 'project', id: extra } : { name: 'notes' }
+    case 'note': return { name: 'note', id }
+    case 'task': return extra ? { name: 'project', id: extra } : { name: 'tasks' }
     default: return { name: id as 'projects' }
   }
 }

@@ -2,7 +2,8 @@
 // planet, from a project's task list and from the Today page, so the same controls work everywhere.
 import { useEffect, useState } from 'react'
 import { PRIORITIES, T, type HomeKind } from '../db/repo'
-import { useT, type Key } from '../lib/i18n'
+import { addDays } from '../lib/days'
+import { localDay, useT, type Key } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
 import { IcPin } from './icons'
 import { ConfirmButton, Sheet, toast } from './kit'
@@ -39,10 +40,10 @@ export function ItemSheet({ kind, id: startId, onClose }: { kind: HomeKind; id?:
       if (!id) return null
       if (kind === 'task') {
         const x = await r.getTask(id)
-        return x && { title: x.title, body: x.notes, priority: x.priority, home: !!x.home, project: x.project_title }
+        return x && { title: x.title, body: x.notes, priority: x.priority, home: !!x.home, project: x.project_title, general: !x.project_id, list: x.list_id ?? null, due: x.due_date ?? null }
       }
       const n = await r.getNote(id)
-      return n && { title: n.title, body: n.body, priority: n.priority, home: !!n.home, project: null }
+      return n && { title: n.title, body: n.body, priority: n.priority, home: !!n.home, project: null, general: false, list: null, due: null }
     },
     [T.tasks, T.notes, T.projects],
     [kind, id],
@@ -127,6 +128,7 @@ export function ItemSheet({ kind, id: startId, onClose }: { kind: HomeKind; id?:
         >
           <IcPin /> {home ? t('onToday') : t('pinToday')}
         </button>
+        {kind === 'task' && id && item && <TaskPlan id={id} general={item.general} list={item.list} due={item.due} />}
         <button className="btn pri block" disabled={empty}>{isNew ? t('add') : t('save')}</button>
       </form>
       {id && <LinksCard type={kind} id={id} />}
@@ -143,5 +145,47 @@ export function ItemSheet({ kind, id: startId, onClose }: { kind: HomeKind; id?:
         </ConfirmButton>
       )}
     </Sheet>
+  )
+}
+
+/** Due date and list for a task (a list only for general to-dos). Saves at once. */
+function TaskPlan({ id, general, list, due }: { id: string; general: boolean; list: string | null; due: string | null }) {
+  const t = useT()
+  const repo = useRepo()
+  const lists = useLive((r) => r.listTaskLists(), [T.taskLists])
+  const today = localDay()
+  const quick: [Key, string | null][] = [
+    ['dueToday', today],
+    ['dueTomorrow', addDays(today, 1)],
+    ['dueNextWeek', addDays(today, 7)],
+    ['dueNone', null],
+  ]
+  return (
+    <>
+      <div className="field">
+        <span>{t('dueDate')}</span>
+        <div className="row wrap" style={{ gap: 8 }}>
+          <input className="input" type="date" value={due ?? ''} style={{ maxWidth: 180 }} aria-label={t('dueDate')} onChange={(e) => repo.setDue(id, e.target.value || null)} />
+          <div className="pills">
+            {quick.map(([k, d]) => (
+              <button key={k} type="button" className="pill sm" aria-pressed={due === d} onClick={() => repo.setDue(id, d)}>
+                {t(k)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      {general && lists && (
+        <label className="field">
+          <span>{t('taskList')}</span>
+          <select className="input" value={list ?? ''} onChange={(e) => repo.setTaskList(id, e.target.value || null)}>
+            <option value="">{t('inbox')}</option>
+            {lists.map((l) => (
+              <option key={l.id} value={l.id}>{l.title}</option>
+            ))}
+          </select>
+        </label>
+      )}
+    </>
   )
 }

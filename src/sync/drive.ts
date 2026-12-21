@@ -160,7 +160,7 @@ export async function syncNow(repo: Repo, opts: { interactive?: boolean; hint?: 
     const remote = await (await api(`/files/${id}?alt=media`)).json()
     read = await repo.mergeAll(remote)
   }
-  const body = JSON.stringify(await repo.exportAll())
+  const body = JSON.stringify(await repo.exportAll({ forSync: true }))
   if (id) {
     await api(`/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }, UPLOAD)
   } else {

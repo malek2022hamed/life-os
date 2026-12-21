@@ -74,7 +74,7 @@ export function general(c: Ctx) {
 
     getTask: (id: string) =>
       c.one<Task & { project_title: string | null }>(
-        `SELECT t.id,t.project_id,t.title,t.notes,t.done_at,t.sort,t.created_at,t.updated_at,t.priority,t.home,t.home_sort, p.title AS project_title
+        `SELECT t.id,t.project_id,t.title,t.notes,t.done_at,t.sort,t.created_at,t.updated_at,t.priority,t.home,t.home_sort,t.list_id,t.due_date, p.title AS project_title
          FROM tasks t LEFT JOIN projects p ON p.id = t.project_id WHERE t.id = ? AND t.deleted_at IS NULL`,
         [id],
       ),

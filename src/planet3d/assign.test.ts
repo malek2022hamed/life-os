@@ -5,7 +5,7 @@ import { hasPlanet } from './registry'
 
 describe('planet for each space and look', () => {
   it('every space and world look has a real lab planet', () => {
-    for (const k of ['projects', 'learning', 'fitness', 'calendar', 'focus', 'settings', 'hobbies', 'library', 'insights', 'notes', ...WORLD_STYLES]) {
+    for (const k of ['projects', 'learning', 'fitness', 'calendar', 'focus', 'settings', 'hobbies', 'library', 'insights', 'notes', 'tasks', ...WORLD_STYLES]) {
       expect(hasPlanet(planetIdFor(k)), k).toBe(true)
     }
     for (const id of Object.values(DEFAULT_PLANETS)) expect(hasPlanet(id), id).toBe(true)

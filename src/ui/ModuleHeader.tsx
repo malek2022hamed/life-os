@@ -152,7 +152,7 @@ const FAMILY: Record<string, Family> = {
   storm: 'streaks', learning: 'streaks', focus: 'streaks', sand: 'streaks',
   violet: 'orbit', projects: 'orbit', night: 'orbit',
   rose: 'twinkle', gold: 'twinkle', insights: 'twinkle', library: 'twinkle', calendar: 'twinkle',
-  ice: 'snow', settings: 'snow', marble: 'snow',
+  ice: 'snow', settings: 'snow', marble: 'snow', notes: 'snow',
   eclipse: 'ash', iron: 'ash', ovum: 'ash', paradise: 'ash', sigil: 'ash', abyss: 'ash', bone: 'ash', astral: 'ash', wrath: 'ash', styx: 'ash',
   penance: 'incense', guilt: 'incense', ossuary: 'incense', bell: 'incense', cathedral: 'incense', altar: 'snow', miracle: 'incense', ink: 'incense', grief: 'incense', twinmoon: 'incense',
   starry: 'twinkle', gilded: 'twinkle', lapis: 'twinkle', nebula: 'orbit', obsidian: 'orbit', crimson: 'embers', fresco: 'spores', sepia: 'streaks', jade: 'spores',

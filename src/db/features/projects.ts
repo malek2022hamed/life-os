@@ -4,7 +4,7 @@ import type { Project, ProjectStatus, Task } from '../types'
 
 const PROJECT_COLS = 'p.id,p.title,p.description,p.status,p.stopped_at,p.due_date,p.sort,p.created_at,p.updated_at,p.world_id'
 const ORDER_STATUS = `CASE p.status WHEN 'active' THEN 0 WHEN 'idea' THEN 1 WHEN 'paused' THEN 2 ELSE 3 END`
-const TASK_COLS = 't.id,t.project_id,t.title,t.notes,t.done_at,t.sort,t.created_at,t.updated_at'
+const TASK_COLS = 't.id,t.project_id,t.title,t.notes,t.done_at,t.sort,t.created_at,t.updated_at,t.priority,t.home,t.home_sort'
 export type TaskWithProject = Task & { project_title: string | null }
 
 export function projects(c: Ctx) {
@@ -37,7 +37,7 @@ export function projects(c: Ctx) {
       c.all<Task>(
         `SELECT ${TASK_COLS} FROM tasks t
          WHERE t.deleted_at IS NULL AND ${projectId === null ? 't.project_id IS NULL' : 't.project_id = ?'}
-         ORDER BY (t.done_at IS NOT NULL), t.sort, t.created_at`,
+         ORDER BY (t.done_at IS NOT NULL), t.priority DESC, t.sort, t.created_at`,
         projectId === null ? [] : [projectId],
       ),
 
@@ -46,7 +46,7 @@ export function projects(c: Ctx) {
         `SELECT ${TASK_COLS}, p.title AS project_title
          FROM tasks t LEFT JOIN projects p ON p.id = t.project_id
          WHERE t.deleted_at IS NULL AND t.done_at IS NULL AND (t.project_id IS NULL OR (p.deleted_at IS NULL AND p.status = 'active'))
-         ORDER BY t.created_at LIMIT ?`,
+         ORDER BY t.priority DESC, t.created_at LIMIT ?`,
         [limit],
       ),
 
@@ -59,7 +59,7 @@ export function projects(c: Ctx) {
       await c.update(T.tasks, id, { title: patch.title === undefined ? undefined : c.need(patch.title), notes: patch.notes?.trim() })
     },
     setTaskDone: (id: string, done: boolean) => c.update(T.tasks, id, { done_at: done ? c.clock() : null }, [T.projects]),
-    deleteTask: (id: string) => c.db.batch([c.softDelete(T.tasks, 'id = ?', [id])], [T.tasks, T.projects]).then(() => undefined),
+    deleteTask: (id: string) => c.db.batch([c.softDelete(T.tasks, 'id = ?', [id]), unlinkAll(c, 'task', id)], [T.tasks, T.projects, T.links]).then(() => undefined),
 
     async getMain(today: string) {
       const m = await c.one<{ value: string }>(`SELECT value FROM meta WHERE key = 'today_main'`)

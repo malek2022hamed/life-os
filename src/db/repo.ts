@@ -3,6 +3,7 @@ import { createCtx, T } from './core'
 import { calendar } from './features/calendar'
 import { data } from './features/data'
 import { entries } from './features/entries'
+import { general } from './features/general'
 import { hobbies } from './features/hobbies'
 import { links } from './features/links'
 import { media } from './features/media'
@@ -16,6 +17,7 @@ import type { Db } from './types'
 export { T }
 export type { ExportFile } from './features/data'
 export type { TaskWithProject } from './features/projects'
+export { PRIORITIES, homeSlot, type HomeItem, type HomeKind, type Note, type Priority } from './features/general'
 export { ENTRY_KINDS, RESOURCE_TYPES, safeUrl, type Entry, type EntryKind, type OwnerType, type ResourceType } from './features/entries'
 export { HOBBY_TEMPLATES, ITEM_STATUSES, weekStart, type Hobby, type HobbyItem, type HobbyTemplate, type ItemStatus } from './features/hobbies'
 export { MEDIA_STATUSES, MEDIA_TYPES, type Media, type MediaStatus, type MediaType } from './features/media'
@@ -29,7 +31,7 @@ export const T_META = T.meta
 
 export function createRepo(db: Db, deviceId: string, clock: () => number = Date.now) {
   const c = createCtx(db, deviceId, clock)
-  return { db, ...projects(c), ...focus(c), ...calendar(c), ...learning(c), ...fitness(c), ...worlds(c), ...entries(c), ...hobbies(c), ...media(c), ...links(c), ...data(c) }
+  return { db, ...projects(c), ...focus(c), ...calendar(c), ...learning(c), ...fitness(c), ...worlds(c), ...entries(c), ...hobbies(c), ...media(c), ...links(c), ...general(c), ...data(c) }
 }
 
 export type Repo = ReturnType<typeof createRepo>

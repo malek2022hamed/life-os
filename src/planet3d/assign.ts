@@ -12,6 +12,7 @@ const SPACES: Record<string, string> = {
   hobbies: 'makemake-joy', // Joy · Happiness
   library: 'titania-dream', // Fantasy · Inspiration
   insights: 'sedna-depth', // Depth · Introspection
+  notes: 'europa-ice', // Clarity · Focus
   settings: 'mercury-swift', // Speed · Efficiency
 }
 

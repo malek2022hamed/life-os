@@ -39,6 +39,11 @@ export interface Task {
   sort: number
   created_at: number
   updated_at: string
+  /** 0 none, 1 low, 2 medium, 3 high. */
+  priority: number
+  /** 1 when it is shown on the Today page. */
+  home: number
+  home_sort: number
 }
 
 export interface Session {

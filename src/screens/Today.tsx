@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { T, T_META, T_PROJECTS, T_TASKS } from '../db/repo'
+import { T, T_META, T_PROJECTS, T_TASKS, type HomeItem, type HomeKind } from '../db/repo'
 import { localDay, useT } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
 import { usePrefs } from '../state/prefs'
-import { IcPlus, IcStar } from '../ui/icons'
+import { IcDown, IcNote, IcPin, IcPlus, IcStar, IcUp, IcX } from '../ui/icons'
+import { ItemSheet, PriorityMark } from '../ui/ItemSheet'
 import { Check, Empty, Sheet } from '../ui/kit'
 import { TaskRow } from '../ui/TaskRow'
 import { startFocus } from '../ui/session'
@@ -17,30 +18,31 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
   const name = usePrefs((p) => p.name.trim())
   const day = localDay()
   const [picking, setPicking] = useState(false)
+  const [editing, setEditing] = useState<{ kind: HomeKind; id: string } | null>(null)
   const data = useLive(
     async (r) => {
-      const [main, open, counts, blocks, routines, paths, hobbies, media] = await Promise.all([
-        r.getMain(day), r.openTasks(50), r.counts(), r.blocksOn(day), r.listRoutines(), r.listPaths(), r.listHobbies(), r.listMedia(),
+      const [main, open, counts, blocks, routines, paths, hobbies, media, pinned] = await Promise.all([
+        r.getMain(day), r.openTasks(50), r.counts(), r.blocksOn(day), r.listRoutines(), r.listPaths(), r.listHobbies(), r.listMedia(), r.homeItems(),
       ])
       const dow = String(new Date().getDay())
       const path = paths.find((p) => p.status === 'active')
       const next = path ? await r.nextStep(path.id) : null
       return {
-        main, open, counts, blocks, routines: routines.filter((x) => x.days.split(',').includes(dow)), path, next,
+        main, open, counts, blocks, pinned, routines: routines.filter((x) => x.days.split(',').includes(dow)), path, next,
         hobbies: hobbies.filter((h) => h.status === 'active' && h.days.split(',').includes(dow)),
         reading: media.filter((m) => m.status === 'active').slice(0, 2),
       }
     },
-    [T_TASKS, T_PROJECTS, T_META, T.blocks, T.routines, T.paths, T.steps, T.sessions, T.hobbies, T.media],
+    [T_TASKS, T_PROJECTS, T_META, T.blocks, T.routines, T.paths, T.steps, T.sessions, T.hobbies, T.media, T.notes],
     [day],
   )
   if (!data) return null
-  const { main, open, counts, blocks, routines, path, next, hobbies, reading } = data
+  const { main, open, counts, blocks, routines, path, next, hobbies, reading, pinned } = data
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes()
   const isEmpty = Object.values(counts).every((n) => n === 0)
   const hour = new Date().getHours()
   const dateStr = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
-  const rest = open.filter((x) => x.id !== main?.id)
+  const rest = open.filter((x) => x.id !== main?.id && !x.home)
 
   return (
     <div className="page page-enter">
@@ -91,6 +93,21 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
               </>
             )}
           </section>
+
+          {pinned.length > 0 && (
+            <section className="card stack pinned" aria-label={t('pinnedToday')}>
+              <div className="row between">
+                <h2 className="h2 row" style={{ margin: 0, gap: 8 }}><IcPin /> {t('pinnedToday')}</h2>
+                {pinned.length > 1 && <button className="btn sm ghost" onClick={() => repo.sortHomeByPriority()}>{t('sortByPriority')}</button>}
+              </div>
+              <ul className="tasks">
+                {pinned.map((x, i) => (
+                  <PinnedRow key={x.kind + x.id} x={x} first={i === 0} last={i === pinned.length - 1} onOpen={() => setEditing({ kind: x.kind, id: x.id })} />
+                ))}
+              </ul>
+              {pinned.length > 1 && <p className="muted small" style={{ margin: 0 }}>{t('pinnedTodayHint')}</p>}
+            </section>
+          )}
 
           {blocks.length > 0 && (
             <section className="card">
@@ -152,6 +169,8 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
         </>
       )}
 
+      {editing && <ItemSheet kind={editing.kind} id={editing.id} onClose={() => setEditing(null)} />}
+
       {picking && (
         <Sheet title={t('pickMain')} onClose={() => setPicking(false)}>
           <div className="stack">
@@ -173,5 +192,34 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
         </Sheet>
       )}
     </div>
+  )
+}
+
+/** One row of "Pinned to Today": done box (to-dos), title, priority, and order controls. */
+function PinnedRow({ x, first, last, onOpen }: { x: HomeItem; first: boolean; last: boolean; onOpen: () => void }) {
+  const t = useT()
+  const repo = useRepo()
+  const done = x.done_at !== null
+  const sub = x.kind === 'task' ? (x.project_title ?? t('noProject')) : x.title ? x.body : ''
+  return (
+    <li className={`task ${done ? 'done' : ''}`}>
+      {x.kind === 'task' ? (
+        <Check checked={done} label={x.title} onChange={(v) => repo.setTaskDone(x.id, v)} />
+      ) : (
+        <span className="pin-note-ic" aria-hidden="true"><IcNote /></span>
+      )}
+      <button type="button" className="title" onClick={onOpen} aria-label={`${t('options')}: ${x.title || x.body}`}>
+        <span className="row" style={{ gap: 6 }}>
+          <PriorityMark p={x.priority} />
+          <span className="grow">{x.title || x.body}</span>
+        </span>
+        {sub && <span className="muted small clamp1">{sub}</span>}
+      </button>
+      <span className="order-btns">
+        <button type="button" className="task-star" disabled={first} aria-label={t('moveUp')} title={t('moveUp')} onClick={() => repo.moveHome(x.kind, x.id, -1)}><IcUp /></button>
+        <button type="button" className="task-star" disabled={last} aria-label={t('moveDown')} title={t('moveDown')} onClick={() => repo.moveHome(x.kind, x.id, 1)}><IcDown /></button>
+      </span>
+      <button type="button" className="task-star" aria-label={t('unpinToday')} title={t('unpinToday')} onClick={() => repo.setHome(x.kind, x.id, false)}><IcX /></button>
+    </li>
   )
 }

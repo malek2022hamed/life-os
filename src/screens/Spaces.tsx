@@ -27,13 +27,13 @@ export function Spaces() {
   const [adding, setAdding] = useState(false)
   const data = useLive(
     async (r) => {
-      const [c, worlds, edges, hobbies, media] = await Promise.all([r.counts(), r.listWorlds(), r.worldEdges(), r.listHobbies(), r.listMedia()])
-      return { c, worlds, edges, hobbies, media }
+      const [c, worlds, edges, hobbies, media, todos] = await Promise.all([r.counts(), r.listWorlds(), r.worldEdges(), r.listHobbies(), r.listMedia(), r.listTodos()])
+      return { c, worlds, edges, hobbies, media, todos: todos.filter((x) => !x.done_at).length }
     },
-    [T.projects, T.tasks, T.paths, T.routines, T.blocks, T.sessions, T.worlds, T.hobbies, T.hobbyItems, T.media, T.links],
+    [T.projects, T.tasks, T.paths, T.routines, T.blocks, T.sessions, T.worlds, T.hobbies, T.hobbyItems, T.media, T.links, T.notes],
   )
   if (!data) return null
-  const { c, worlds, edges, hobbies, media } = data
+  const { c, worlds, edges, hobbies, media, todos } = data
   const reading = media.filter((m) => m.status === 'active').length
 
   const bodies: Body[] = [
@@ -44,6 +44,7 @@ export function Spaces() {
     spaces.hobbies && { key: 'hobbies', kind: 'hobbies', label: t('hobbies'), route: { name: 'hobbies' }, stat: String(hobbies.length) },
     { key: 'calendar', kind: 'calendar', label: t('calendar'), route: { name: 'calendar' }, stat: String(c.blocks) },
     spaces.library && { key: 'library', kind: 'library', label: t('library'), route: { name: 'library' }, stat: reading ? `${reading} · ${media.length}` : String(media.length) },
+    spaces.notes && { key: 'notes', kind: 'notes', label: t('notes'), route: { name: 'notes' }, stat: `${todos} · ${c.notes}` },
     spaces.insights && { key: 'insights', kind: 'insights', label: t('insights'), route: { name: 'insights' }, stat: String(c.sessions) },
     ...worlds.map((w): Body => ({ key: w.id, kind: w.style, label: w.title, route: { name: 'world', id: w.id }, stat: t('items', { n: w.items }) })),
   ].filter(Boolean) as Body[]

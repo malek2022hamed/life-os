@@ -3,10 +3,10 @@
 import { T, type Ctx } from '../core'
 import { activeMs, type Session } from '../types'
 
-export const NODE_TYPES = ['project', 'path', 'routine', 'hobby', 'media', 'world', 'space'] as const
+export const NODE_TYPES = ['project', 'path', 'routine', 'hobby', 'media', 'world', 'space', 'task', 'note'] as const
 export type NodeType = (typeof NODE_TYPES)[number]
 /** Built-in spaces that have a planet but no row. */
-export const SPACE_KEYS = ['projects', 'learning', 'fitness', 'hobbies', 'library', 'focus', 'calendar', 'insights'] as const
+export const SPACE_KEYS = ['projects', 'learning', 'fitness', 'hobbies', 'library', 'focus', 'calendar', 'insights', 'notes'] as const
 export type SpaceKey = (typeof SPACE_KEYS)[number]
 /** Which built-in space an item lives in when it is not inside a user world. */
 export const SPACE_OF: Record<Exclude<NodeType, 'world' | 'space'>, SpaceKey> = {
@@ -15,14 +15,18 @@ export const SPACE_OF: Record<Exclude<NodeType, 'world' | 'space'>, SpaceKey> = 
   routine: 'fitness',
   hobby: 'hobbies',
   media: 'library',
+  task: 'notes',
+  note: 'notes',
 }
 
 export interface Node {
   type: NodeType
   id: string
   title: string
+  /** The user world it lives in; for a to-do, its planet key (a world id or 'projects'). */
   world_id: string | null
-  extra: string | null // hobby template, media type or world style
+  /** Hobby template, media type or world style; for a to-do, its project's id. */
+  extra: string | null
 }
 export interface LinkView extends Node {
   link_id: string
@@ -35,7 +39,10 @@ const NODES_SQL = `
   UNION ALL SELECT 'routine', id, title, world_id, NULL FROM routines WHERE deleted_at IS NULL
   UNION ALL SELECT 'hobby', id, title, world_id, style FROM hobbies WHERE deleted_at IS NULL
   UNION ALL SELECT 'media', id, title, world_id, type FROM media WHERE deleted_at IS NULL
-  UNION ALL SELECT 'world', id, title, NULL, style FROM worlds WHERE deleted_at IS NULL`
+  UNION ALL SELECT 'world', id, title, NULL, style FROM worlds WHERE deleted_at IS NULL
+  UNION ALL SELECT 'task', t.id, t.title, CASE WHEN t.project_id IS NULL THEN NULL ELSE COALESCE(p.world_id, 'projects') END, t.project_id
+    FROM tasks t LEFT JOIN projects p ON p.id = t.project_id WHERE t.deleted_at IS NULL AND (t.project_id IS NULL OR p.deleted_at IS NULL)
+  UNION ALL SELECT 'note', id, CASE WHEN title = '' THEN substr(body, 1, 80) ELSE title END, NULL, NULL FROM notes WHERE deleted_at IS NULL`
 
 /** Statement that removes every link touching one node (used when the node is deleted). */
 export const unlinkAll = (c: Ctx, type: NodeType, id: string) =>

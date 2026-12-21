@@ -8,6 +8,7 @@ import { Fitness, RoutinePage } from './screens/Fitness'
 import { Focus } from './screens/Focus'
 import { Hobbies, HobbyPage } from './screens/Hobbies'
 import { Insights } from './screens/Insights'
+import { Notes } from './screens/Notes'
 import { Library, MediaPage } from './screens/Library'
 import { Learning, PathPage } from './screens/Learning'
 import { Onboarding } from './screens/Onboarding'
@@ -149,6 +150,7 @@ function Shell() {
         {route.name === 'library' && <Library />}
         {route.name === 'media' && <MediaPage id={route.id} />}
         {route.name === 'insights' && <Insights />}
+        {route.name === 'notes' && <Notes />}
         {route.name === 'planets' && (
           <Suspense fallback={null}>
             <Explorer forKind={route.for} />

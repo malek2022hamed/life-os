@@ -10,7 +10,7 @@ import { NODE_LABEL, nodeKind, nodeRoute } from './nodes'
 import { Planet } from './Planet'
 import { go } from './router'
 
-const ALL_TABLES = [T.links, T.projects, T.paths, T.routines, T.hobbies, T.media, T.worlds]
+const ALL_TABLES = [T.links, T.projects, T.paths, T.routines, T.hobbies, T.media, T.worlds, T.tasks, T.notes]
 
 export function LinksCard({ type, id }: { type: NodeType; id: string }) {
   const t = useT()
@@ -35,7 +35,7 @@ export function LinksCard({ type, id }: { type: NodeType; id: string }) {
         <ul className="items">
           {list.map((n) => (
             <li key={n.link_id} className="linkrow">
-              <button className="item" onClick={() => go(nodeRoute(n.type, n.id))}>
+              <button className="item" onClick={() => go(nodeRoute(n.type, n.id, n.extra))}>
                 <Planet kind={nodeKind(n)} size={24} />
                 <span className="grow">
                   {title(n)}
@@ -66,7 +66,7 @@ export function LinksCard({ type, id }: { type: NodeType; id: string }) {
   )
 }
 
-const ORDER: NodeType[] = ['world', 'space', 'project', 'path', 'hobby', 'media', 'routine']
+const ORDER: NodeType[] = ['world', 'space', 'project', 'path', 'hobby', 'media', 'routine', 'task', 'note']
 
 function LinkSheet({ exclude, onPick, onClose }: { exclude: Set<string>; onPick: (t: NodeType, id: string) => void; onClose: () => void }) {
   const t = useT()

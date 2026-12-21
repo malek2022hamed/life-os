@@ -16,8 +16,8 @@ export const MOTIONS: Motion[] = ['expressive', 'balanced', 'subtle', 'reduced']
 export const PREFS_KEY = 'lifeos-prefs'
 /** First word of a Google display name, used for the greeting. */
 export const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? ''
-export type SpaceKey = 'projects' | 'learning' | 'fitness' | 'hobbies' | 'library' | 'insights'
-export const SPACES: SpaceKey[] = ['projects', 'learning', 'fitness', 'hobbies', 'library', 'insights']
+export type SpaceKey = 'projects' | 'learning' | 'fitness' | 'hobbies' | 'library' | 'insights' | 'notes'
+export const SPACES: SpaceKey[] = ['notes', 'projects', 'learning', 'fitness', 'hobbies', 'library', 'insights']
 
 interface Prefs {
   theme: Theme
@@ -66,7 +66,7 @@ export const usePrefs = create<Prefs>()(
       name: '',
       tourSeen: false,
       lastExport: null,
-      spaces: { projects: true, learning: true, fitness: true, hobbies: true, library: true, insights: true },
+      spaces: { projects: true, learning: true, fitness: true, hobbies: true, library: true, insights: true, notes: true },
       planets: true,
       planets3d: 'auto',
       planetOf: {},

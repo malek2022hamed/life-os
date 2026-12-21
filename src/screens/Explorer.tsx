@@ -19,7 +19,7 @@ import { back } from '../ui/router'
 import { use3DPlanets } from '../ui/use3d'
 
 const SHOWN: Family[] = ['prismatic', 'elemental', 'living', 'architecture', 'dream', 'exotic', 'relics', 'anomalies', 'solar']
-const BUILTIN = ['projects', 'learning', 'fitness', 'calendar', 'focus', 'settings', 'hobbies', 'library', 'insights']
+const BUILTIN = ['projects', 'learning', 'fitness', 'calendar', 'focus', 'settings', 'hobbies', 'library', 'insights', 'notes']
 
 // one portrait maker for the whole app, made on first use
 let maker: ThumbMaker | null = null

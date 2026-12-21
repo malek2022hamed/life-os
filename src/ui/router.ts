@@ -19,6 +19,8 @@ export type Route =
   | { name: 'library' }
   | { name: 'media'; id: string }
   | { name: 'insights' }
+  /** The General planet: to-dos and notes. */
+  | { name: 'notes' }
   /** The Planet Explorer; `for` = a space or world look to choose a planet for. */
   | { name: 'planets'; for?: string }
 
@@ -30,7 +32,7 @@ export function parse(hash: string): Route {
   if (a in WITH_ID && b) return { name: WITH_ID[a as keyof typeof WITH_ID], id: b }
   if (a === 'planets') return b ? { name: 'planets', for: b } : { name: 'planets' }
   if (a === 'calendar') return /^\d{4}-\d{2}-\d{2}$/.test(b ?? '') ? { name: 'calendar', day: b } : { name: 'calendar' }
-  if (['spaces', 'settings', 'projects', 'learning', 'fitness', 'focus', 'hobbies', 'library', 'insights'].includes(a)) return { name: a } as Route
+  if (['spaces', 'settings', 'projects', 'learning', 'fitness', 'focus', 'hobbies', 'library', 'insights', 'notes'].includes(a)) return { name: a } as Route
   return { name: 'today' }
 }
 

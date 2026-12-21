@@ -1,0 +1,147 @@
+// Edit sheet for one to-do or note: text, priority, "on Today" and links. Opened from the General
+// planet, from a project's task list and from the Today page, so the same controls work everywhere.
+import { useEffect, useState } from 'react'
+import { PRIORITIES, T, type HomeKind } from '../db/repo'
+import { useT, type Key } from '../lib/i18n'
+import { useLive, useRepo } from '../state/data'
+import { IcPin } from './icons'
+import { ConfirmButton, Sheet, toast } from './kit'
+import { LinksCard } from './Links'
+
+export function PriorityPills({ value, onChange }: { value: number; onChange: (p: number) => void }) {
+  const t = useT()
+  return (
+    <div className="pills" role="group" aria-label={t('priority')}>
+      {PRIORITIES.map((p) => (
+        <button key={p} type="button" className={`pill prio-pill prio-${p}`} aria-pressed={value === p} onClick={() => onChange(p)}>
+          {p > 0 && <i className="prio-dot" aria-hidden="true" />}
+          {t(`pr_${p}` as Key)}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** A small coloured mark for priority; nothing for "none". */
+export function PriorityMark({ p }: { p: number }) {
+  const t = useT()
+  if (!p) return null
+  return <span className={`prio-mark prio-${p}`} title={`${t('priority')}: ${t(`pr_${p}` as Key)}`} aria-label={`${t('priority')}: ${t(`pr_${p}` as Key)}`} />
+}
+
+/** `id` undefined with kind 'note' makes a new note; after saving, the sheet keeps it open for links. */
+export function ItemSheet({ kind, id: startId, onClose }: { kind: HomeKind; id?: string; onClose: () => void }) {
+  const t = useT()
+  const repo = useRepo()
+  const [id, setId] = useState(startId)
+  const item = useLive(
+    async (r) => {
+      if (!id) return null
+      if (kind === 'task') {
+        const x = await r.getTask(id)
+        return x && { title: x.title, body: x.notes, priority: x.priority, home: !!x.home, project: x.project_title }
+      }
+      const n = await r.getNote(id)
+      return n && { title: n.title, body: n.body, priority: n.priority, home: !!n.home, project: null }
+    },
+    [T.tasks, T.notes, T.projects],
+    [kind, id],
+  )
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [priority, setPriority] = useState(0)
+  const [home, setHome] = useState(false)
+  const loadedKey = item ? `${kind}:${id}` : null
+  // Fill the fields once per item, not on every live refresh (that would undo typing).
+  const [filled, setFilled] = useState<string | null>(null)
+  if (item && filled !== loadedKey) {
+    setTitle(item.title)
+    setBody(item.body)
+    setPriority(item.priority)
+    setHome(item.home)
+    setFilled(loadedKey)
+  }
+  // Deleted elsewhere (another device, or from the list behind): close.
+  // Only after it was loaded once: a just-made note is null for a moment before it loads.
+  const gone = !!id && item === null && filled === `${kind}:${id}`
+  useEffect(() => {
+    if (gone) onClose()
+  }, [gone, onClose])
+
+  if (id && !item) return null
+  const isNew = !id
+  const empty = kind === 'task' ? !title.trim() : !title.trim() && !body.trim()
+
+  const save = async () => {
+    try {
+      if (isNew) {
+        const nid = await repo.createNote({ title, body, priority, home })
+        setId(nid)
+        toast(t('saved'))
+        return
+      }
+      if (kind === 'task') await repo.updateTask(id, { title, notes: body })
+      else await repo.updateNote(id, { title, body })
+      onClose()
+    } catch (e) {
+      toast(String((e as Error).message))
+    }
+  }
+
+  return (
+    <Sheet title={kind === 'task' ? t('n_task') : isNew ? t('newNote') : t('n_note')} onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!empty) save()
+        }}
+      >
+        {item?.project && <p className="muted small" style={{ margin: 0 }}>{t('todoIn')}: {item.project}</p>}
+        <label className="field">
+          <span>{kind === 'task' ? t('f_title') : t('noteTitle')}</span>
+          <input className="input" value={title} maxLength={kind === 'task' ? 500 : 300} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>{kind === 'task' ? t('todoNotes') : t('f_body')}</span>
+          <textarea className="input" rows={kind === 'note' ? 6 : 3} value={body} placeholder={t('noteBody')} onChange={(e) => setBody(e.target.value)} />
+        </label>
+        <div className="field">
+          <span>{t('priority')}</span>
+          <PriorityPills
+            value={priority}
+            onChange={(p) => {
+              setPriority(p)
+              if (id) repo.setPriority(kind, id, p)
+            }}
+          />
+        </div>
+        <button
+          type="button"
+          className="pill pin-toggle"
+          aria-pressed={home}
+          onClick={() => {
+            setHome(!home)
+            if (id) repo.setHome(kind, id, !home)
+          }}
+        >
+          <IcPin /> {home ? t('onToday') : t('pinToday')}
+        </button>
+        <button className="btn pri block" disabled={empty}>{isNew ? t('add') : t('save')}</button>
+      </form>
+      {id && <LinksCard type={kind} id={id} />}
+      {id && (
+        <ConfirmButton
+          className="block"
+          onConfirm={async () => {
+            if (kind === 'task') await repo.deleteTask(id)
+            else await repo.deleteNote(id)
+            onClose()
+          }}
+        >
+          {t('delete')}
+        </ConfirmButton>
+      )}
+    </Sheet>
+  )
+}

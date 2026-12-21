@@ -286,4 +286,25 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE entries_v2 RENAME TO entries;
   CREATE INDEX entries_by_owner ON entries (owner_type, owner_id, deleted_at, kind);
   `,
+  `
+  ALTER TABLE tasks ADD COLUMN priority INTEGER NOT NULL DEFAULT 0 CHECK (priority BETWEEN 0 AND 3);
+  ALTER TABLE tasks ADD COLUMN home INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE tasks ADD COLUMN home_sort REAL NOT NULL DEFAULT 0;
+  CREATE TABLE notes (
+    id          TEXT PRIMARY KEY,
+    title       TEXT NOT NULL DEFAULT '',
+    body        TEXT NOT NULL DEFAULT '',
+    priority    INTEGER NOT NULL DEFAULT 0 CHECK (priority BETWEEN 0 AND 3),
+    home        INTEGER NOT NULL DEFAULT 0,
+    home_sort   REAL NOT NULL DEFAULT 0,
+    pinned      INTEGER NOT NULL DEFAULT 0,
+    sort        REAL NOT NULL DEFAULT 0,
+    created_at  INTEGER NOT NULL,
+    updated_at  TEXT NOT NULL,
+    deleted_at  INTEGER,
+    device_id   TEXT NOT NULL
+  );
+  CREATE INDEX notes_live ON notes (deleted_at, sort);
+  CREATE INDEX tasks_home ON tasks (home, deleted_at);
+  `,
 ]

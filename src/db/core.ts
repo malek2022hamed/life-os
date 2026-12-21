@@ -22,10 +22,11 @@ export const T = {
   media: 'media',
   links: 'links',
   reviews: 'reviews',
+  notes: 'notes',
 } as const
 
 /** Parents before children: the order rows are inserted on import and merge. */
-export const SYNC_TABLES = [T.worlds, T.projects, T.tasks, T.paths, T.phases, T.steps, T.routines, T.exercises, T.sessions, T.sets, T.blocks, T.entries, T.hobbies, T.hobbyItems, T.media, T.links, T.reviews] as const
+export const SYNC_TABLES = [T.worlds, T.projects, T.tasks, T.paths, T.phases, T.steps, T.routines, T.exercises, T.sessions, T.sets, T.blocks, T.entries, T.hobbies, T.hobbyItems, T.media, T.links, T.reviews, T.notes] as const
 
 export type Ctx = ReturnType<typeof createCtx>
 

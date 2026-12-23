@@ -31,10 +31,11 @@ Answers for every form Play Console asks for before the first release, matched t
 | Photos and videos, Files and docs → none (note attachments never leave the phone) | – | – | – | – |
 | App activity → **Other user-generated content** (tasks, notes, projects) | Yes | No | Optional (only with sync) | App functionality |
 | App activity → **Other actions** (focus sessions, logged time) | Yes | No | Optional (only with sync) | App functionality |
+| Health and fitness → **Fitness info** (workout routines, sets and weights lifted) | Yes | No | Optional (only with sync) | App functionality |
 
 For each one: **Processed ephemerally?** → No. **Required or optional?** → Optional: users can choose whether this data is collected.
 
-Everything else (location, contacts, financial, health, messages, files and docs, calendar, audio, device IDs, app info and performance, web browsing) → not collected.
+Everything else (location, contacts, financial, health info, messages, files and docs, calendar, audio, device IDs, app info and performance, web browsing) → not collected.
 
 ---
 
@@ -46,13 +47,13 @@ Everything else (location, contacts, financial, health, messages, files and docs
 | **Ads** | No, my app does not contain ads |
 | **App access** | All functionality is available without special access (no login needed; Google sign-in is only for optional sync) |
 | **Content rating** | Category: *All other app types*. Answer **No** to every question (no violence, sexual content, profanity, drugs, gambling, user-to-user chat or sharing, no location sharing, no purchases). Expected rating: Everyone / PEGI 3 |
-| **Target audience** | 18 and over (simplest; picking under 13 adds the Families policy) |
+| **Target audience** | 13 and over (13–15, 16–17, 18+; the owner's choice. Under 13 would add the Families policy) |
 | **News app** | No |
 | **COVID-19 tracing** | No |
 | **Data safety** | As above |
 | **Government app** | No |
 | **Financial features** | None |
-| **Health** | No health features (fitness routines are user notes; no health data or sensors) |
+| **Health** | **Activity and fitness** only (the Fitness space logs routines, sets and weights; no medical features, sensors or Health Connect) |
 
 ---
 

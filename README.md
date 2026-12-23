@@ -42,6 +42,8 @@ npm run preview    # serve the build on http://localhost:4173
 - **Welcome tour:** a short animated walkthrough on first run (worlds, landing on a planet, Today, focus, links, your data), in the chosen theme; can be replayed from Settings. The welcome screen also asks what to call you (or takes the first name from Google sign-in) for the greeting.
 - **Planet looks:** 25 styles for your own worlds and hobbies, including Starry night, Marble, Fresco, Gilded, Sepia, Lapis, Nebula, Jade, Crimson and Obsidian.
 - `public/privacy.html`: privacy policy (needed to open Google sign-in to everyone).
+- `public/about.html`: public page about NOUS and how it uses Google sign-in (the "home page" in Google's branding check).
+- `public/google133200ab8aac6345.html`: proves to Google that the site is ours. Keep it.
 - Themes Cosmos / Pixel / Neon Drive / Eclipse / Sanctum × dark / light, four motion levels, Arabic (RTL) / English. Export/import of everything.
 
 On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (for example `npm.cmd run dev`).

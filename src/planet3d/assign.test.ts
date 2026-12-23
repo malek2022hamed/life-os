@@ -33,4 +33,16 @@ describe('world colours from the 3D planet', () => {
       }
     }
   })
+  it('Neon Drive gives every planet neon colours, and not the same ones to all', async () => {
+    const { labTones } = await import('../ui/palette')
+    const { ALL_PLANETS } = await import('./registry')
+    const seen = new Set<string>()
+    for (const p of ALL_PLANETS) {
+      const t = labTones(p, 'neon')
+      for (const c of [t.atm, t.deep, t.light]) expect(c, p.id).toMatch(/^#[0-9a-f]{6}$/)
+      expect(t.atm).not.toBe(t.light)
+      seen.add(t.atm)
+    }
+    expect(seen.size).toBeGreaterThan(5)
+  })
 })

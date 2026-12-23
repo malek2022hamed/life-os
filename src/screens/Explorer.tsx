@@ -9,6 +9,7 @@ import { planetIdFor } from '../planet3d/assign'
 import { deviceGraphics } from '../planet3d/device'
 import type { Family, PlanetPreset } from '../planet3d/presets'
 import { ALL_PLANETS, FAMILIES } from '../planet3d/registry'
+import { drawStyleOf, type DrawStyle } from '../planet3d/style'
 import { DEFAULT_SETTINGS, PlanetStage } from '../planet3d/stage'
 import { PIXEL, pixelate } from '../planet3d/pixelate'
 import { ThumbMaker } from '../planet3d/thumbs'
@@ -25,15 +26,15 @@ const BUILTIN = ['projects', 'learning', 'fitness', 'calendar', 'focus', 'settin
 let maker: ThumbMaker | null = null
 const portraits = new Map<string, string>()
 let line: Promise<unknown> = Promise.resolve()
-const nameOf = (p: PlanetPreset, glass: boolean) => (glass ? `${p.id}#glass` : p.id)
-function portrait(p: PlanetPreset, glass: boolean): Promise<string> {
-  const hit = portraits.get(nameOf(p, glass))
+const nameOf = (p: PlanetPreset, style: DrawStyle) => `${p.id}#${style}`
+function portrait(p: PlanetPreset, style: DrawStyle): Promise<string> {
+  const hit = portraits.get(nameOf(p, style))
   if (hit) return Promise.resolve(hit)
   // one at a time: each one bakes textures on the GPU
   const next = line.then(async () => {
     maker ??= new ThumbMaker(224)
-    const url = URL.createObjectURL(await maker.get(p, glass))
-    portraits.set(nameOf(p, glass), url)
+    const url = URL.createObjectURL(await maker.get(p, style))
+    portraits.set(nameOf(p, style), url)
     return url
   })
   line = next.catch(() => undefined)
@@ -158,8 +159,8 @@ export function LabPicker({ value, onChange }: { value: PlanetStyle; onChange: (
 }
 
 function Portrait({ p }: { p: PlanetPreset }) {
-  const glass = usePrefs((s) => s.theme === 'glass')
-  const [url, setUrl] = useState(() => portraits.get(nameOf(p, glass)) ?? '')
+  const style = usePrefs((s) => drawStyleOf(s.theme))
+  const [url, setUrl] = useState(() => portraits.get(nameOf(p, style)) ?? '')
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (url) return
@@ -168,7 +169,7 @@ function Portrait({ p }: { p: PlanetPreset }) {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return
       io.disconnect()
-      portrait(p, glass)
+      portrait(p, style)
         .then((u) => live && setUrl(u))
         .catch((err) => console.warn('planet portrait failed', p.id, err))
     })
@@ -177,7 +178,7 @@ function Portrait({ p }: { p: PlanetPreset }) {
       live = false
       io.disconnect()
     }
-  }, [p, url, glass])
+  }, [p, url, style])
   const pixel = usePrefs((s) => s.theme === 'pixel')
   return <span ref={ref} className="explorer-thumb">{url ? pixel ? <PixelPortrait url={url} /> : <img src={url} alt="" /> : <i className="explorer-thumb-wait" />}</span>
 }
@@ -205,7 +206,7 @@ function Viewer({ p, onClose, action }: { p: PlanetPreset; onClose: () => void; 
   const lang = usePrefs((s) => s.lang)
   const motion = usePrefs((s) => s.motion)
   const pixel = usePrefs((s) => s.theme === 'pixel')
-  const glass = usePrefs((s) => s.theme === 'glass')
+  const style = usePrefs((s) => drawStyleOf(s.theme))
   const host = useRef<HTMLDivElement>(null)
   const stage = useRef<PlanetStage | null>(null)
   const [failed, setFailed] = useState(false)
@@ -214,7 +215,7 @@ function Viewer({ p, onClose, action }: { p: PlanetPreset; onClose: () => void; 
   useEffect(() => {
     try {
       const q = deviceGraphics().quality
-      const s = new PlanetStage(host.current!, { ...DEFAULT_SETTINGS, quality: q, preset: p.id, seed: p.seed, rotation: motion === 'reduced' ? 0 : 0.6, fpsCap: q === 'high' ? 0 : 30 }, { reducedMotion: motion === 'reduced', pixel: pixel ? PIXEL.viewer : 0, glass })
+      const s = new PlanetStage(host.current!, { ...DEFAULT_SETTINGS, quality: q, preset: p.id, seed: p.seed, rotation: motion === 'reduced' ? 0 : 0.6, fpsCap: q === 'high' ? 0 : 30 }, { reducedMotion: motion === 'reduced', pixel: pixel ? PIXEL.viewer : 0, style })
       stage.current = s
       s.onLost = () => setFailed(true)
       return () => {

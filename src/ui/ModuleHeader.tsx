@@ -41,7 +41,7 @@ export function SkinApplier() {
   useLayoutEffect(() => {
     if (!kind || !worldLook) return
     const el = document.documentElement
-    const vars = { ...(lab ? paletteFrom(labTones(lab), theme, mode) : paletteFor(theme, kind, mode)) }
+    const vars = { ...(lab ? paletteFrom(labTones(lab, theme), theme, mode) : paletteFor(theme, kind, mode)) }
     // pure black stays black inside a world too; the world still brings its colours
     if (black) Object.assign(vars, { '--bg': '#000', '--bg2': '#000' })
     for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v)
@@ -87,7 +87,7 @@ export function ModuleHeader({
   const three = use3DPlanets()
   // with 3D planets the page is inside its 3D planet: its colours, and its own surface as backdrop
   const lab = useLabPlanet(String(space), three && worldLook)
-  const atm = lab ? labTones(lab).atm : styleOf(theme, space).atm
+  const atm = lab ? labTones(lab, theme).atm : styleOf(theme, space).atm
   const [surf, setSurf] = useState<{ key: string; s: 'loading' | 'ready' | 'failed' }>({ key: '', s: 'loading' })
   const surfKey = String(space)
   const surfState = surf.key === surfKey ? surf.s : 'loading'

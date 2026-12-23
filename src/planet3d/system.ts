@@ -15,11 +15,13 @@ import {
   Scene, SphereGeometry, Sprite, SpriteMaterial, Vector3, WebGLRenderer,
 } from 'three'
 import { PlanetBaker, type PlanetMaps } from './bake'
-import { DEFAULT_LOOK, PlanetBody } from './body'
+import { DEFAULT_LOOK, PlanetBody, Shapes } from './body'
 import { EnvSky } from './env'
 import { Pace } from './pace'
 import { QUALITY, type PlanetPreset, type Quality } from './presets'
-import { calm, quietShaders, warm } from './warm'
+import { HD_WIDTH } from './prebaked'
+import { neonOf, type DrawStyle } from './style'
+import { calm, putSystemFirst, quietShaders, warm } from './warm'
 
 /** The key of the star in onFrame's map. */
 export const STAR = '@star'
@@ -81,7 +83,7 @@ export class SolarSystem {
   private camera = new PerspectiveCamera(36, 1, 0.05, 400)
   private light = new PointLight(0xffffff, 3.4, 0, 0)
   private baker: PlanetBaker
-  private env: EnvSky
+  private env: EnvSky | null = null
   private star = new Group()
   private starCore: Mesh<SphereGeometry, MeshBasicMaterial>
   private starGlow: Sprite
@@ -93,7 +95,8 @@ export class SolarSystem {
   private baking = false
   private quality: Quality
   private dpr: number
-  private glass: boolean
+  private style: DrawStyle
+  private shapes = new Shapes()
   private starEdge = new Color()
   private w = 1
   private h = 1
@@ -141,9 +144,9 @@ export class SolarSystem {
   onProgress?: (ready: number, total: number) => void
   onLost?: () => void
 
-  constructor(host: HTMLElement, quality: Quality, colors: SystemColors, pixel = 0, glass = false) {
+  constructor(host: HTMLElement, quality: Quality, colors: SystemColors, pixel = 0, style: DrawStyle = 'plain') {
     this.quality = quality
-    this.glass = glass
+    this.style = style
     // pixel art (the Pixel theme): one canvas pixel per art pixel, shown with hard square pixels
     // on an ordinary computer screen, drawn finer than the screen and shown smaller: smooth edges
     this.dpr = pixel ? 1 / pixel : Math.min(Math.max(devicePixelRatio || 1, quality === 'high' ? 1.5 : 1), QUALITY[quality].dpr, EASE[eased].dpr)
@@ -161,12 +164,11 @@ export class SolarSystem {
     r.setClearColor(0x000000, 0)
     this.baker = new PlanetBaker(r, Math.min(4, QUALITY[quality].anisotropy))
     this.baker.held = () => this.held()
-    this.env = new EnvSky(r)
 
     // the star: a bright core, a soft glow around it, and the light every planet gets
     this.starCore = new Mesh(new SphereGeometry(1, 48, 24), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }))
-    if (glass) {
-      // a glowing glass bead: white in the middle, the star's own colour at the edge
+    if (style !== 'plain') {
+      // a glowing bead: white in the middle, the star's own colour at the edge
       this.starCore.material.onBeforeCompile = (sh) => {
         sh.uniforms.uEdge = { value: this.starEdge }
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvN = normalMatrix * normal;')
@@ -180,7 +182,7 @@ export class SolarSystem {
     this.starGlow.scale.setScalar(9)
     this.starCore.scale.setScalar(0.8)
     this.star.add(this.starGlow, this.starCore, this.light)
-    this.scene.add(this.star, this.orbits, new HemisphereLight(0x8aa4ff, 0x000000, 0.06))
+    this.scene.add(this.star, this.orbits, new HemisphereLight(0x8aa4ff, 0x000000, 0.17))
     this.canvas.addEventListener('webglcontextlost', this.lost)
     this.ro = new ResizeObserver(() => this.resize())
     this.io = new IntersectionObserver(([e]) => ((this.visible = e.isIntersecting), this.wake()))
@@ -192,10 +194,10 @@ export class SolarSystem {
   private async start() {
     await calm(() => this.held())
     if (this.disposed) return
-    this.scene.environment = this.env.update(new Vector3(0, 0.3, 1).normalize(), new Color('#fff4e0'), new Color('#7a8ab0'))
     await warm(this.renderer, this.scene, this.camera)
     if (this.disposed) return
     this.started = true
+    performance.mark('system started')
     this.wake()
     void this.pump()
   }
@@ -223,6 +225,7 @@ export class SolarSystem {
   detach() {
     const host = this.host
     if (!host) return
+    putSystemFirst(false)
     cancelAnimationFrame(this.raf)
     this.raf = 0
     host.removeEventListener('pointerdown', this.down)
@@ -356,16 +359,20 @@ export class SolarSystem {
     return out
   }
 
-  /** The planets' texture width (512 is shipped ready-made, see prebaked.ts). */
+  /** The planets' texture width (both are shipped ready-made, see prebaked.ts). */
   private get texSize() {
     // up to about 260 device pixels across, 512 is as sharp as the disc can show
     return this.quality === 'high' && this.dpr > 1.25 && devicePixelRatio > 1.25 ? 1024 : 512
   }
 
+  /** What metal and mirror surfaces reflect. */
+  private sky = () => (this.env ??= new EnvSky(this.renderer)).update(new Vector3(0, 0.3, 1).normalize(), new Color('#fff4e0'), new Color('#7a8ab0'))
+
   /** Bakes the planets one at a time. */
   private async pump() {
     if (this.baking || !this.started) return
     this.baking = true
+    putSystemFirst(true)
     const q = QUALITY[this.quality]
     // put away: the rest waits until the page is opened again
     while (this.queue.length && !this.disposed && this.host) {
@@ -378,12 +385,13 @@ export class SolarSystem {
           continue
         }
         // small discs: this many triangles still give a round edge when one fills the screen
-        const body = new PlanetBody(p.item.preset, this.quality === 'high' ? [128, 64, 32] : q.segments, q.detail * 0.7, this.glass)
+        const body = new PlanetBody(p.item.preset, this.quality === 'high' ? [128, 64, 32] : q.segments, q.detail * 0.7, this.style, this.shapes)
         body.setMaps(maps)
         body.setLook(DEFAULT_LOOK)
         body.setDpr(Math.max(this.dpr, 1))
         body.group.scale.setScalar(p.scale)
         body.setLodScale(p.scale)
+        body.reflect(this.sky)
         await warm(this.renderer, body.group, this.camera, this.scene)
         if (this.disposed || this.planets.get(p.item.key) !== p) {
           body.dispose()
@@ -391,13 +399,15 @@ export class SolarSystem {
           continue
         }
         this.scene.add(body.group)
-        const halo = new Sprite(new SpriteMaterial({ map: this.glowMap, color: new Color(p.item.preset.atmosphere.color), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7, toneMapped: false }))
+        const glow = this.style === 'neon' ? neonOf(p.item.preset).a : p.item.preset.atmosphere.color
+        const halo = new Sprite(new SpriteMaterial({ map: this.glowMap, color: new Color(glow), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7, toneMapped: false }))
         halo.scale.setScalar(p.scale * 3.6)
         this.scene.add(halo)
         p.halo = halo
         p.body = body
         p.maps = maps
         p.state = 'ready'
+        performance.mark(`system ${p.item.preset.id}`) // for measuring how fast planets appear
         p.born = performance.now()
         this.appearing = p.born + 900
       } catch (e) {
@@ -408,6 +418,7 @@ export class SolarSystem {
       this.wake()
     }
     this.baking = false
+    putSystemFirst(false)
   }
 
   private report() {
@@ -443,15 +454,14 @@ export class SolarSystem {
     this.wake()
   }
 
-  /** In focus, the planet gets the device's best textures; the usual ones come back after. */
+  /** In focus, the planet gets the big ready-made textures; the usual ones come back after. */
   private async sharpen(p: Planet) {
-    const tex = QUALITY[this.quality].tex
-    if (tex <= this.texSize || p.sharp || p.item.preset.art) return
+    if (this.quality === 'low' || this.texSize >= HD_WIDTH || p.sharp || p.item.preset.art) return
     try {
-      const maps = await this.baker.bake(p.item.preset, tex)
+      const maps = await this.baker.bake(p.item.preset, HD_WIDTH)
       if (this.disposed || this.focusKey !== p.item.key || !p.body) return maps.dispose()
       p.sharp = maps
-      p.body.setMaps(maps)
+      p.body.swapMaps(maps)
       this.wake()
     } catch (e) {
       console.warn('solar system: sharper textures failed', e)
@@ -460,7 +470,7 @@ export class SolarSystem {
 
   private unsharpen(p: Planet) {
     if (!p.sharp || !p.body || !p.maps) return
-    p.body.setMaps(p.maps)
+    p.body.swapMaps(p.maps)
     p.sharp.dispose()
     p.sharp = undefined
   }
@@ -747,7 +757,8 @@ export class SolarSystem {
     this.starCore.material.dispose()
     this.glowMap.dispose()
     this.starGlow.material.dispose()
-    this.env.dispose()
+    this.env?.dispose()
+    this.shapes.dispose()
     this.baker.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()

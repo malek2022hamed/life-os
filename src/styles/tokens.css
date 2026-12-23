@@ -44,15 +44,6 @@ html[data-theme='cosmos'][data-mode='dark'] {
   --c-proj: #a78bfa;
   color-scheme: dark;
 }
-/* Pure black (AMOLED): black sky, nearly black cards, so the screen's pixels stay off. */
-html[data-theme='cosmos'][data-mode='dark'][data-black] {
-  --bg: #000;
-  --bg2: #000;
-  --surface: rgb(12 13 20 / 0.94);
-  --surface2: rgb(255 255 255 / 0.07);
-  --line: rgb(255 255 255 / 0.11);
-  --shadow: none;
-}
 html[data-theme='cosmos'][data-mode='light'] {
   --bg: #eceafb;
   --bg2: #d9d6f6;
@@ -195,4 +186,33 @@ html[data-theme='neon'][data-mode='light'] {
   --c-proj: #c42e72;
   --shadow: 0 8px 24px rgb(196 46 114 / 0.14);
   color-scheme: light;
+}
+
+/* ---------- Pure black (AMOLED): any theme's dark mode on a black sky ----------
+   Nearly black cards and no soft shadows, so most of the screen's pixels stay off. */
+html[data-mode='dark'][data-black] {
+  --bg: #000;
+  --bg2: #000;
+  --surface: rgb(12 13 20 / 0.94);
+  --surface2: rgb(255 255 255 / 0.07);
+  --line: rgb(255 255 255 / 0.11);
+  --shadow: 0 0 transparent; /* not none: some skins add to it */
+}
+html[data-theme='glass'][data-mode='dark'][data-black] {
+  --surface: rgb(15 18 34 / 0.62);
+  --surface2: rgb(180 200 255 / 0.09);
+  --line: rgb(196 221 255 / 0.2);
+}
+/* Pixel's black outlines would vanish on black: they turn midnight blue */
+html[data-theme='pixel'][data-mode='dark'][data-black] {
+  --surface: #0b0d1e;
+  --surface2: #191d42;
+  --line: #333b7d;
+  --shadow: 4px 4px 0 #333b7d;
+}
+html[data-theme='neon'][data-mode='dark'][data-black] {
+  --surface: rgb(10 7 20 / 0.92);
+  --surface2: rgb(255 92 168 / 0.1);
+  --line: rgb(255 92 168 / 0.42);
+  --shadow: 0 0 0 1px rgb(255 92 168 / 0.25);
 }

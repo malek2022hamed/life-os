@@ -9,12 +9,13 @@
 // in the list). Looks nobody shows any more are kept for a while, then freed.
 import { ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight, PerspectiveCamera, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from 'three'
 import { PlanetBaker, type PlanetMaps } from './bake'
-import { DEFAULT_LOOK, PlanetBody } from './body'
+import { DEFAULT_LOOK, PlanetBody, Shapes } from './body'
 import { EnvSky } from './env'
 import { Pace } from './pace'
 import { QUALITY, type PlanetPreset, type Quality } from './presets'
 import { pixelate } from './pixelate'
-import { calm, quietShaders, warm } from './warm'
+import type { DrawStyle } from './style'
+import { calm, quietShaders, systemFirst, warm } from './warm'
 
 export type ViewOptions = {
   /** Diameter of the planet's disc in CSS pixels. */
@@ -32,14 +33,14 @@ export type ViewOptions = {
   surface?: { width: number; height: number }
   /** Pixel art: one art pixel is this many CSS pixels, with few colours (the Pixel theme). */
   pixel?: number
-  /** The planet inside a ball of clear glass (the Liquid Glass theme). */
-  glass?: boolean
+  /** The theme's way of drawing planets (style.ts). */
+  style?: DrawStyle
 }
 
 type Entry = {
   key: string
   preset: PlanetPreset
-  glass: boolean
+  style: DrawStyle
   state: 'waiting' | 'baking' | 'ready' | 'failed'
   body?: PlanetBody
   maps?: PlanetMaps
@@ -73,7 +74,8 @@ class Pool {
   private sun = new DirectionalLight(0xffffff, 3.2)
   private sunDir = new Vector3(-0.62, 0.48, 0.62).normalize()
   private baker: PlanetBaker
-  private env: EnvSky
+  private shapes = new Shapes()
+  private env: EnvSky | null = null
   private looks = new Map<string, Entry>()
   private views = new Set<View>()
   private queue: Entry[] = []
@@ -115,12 +117,9 @@ class Pool {
     r.setClearColor(0x000000, 0)
     r.autoClear = false
     this.sun.position.copy(this.sunDir).multiplyScalar(10)
-    this.scene.add(this.sun, this.sun.target, new HemisphereLight(0x8aa4ff, 0x000000, 0.05))
+    this.scene.add(this.sun, this.sun.target, new HemisphereLight(0x8aa4ff, 0x000000, 0.07))
     this.baker = new PlanetBaker(r, Math.min(4, QUALITY[quality].anisotropy))
     this.baker.held = () => this.held()
-    // one neutral sky for reflections on rings and shards, shared by all looks
-    this.env = new EnvSky(r)
-    this.scene.environment = this.env.update(this.sunDir, this.sun.color, new Color('#8a9ac0'))
     this.gl.addEventListener('webglcontextlost', this.lost)
     this.io = new IntersectionObserver((es) => {
       for (const e of es) for (const v of this.views) if (v.out === e.target) v.visible = e.isIntersecting
@@ -132,12 +131,12 @@ class Pool {
   /** Shows `preset` in a canvas of its own; returns the canvas and a function to stop. */
   add(name: string, preset: PlanetPreset, o: ViewOptions) {
     // the wide backdrop looks out from the surface: from there the glass ball isn't seen
-    const glass = !!o.glass && !o.surface
-    const key = glass ? `${name}#glass` : name
+    const style = o.style === 'glass' && o.surface ? 'plain' : (o.style ?? 'plain')
+    const key = style === 'plain' ? name : `${name}#${style}`
     if (this.broken) throw new Error('3D planets stopped (the GPU context was lost)')
     let entry = this.looks.get(key)
     if (!entry) {
-      entry = { key, preset, glass, state: 'waiting', px: 0, users: 0, unused: 0, ticked: -1 }
+      entry = { key, preset, style, state: 'waiting', px: 0, users: 0, unused: 0, ticked: -1 }
       this.looks.set(key, entry)
     }
     entry.users++
@@ -184,14 +183,15 @@ class Pool {
   }
 
   /**
-   * Texture width for a look. Half the texture faces the viewer across the disc: 512 (the size
-   * shipped ready-made, see prebaked.ts) is sharp enough up to a disc about 260 device pixels wide.
+   * Texture width for a look, both ready-made (prebaked.ts). Half the texture faces the viewer across
+   * the disc: 512 is sharp enough up to a disc about 260 device pixels wide.
    */
   private texFor(e: Entry) {
-    // The shipped textures load in a moment; making sharper ones kept a slow phone busy for seconds.
-    if (this.light()) return 512
-    return e.px >= 4000 ? Math.min(QUALITY[this.quality].tex, 2048) : this.quality === 'low' || e.px < 260 ? 512 : 1024
+    return this.quality === 'low' || e.px < 260 ? 512 : 1024
   }
+
+  /** One neutral sky for reflections on metal and shards, shared by all looks. */
+  private sky = () => (this.env ??= new EnvSky(this.renderer)).update(this.sunDir, this.sun.color, new Color('#8a9ac0'))
 
   /** Bakes looks one at a time, so a page full of new planets doesn't stall the phone. */
   private async pump() {
@@ -200,7 +200,8 @@ class Pool {
     while (this.queue.length && !this.broken) {
       const e = this.queue.shift()!
       // making textures is heavy: not while the page is still moving in
-      await calm(() => this.held())
+      // ...and after the solar system, when the page has one: those planets are what the page is about
+      await calm(() => this.held() || systemFirst())
       if (!e.users) {
         // nobody waits for it any more
         e.state = 'waiting'
@@ -209,14 +210,16 @@ class Pool {
       }
       try {
         const maps = await this.baker.bake(e.preset, this.texFor(e))
-        const body = new PlanetBody(e.preset, e.px >= 4000 ? QUALITY[this.quality].segments : e.px > 200 ? [96, 48, 24] : [64, 32, 16], QUALITY[this.quality].detail, e.glass)
+        const body = new PlanetBody(e.preset, e.px >= 4000 ? QUALITY[this.quality].segments : e.px > 200 ? [96, 48, 24] : [64, 32, 16], QUALITY[this.quality].detail, e.style, this.shapes)
         body.setMaps(maps)
         body.setLook(DEFAULT_LOOK)
         body.setDpr(this.dpr)
+        body.reflect(this.sky)
         await warm(this.renderer, body.group, this.camera, this.scene)
         body.group.visible = false
         this.scene.add(body.group)
         Object.assign(e, { maps, body, state: 'ready' })
+        performance.mark(`disc ${e.key}`) // for measuring how fast planets appear
       } catch (err) {
         console.warn('3D planet: could not make', e.key, err)
         e.state = 'failed'

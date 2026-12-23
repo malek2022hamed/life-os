@@ -3,9 +3,10 @@
 // Cache Storage, so it is made once per look and never downloaded.
 import { ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight, PCFShadowMap, PerspectiveCamera, SRGBColorSpace, Scene, Vector3, WebGLRenderer } from 'three'
 import { PlanetBaker } from './bake'
-import { DEFAULT_LOOK, PlanetBody } from './body'
+import { DEFAULT_LOOK, PlanetBody, Shapes } from './body'
 import { EnvSky } from './env'
 import type { PlanetPreset } from './presets'
+import type { DrawStyle } from './style'
 import { quietShaders } from './warm'
 
 const CACHE = 'planet-thumbs-v1'
@@ -18,20 +19,20 @@ export function lookHash(p: PlanetPreset) {
   return (h >>> 0).toString(36)
 }
 
-const keyUrl = (p: PlanetPreset, glass: boolean) => `${location.origin}/__planet-thumbs/${p.id}-${lookHash(p)}${glass ? '-glass' : ''}.webp`
+const keyUrl = (p: PlanetPreset, style: DrawStyle) => `${location.origin}/__planet-thumbs/${p.id}-${lookHash(p)}${style === 'plain' ? '' : `-${style}`}.webp`
 
-export async function cachedThumb(p: PlanetPreset, glass = false): Promise<Blob | null> {
+export async function cachedThumb(p: PlanetPreset, style: DrawStyle = 'plain'): Promise<Blob | null> {
   try {
-    const hit = await (await caches.open(CACHE)).match(keyUrl(p, glass))
+    const hit = await (await caches.open(CACHE)).match(keyUrl(p, style))
     return hit ? await hit.blob() : null
   } catch {
     return null
   }
 }
 
-async function storeThumb(p: PlanetPreset, glass: boolean, b: Blob) {
+async function storeThumb(p: PlanetPreset, style: DrawStyle, b: Blob) {
   try {
-    await (await caches.open(CACHE)).put(keyUrl(p, glass), new Response(b, { headers: { 'content-type': b.type } }))
+    await (await caches.open(CACHE)).put(keyUrl(p, style), new Response(b, { headers: { 'content-type': b.type } }))
   } catch {
     /* private mode or no Cache Storage: the portrait is simply made again next time */
   }
@@ -40,6 +41,7 @@ async function storeThumb(p: PlanetPreset, glass: boolean, b: Blob) {
 export class ThumbMaker {
   private renderer: WebGLRenderer
   private baker: PlanetBaker
+  private shapes = new Shapes()
   private scene = new Scene()
   private camera = new PerspectiveCamera(30, 1, 0.05, 100)
   private sun = new DirectionalLight(0xffffff, 3.2)
@@ -69,17 +71,17 @@ export class ThumbMaker {
   }
 
   /** The portrait from the cache, or a newly made one. */
-  async get(p: PlanetPreset, glass = false): Promise<Blob> {
-    const hit = await cachedThumb(p, glass)
+  async get(p: PlanetPreset, style: DrawStyle = 'plain'): Promise<Blob> {
+    const hit = await cachedThumb(p, style)
     if (hit) return hit
-    const b = await this.make(p, glass)
-    void storeThumb(p, glass, b)
+    const b = await this.make(p, style)
+    void storeThumb(p, style, b)
     return b
   }
 
-  private async make(p: PlanetPreset, glass: boolean): Promise<Blob> {
+  private async make(p: PlanetPreset, style: DrawStyle): Promise<Blob> {
     const maps = await this.baker.bake(p, 512)
-    const body = new PlanetBody(p, [96, 48, 24], 0.5, glass)
+    const body = new PlanetBody(p, [96, 48, 24], 0.5, style, this.shapes)
     body.setMaps(maps)
     body.setLook(DEFAULT_LOOK)
     body.setDpr(1)
@@ -121,6 +123,7 @@ export class ThumbMaker {
 
   dispose() {
     this.env.dispose()
+    this.shapes.dispose()
     this.baker.dispose()
     this.renderer.dispose()
   }

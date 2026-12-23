@@ -18,6 +18,14 @@ export async function warm(r: WebGLRenderer, what: Object3D, camera: Camera, sce
   ])
 }
 
+// The solar system on screen loads before the small planets around it (pool.ts waits for it), but
+// never for more than a few seconds.
+let waitUntil = 0
+export function putSystemFirst(on: boolean) {
+  waitUntil = on ? performance.now() + 4000 : 0
+}
+export const systemFirst = () => performance.now() < waitUntil
+
 /** Resolves once `held()` is false: heavy work starts after a page change has finished moving. */
 export async function calm(held: () => boolean) {
   await null // the page that just opened says so in the same turn

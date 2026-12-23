@@ -26,7 +26,7 @@ import {
 } from 'three'
 import { BAKE_FRAG, BAKE_VERT } from './bake.glsl'
 import { glowPeak, latLonToVec, type Accent, type PlanetPreset, type Stop, type Storm } from './presets'
-import { shippedWidth, loadPrebaked, preloadPrebaked, type MapName } from './prebaked'
+import { loadPrebaked, preloadPrebaked, type MapName } from './prebaked'
 import { calm, warm } from './warm'
 
 export type PlanetMaps = {
@@ -242,23 +242,25 @@ export class PlanetBaker {
 
   /** Starts getting the shipped maps of a planet that will be baked soon at this size. */
   preload(p: PlanetPreset, width: number) {
-    if (shippedWidth(p, width)) preloadPrebaked(p)
+    preloadPrebaked(p, width)
   }
 
   /**
    * Every map the preset needs, at `width` x `width/2`: the shipped ones when the app has them for
    * this look and size (see prebaked.ts), else baked here on the GPU.
    */
-  async bake(p: PlanetPreset, width: number, seed = p.seed): Promise<PlanetMaps> {
+  async bake(p: PlanetPreset, width: number, seed = p.seed, exact = false): Promise<PlanetMaps> {
     const t0 = performance.now()
-    const ready = shippedWidth(p, width)
-    if (ready && seed === p.seed) {
-      const m = await loadPrebaked(p, this.anisotropy)
+    if (!exact && seed === p.seed) {
+      const m = await loadPrebaked(p, width, this.anisotropy)
       if (m) {
         const list = Object.values(m)
+        const ready = (m.albedo!.image as ImageBitmap).width
         for (const t of list) {
           if (this.held()) await calm(() => this.held())
           this.renderer.initTexture(t)
+          // big ones one a frame: each takes the GPU a few milliseconds
+          if (ready > 512) await nextFrame()
         }
         return {
           albedo: m.albedo!,

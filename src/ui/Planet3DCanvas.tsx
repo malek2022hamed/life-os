@@ -6,7 +6,8 @@ import { planetIdFor } from '../planet3d/assign'
 import { livePool, planetPool } from '../planet3d/pool'
 import { PIXEL } from '../planet3d/pixelate'
 import { getPlanet } from '../planet3d/registry'
-import { calm } from '../planet3d/warm'
+import { drawStyleOf } from '../planet3d/style'
+import { calm, systemFirst } from '../planet3d/warm'
 import { usePrefs } from '../state/prefs'
 import { smoothNow } from './fx'
 import { motionHeld } from './hold'
@@ -15,12 +16,12 @@ import type { PlanetKind } from './Planet'
 const SPEED = { expressive: 1, balanced: 0.8, subtle: 0.5, reduced: 0 }
 let speedNow = 1
 
-/** Runs `show` now, or (for the first planet) when the page change is over: starting WebGL takes a moment. */
+/** Runs `show` now, or (for the first planet) when the page change is over and the solar system is up: starting WebGL takes a moment. */
 function whenReady(show: () => (() => void) | undefined) {
   let stop: (() => void) | undefined
   let gone = false
   if (livePool()) stop = show()
-  else void calm(motionHeld).then(() => void (gone || (stop = show())))
+  else void calm(() => motionHeld() || systemFirst()).then(() => void (gone || (stop = show())))
   return () => {
     gone = true
     stop?.()
@@ -51,7 +52,7 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
         size,
         pad,
         pixel,
-        glass: theme === 'glass',
+        style: drawStyleOf(theme),
         onReady: () => cb.current.onReady(),
         onFail: () => cb.current.onFail(),
       })
@@ -111,7 +112,7 @@ export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onRea
         pad: 1,
         surface: { width: box[0], height: box[1] },
         pixel,
-        glass: theme === 'glass',
+        style: drawStyleOf(theme),
         onReady: () => cb.current.onReady(),
         onFail: () => cb.current.onFail(),
       })

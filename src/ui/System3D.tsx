@@ -6,6 +6,7 @@ import { useT } from '../lib/i18n'
 import { planetIdFor } from '../planet3d/assign'
 import { deviceGraphics } from '../planet3d/device'
 import { getPlanet } from '../planet3d/registry'
+import { drawStyleOf, type DrawStyle } from '../planet3d/style'
 import { calm } from '../planet3d/warm'
 import { SolarSystem, STAR, type OnScreen, type SystemColors } from '../planet3d/system'
 import { useRepo } from '../state/data'
@@ -28,10 +29,11 @@ function cssColor(name: string, fallback: string) {
 }
 const themeColors = (): SystemColors => ({ star: cssColor('--glow', '#ffd27a'), orbit: cssColor('--ink', '#ffffff') })
 
-// Leaving Spaces on a computer keeps the finished system for a few minutes, so coming back shows it
-// at once instead of making everything again. Phones free it: their memory is worth more.
-const KEEP_MS = 3 * 60_000
-type Style = 'plain' | 'pixel' | 'glass'
+// Leaving Spaces keeps the finished system for a while, so coming back shows it at once instead of
+// making everything again. A phone keeps it for less time, and lets it go when the app is left: its
+// memory is worth more. The weakest devices never keep it.
+const KEEP_MS = { high: 3 * 60_000, mobile: 90_000, low: 0 }
+type Style = DrawStyle | 'pixel'
 let kept: { s: SolarSystem; style: Style; timer: ReturnType<typeof setTimeout> } | null = null
 function takeKept(style: Style | null) {
   const k = kept
@@ -43,12 +45,16 @@ function takeKept(style: Style | null) {
   return null
 }
 function putAway(s: SolarSystem, style: Style) {
-  if (deviceGraphics().quality !== 'high' || !s.usable) return s.dispose()
+  const q = deviceGraphics().quality, ms = KEEP_MS[q]
+  if (!ms || !s.usable) return s.dispose()
   s.detach()
   kept?.s.dispose()
   if (kept) clearTimeout(kept.timer)
-  kept = { s, style, timer: setTimeout(() => takeKept(null), KEEP_MS) }
+  kept = { s, style, timer: setTimeout(() => takeKept(null), ms) }
 }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && deviceGraphics().quality !== 'high') takeKept(null)
+})
 
 export default function System3D({ bodies, label, edges, onFail }: { bodies: Body[]; label: string; edges: Edge[]; onFail: () => void }) {
   const t = useT()
@@ -76,7 +82,7 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
   })
   useEffect(() => {
     const th = document.documentElement.dataset.theme
-    const style: Style = th === 'pixel' || th === 'glass' ? th : 'plain'
+    const style: Style = th === 'pixel' ? th : drawStyleOf(th ?? '')
     let gone = false
     const show = (make: () => SolarSystem) => {
       if (gone) return
@@ -95,7 +101,7 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
     const old = takeKept(style)
     if (old) show(() => (old.attach(host.current!, themeColors()), old))
     // starting WebGL takes a moment: after the page has moved in
-    else void calm(motionHeld).then(() => show(() => new SolarSystem(host.current!, deviceGraphics().quality, themeColors(), style === 'pixel' ? PIXEL.system : 0, style === 'glass')))
+    else void calm(motionHeld).then(() => show(() => new SolarSystem(host.current!, deviceGraphics().quality, themeColors(), style === 'pixel' ? PIXEL.system : 0, style === 'pixel' ? 'plain' : style)))
     return () => {
       gone = true
       if (sys.current) putAway(sys.current, style)

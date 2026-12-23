@@ -2,14 +2,14 @@
 // own baker and returns its maps stacked in one WebP image.
 import { WebGLRenderer } from 'three'
 import { PlanetBaker } from '../../src/planet3d/bake'
-import { PREBAKED_WIDTH, mapsOf, prebakedName } from '../../src/planet3d/prebaked'
+import { mapsOf, prebakedName, type ShippedWidth } from '../../src/planet3d/prebaked'
 import { ALL_PLANETS } from '../../src/planet3d/registry'
 
 const renderer = new WebGLRenderer({ canvas: document.createElement('canvas') })
 const baker = new PlanetBaker(renderer, 1)
-const W = PREBAKED_WIDTH, H = W / 2
 
-async function prebake(i: number, quality: number) {
+async function prebake(i: number, W: ShippedWidth, quality: number) {
+  const H = W / 2
   const p = ALL_PLANETS[i]
   const { targets } = await baker.bakeTargets(p, W)
   const names = mapsOf(p)
@@ -27,7 +27,7 @@ async function prebake(i: number, quality: number) {
   const bytes = new Uint8Array(await blob.arrayBuffer())
   let bin = ''
   for (let j = 0; j < bytes.length; j += 0x8000) bin += String.fromCharCode(...bytes.subarray(j, j + 0x8000))
-  return { name: prebakedName(p), data: btoa(bin) }
+  return { name: prebakedName(p, W), data: btoa(bin) }
 }
 
 Object.assign(window, { prebake, planetCount: ALL_PLANETS.length, ready: true })

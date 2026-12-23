@@ -349,9 +349,9 @@ function glaze(ctx: CanvasRenderingContext2D, c: number, r: number, atm: string)
 export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size: number; className?: string }) {
   const three = use3DPlanets()
   const lab = useLabPlanet(String(kind), three)
-  const pixel = usePrefs((p) => p.theme === 'pixel')
+  const theme = usePrefs((p) => p.theme)
   if (lab) {
-    const t = labTones(lab)
+    const t = labTones(lab, theme)
     return (
       <span
         className={`planet labdot ${className}`}
@@ -360,8 +360,9 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
           height: size,
           ['--atm' as string]: t.atm,
           // Pixel: hard bands instead of a smooth shade, like the pixel-art planet that replaces it
-          background: pixel
-            ? `radial-gradient(circle at 34% 30%, ${t.light} 0 18%, ${t.atm} 18% 46%, ${t.deep} 46% 70%, #05060d 70%)`
+          background:
+            theme === 'pixel' ? `radial-gradient(circle at 34% 30%, ${t.light} 0 18%, ${t.atm} 18% 46%, ${t.deep} 46% 70%, #05060d 70%)`
+            : theme === 'neon' ? `radial-gradient(circle at 34% 30%, ${t.atm} 0%, color-mix(in srgb, ${t.atm} 45%, ${t.deep}) 45%, ${t.deep} 74%, ${t.light} 100%)`
             : `radial-gradient(circle at 34% 30%, ${t.light} 0%, ${t.atm} 38%, ${t.deep} 72%, #05060d 100%)`,
         }}
         aria-hidden="true"

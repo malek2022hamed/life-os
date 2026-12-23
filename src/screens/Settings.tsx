@@ -9,7 +9,7 @@ import { runSync, useSync } from '../state/sync'
 import { install, isIOS, useInstall } from '../ui/install'
 import { useT } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
-import { firstName, isBlack, MOTIONS, SPACES, THEMES, THEME_NAMES, usePrefs, type DockKey, type Lang, type Mode } from '../state/prefs'
+import { firstName, isBlack, MOTIONS, SPACES, THEMES, THEME_NAMES, usePrefs, type DockKey, type Lang } from '../state/prefs'
 import { themeTransition } from '../ui/vt'
 import { IcDownload, IcSettings, IcSpaces, IcToday, IcUpload } from '../ui/icons'
 import { DOCK, DOCK_KEYS } from '../ui/dock'
@@ -111,19 +111,13 @@ export function Settings() {
           </div>
           <p className="note">{t(canChangeAppIcon ? 'logoNoteAndroid' : 'logoNote')}</p>
         </div>
-        {prefs.theme === 'cosmos' ? (
-          <>
-            <Choice
-              label={t('mode')}
-              value={isBlack(prefs) ? 'black' : prefs.mode}
-              options={(['dark', 'black', 'light'] as const).map((m) => [m, t(m)])}
-              onPick={(m) => prefs.set(m === 'black' ? { mode: 'dark', amoled: true } : { mode: m, amoled: false })}
-            />
-            {isBlack(prefs) && <p className="note">{t('blackNote')}</p>}
-          </>
-        ) : (
-          <Choice label={t('mode')} value={prefs.mode} options={(['dark', 'light'] as Mode[]).map((m) => [m, t(m)])} onPick={(mode) => prefs.set({ mode })} />
-        )}
+        <Choice
+          label={t('mode')}
+          value={isBlack(prefs) ? 'black' : prefs.mode}
+          options={(['dark', 'black', 'light'] as const).map((m) => [m, t(m)])}
+          onPick={(m) => prefs.set(m === 'black' ? { mode: 'dark', amoled: true } : { mode: m, amoled: false })}
+        />
+        {isBlack(prefs) && <p className="note">{t('blackNote')}</p>}
         <Choice label={t('motion')} value={prefs.motion} options={MOTIONS.map((m) => [m, t(`m_${m}`)])} onPick={(motion) => prefs.set({ motion })} />
         <Choice label={t('effects')} value={prefs.effects} options={(['auto', 'smooth', 'full'] as const).map((e) => [e, t(`fx_${e}`)])} onPick={(effects) => prefs.set({ effects })} />
         <p className="note">{t('effectsNote')}</p>

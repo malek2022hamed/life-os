@@ -52,6 +52,10 @@ export type Shared = {
   uHoleV: { value: Vector4 } // cavity opening: direction (view space), cos of its half-angle
   uTime: { value: number }
   uDpr: { value: number }
+  /** 1 in the Neon Drive theme: rings and crystals are drawn in the planet's neon colours. */
+  uNeonOn: { value: number }
+  uNeonB: { value: Color }
+  uNeonDeep: { value: Color }
 }
 
 export type Built = {
@@ -140,6 +144,7 @@ export function patchMaterial(mat: Material, sh: Shared, o: PatchOpts = {}) {
         `#include <common>
 uniform vec3 uSun; uniform float uSunPower; uniform vec3 uPlanetC; uniform vec4 uHoleV;
 uniform float uTrans; uniform vec3 uEdgeCol; uniform float uEdge; uniform vec4 uCut;
+uniform float uNeonOn; uniform vec3 uNeonB; uniform vec3 uNeonDeep;
 ${o.cut ? 'varying vec3 vObjP;' : ''}`,
       )
       .replace(
@@ -168,6 +173,15 @@ ${o.cut ? 'if (dot(normalize(vObjP), uCut.xyz) > uCut.w) discard;' : ''}`,
     totalEmissiveRadiance += diffuseColor.rgb * uTrans * lit * uSunPower * 0.12;
     ${o.edge ? 'totalEmissiveRadiance += uEdgeCol * uEdge * smoothstep(0.8, 1.0, abs(vUv.y * 2.0 - 1.0));' : ''}
   }`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `if (uNeonOn > 0.5) {
+    float l = sqrt(clamp(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0));
+    float rim = pow(1.0 - abs(dot(normalize(vViewPosition), normalize(normal))), 2.0);
+    outgoingLight = mix(uNeonDeep, uNeonB, smoothstep(0.0, 0.55, l)) + uNeonB * 0.6 * rim + vec3(0.5) * smoothstep(0.6, 1.0, l);
+  }
+#include <opaque_fragment>`,
       )
   }
   mat.customProgramCacheKey = () => key

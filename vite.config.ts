@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => ({
           {
             urlPattern: /\/planets\/[a-z0-9-]+\.webp$/,
             handler: 'CacheFirst',
-            options: { cacheName: 'planet-maps-v1', expiration: { maxEntries: 120 } },
+            options: { cacheName: 'planet-maps-v1', expiration: { maxEntries: 200 } },
           },
         ],
       },

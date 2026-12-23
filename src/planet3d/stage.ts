@@ -28,6 +28,7 @@ import { PlanetBaker, type PlanetMaps } from './bake'
 import { DEFAULT_LOOK, PlanetBody, type Look } from './body'
 import { EnvSky } from './env'
 import { PRESETS, QUALITY, type PlanetPreset, type PresetId, type Quality } from './presets'
+import type { DrawStyle } from './style'
 import { quietShaders } from './warm'
 import { getPlanet } from './registry'
 
@@ -132,10 +133,10 @@ export class PlanetStage {
   onLost?: () => void
 
   private readonly pixel: number
-  private readonly glass: boolean
+  private readonly style: DrawStyle
 
-  constructor(host: HTMLElement, settings: StageSettings, opts: { reducedMotion: boolean; pixel?: number; glass?: boolean }) {
-    this.glass = !!opts.glass
+  constructor(host: HTMLElement, settings: StageSettings, opts: { reducedMotion: boolean; pixel?: number; style?: DrawStyle }) {
+    this.style = opts.style ?? 'plain'
     this.s = { ...settings }
     this.reduced = opts.reducedMotion
     this.pixel = opts.pixel ?? 0
@@ -313,9 +314,9 @@ export class PlanetStage {
     const q = QUALITY[s.quality]
     const preset = getPlanet(s.preset)
     this.onBake?.('start')
-    const maps = await this.baker.bake(preset, s.tex || q.tex, s.seed)
+    const maps = await this.baker.bake(preset, s.tex || q.tex, s.seed, !!s.tex)
     if (id !== this.bakeId) return maps.dispose()
-    const body = new PlanetBody(preset, q.segments, q.detail, this.glass)
+    const body = new PlanetBody(preset, q.segments, q.detail, this.style)
     body.setMaps(maps)
     body.setLook(s)
     body.setDpr(this.renderer.getPixelRatio())

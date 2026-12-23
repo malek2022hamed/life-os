@@ -24,7 +24,7 @@ export const SPACES: SpaceKey[] = ['tasks', 'notes', 'projects', 'learning', 'fi
 interface Prefs {
   theme: Theme
   mode: Mode
-  /** Cosmos only, in dark mode: a pure black sky and pure black behind everything (AMOLED screens). */
+  /** In dark mode: a pure black sky and pure black behind everything (AMOLED screens). */
   amoled: boolean
   motion: Motion
   /** How much decoration to draw: auto = smooth on touch screens (see ui/fx.ts). */
@@ -111,8 +111,8 @@ export const usePrefs = create<Prefs>()(
   ),
 )
 
-/** Pure black is on: it only exists for Cosmos in dark mode. */
-export const isBlack = (p: Pick<Prefs, 'theme' | 'mode' | 'amoled'>) => p.amoled && p.theme === 'cosmos' && p.mode === 'dark'
+/** Pure black is on: a kind of dark mode, in every theme. */
+export const isBlack = (p: Pick<Prefs, 'mode' | 'amoled'>) => p.amoled && p.mode === 'dark'
 
 /** Mirrors preferences onto <html> so CSS tokens switch instantly. */
 export function applyPrefsToDocument(p: Pick<Prefs, 'theme' | 'mode' | 'amoled' | 'motion' | 'lang'>) {

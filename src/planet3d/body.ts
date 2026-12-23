@@ -1,4 +1,4 @@
-// One planet: a physically based surface (three.js MeshPhysicalMaterial with the baked maps), a
+// One planet: a physically based surface (a three.js material with the ready-made maps), a
 // cloud shell, an atmosphere shell whose glow comes from the light's angle, so it brightens on the
 // day side and fades through the terminator instead of ringing the whole disc evenly, and whatever
 // stands on it or circles it (structures.ts).
@@ -13,15 +13,50 @@ import {
   MeshStandardMaterial,
   ShaderMaterial,
   SphereGeometry,
+  type Texture,
   Vector2,
   Vector3,
   Vector4,
   type Camera,
 } from 'three'
 import type { PlanetMaps } from './bake'
-import { GLASS_FRAG_PARS, GLASS_VERT, GLASS_VERT_PARS, glassFrag } from './glass'
+import { GLASS_FRAG_PARS, SPHERE_PARS, SPHERE_VERT, glassFrag } from './glass'
+import { NEON_FRAG_PARS, neonFrag } from './neon'
 import { glowPeak, type PlanetPreset } from './presets'
 import { buildStructure, cavityHole, type Built, type Shared } from './structures'
+import { neonOf, type DrawStyle } from './style'
+
+/** Spheres shared by the planets of one renderer: making each planet its own took a phone 20 ms a planet. */
+export class Shapes {
+  private all = new Map<string, SphereGeometry>()
+  sphere(r: number, w: number, h: number) {
+    const key = `${r}|${w}|${h}`
+    let g = this.all.get(key)
+    if (!g) this.all.set(key, (g = new SphereGeometry(r, w, h)))
+    return g
+  }
+  dispose() {
+    this.all.forEach((g) => g.dispose())
+    this.all.clear()
+  }
+}
+
+/**
+ * Seen from closer than the maps are sharp, the ground takes finer grain from its own relief, drawn
+ * again much smaller (mirrored, so the repeats have no seams). Costs nothing for a planet farther away.
+ */
+const CLOSE_UP = /* glsl */ `
+#ifdef USE_NORMALMAP
+  float near = smoothstep(0.8, 0.25, fwidth(vMapUv.y) * float(textureSize(map, 0).y));
+  if (near > 0.0) {
+    vec2 g1 = abs(fract(vMapUv * 3.5) * 2.0 - 1.0), g2 = abs(fract(vMapUv.yx * vec2(5.5, 11.0) + 0.37) * 2.0 - 1.0);
+    vec2 d = textureLod(normalMap, g1, 0.0).xy + 0.7 * textureLod(normalMap, g2, 0.0).xy - 0.85;
+    diffuseColor.rgb *= clamp(1.0 + near * 0.9 * (d.x + d.y), 0.55, 1.5);
+  }
+#endif`
+
+/** Lighting steps the drawn styles do without: they work out their own light. */
+const LIGHTING = ['normal_fragment_maps', 'lights_physical_fragment', 'lights_fragment_begin', 'lights_fragment_maps', 'lights_fragment_end', 'aomap_fragment']
 
 export type Look = {
   normalScale: number
@@ -72,13 +107,15 @@ void main() {
   gl_FragColor = vec4(col * density * lit * uStrength * uSunPower, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  // light only: with a solid alpha the dark side was a black ring on any page that isn't black
+  gl_FragColor.a = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
 }
 `
 
 export class PlanetBody {
   readonly group = new Group()
   readonly spin = new Group()
-  readonly surface: MeshPhysicalMaterial
+  readonly surface: MeshStandardMaterial
   private lod = new LOD()
   private built: Built[] = []
   private detail: number
@@ -101,54 +138,73 @@ export class PlanetBody {
     uCloudAmount: { value: 0 },
     uCloudColor: { value: new Color('#ffffff') },
     uGlassTurn: { value: 0 },
+    uNeonOn: { value: 0 },
+    uNeonA: { value: new Color() },
+    uNeonB: { value: new Color() },
+    uNeonDeep: { value: new Color() },
   }
   private preset: PlanetPreset
-  private glass: boolean
+  private style: DrawStyle
+  private shapes: Shapes
+  private ownShapes: boolean
   private look: Look = { ...DEFAULT_LOOK }
   private turn = 0
   private cloudTurn = 0
 
   /** `detail` scales how many pieces the structures get: 1 on high quality, less on weaker devices.
-   *  `glass` puts the planet inside a ball of clear glass (the Liquid Glass theme, see glass.ts). */
-  constructor(preset: PlanetPreset, segments: [number, number, number], detail = 1, glass = false) {
+   *  `style` is the theme's way of drawing it (style.ts); `shapes` the spheres shared with other planets. */
+  constructor(preset: PlanetPreset, segments: [number, number, number], detail = 1, style: DrawStyle = 'plain', shapes?: Shapes) {
     this.preset = preset
-    this.glass = glass
+    this.style = style
+    this.ownShapes = !shapes
+    this.shapes = shapes ?? new Shapes()
+    const drawn = style !== 'plain'
+    if (style === 'neon') {
+      const c = neonOf(preset)
+      this.shared.uNeonOn.value = 1
+      this.shared.uNeonA.value.set(c.a)
+      this.shared.uNeonB.value.set(c.b)
+      this.shared.uNeonDeep.value.set(c.deep)
+    }
     // the window of light sits a little differently on each planet
     this.shared.uGlassTurn.value = (((preset.seed * 37) % 100) / 100 - 0.5) * 0.5
     this.detail = detail
     const ms = preset.material ?? {}
-    this.surface = new MeshPhysicalMaterial({
-      transparent: glass,
-      metalness: 0,
-      roughness: 1,
-      iridescence: ms.iridescence ?? 0,
-      iridescenceIOR: 1.45,
-      iridescenceThicknessMinimum: 180,
-      iridescenceThicknessMaximum: 720,
-      sheen: ms.sheen ?? 0,
-      sheenColor: new Color(ms.sheenColor ?? '#ffffff'),
-      sheenRoughness: 0.55,
-      envMapIntensity: ms.reflections ?? 0,
-    })
-    const hole = preset.structures?.some((x) => x.type === 'cavity')
-    this.surface.customProgramCacheKey = () => (hole ? 'planet-hole' : 'planet') + (glass ? '-glass' : '')
+    const hole = !!preset.structures?.some((x) => x.type === 'cavity')
+    const base = { transparent: style === 'glass', metalness: 0, roughness: 1, envMapIntensity: ms.reflections ?? 0 }
+    // the plainer material is the same picture for most planets, for less work on every pixel
+    this.surface =
+      (ms.iridescence || ms.sheen) && !drawn
+        ? new MeshPhysicalMaterial({
+            ...base,
+            iridescence: ms.iridescence ?? 0,
+            iridescenceIOR: 1.45,
+            iridescenceThicknessMinimum: 180,
+            iridescenceThicknessMaximum: 720,
+            sheen: ms.sheen ?? 0,
+            sheenColor: new Color(ms.sheenColor ?? '#ffffff'),
+            sheenRoughness: 0.55,
+          })
+        : new MeshStandardMaterial(base)
+    this.surface.customProgramCacheKey = () => `planet${hole ? '-hole' : ''}-${style}`
     this.surface.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.shared)
       if (hole)
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vObjP;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;')
-      if (glass)
+      if (drawn)
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', `#include <common>${GLASS_VERT_PARS}`)
-          .replace('#include <begin_vertex>', `#include <begin_vertex>${GLASS_VERT}`)
+          .replace('#include <common>', `#include <common>${SPHERE_PARS}`)
+          .replace('#include <begin_vertex>', `#include <begin_vertex>${SPHERE_VERT}`)
+      if (drawn && !hole) for (const k of LIGHTING) sh.fragmentShader = sh.fragmentShader.replace(`#include <${k}>`, '')
       sh.fragmentShader = sh.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
 uniform vec3 uSun; uniform vec3 uAtmColor; uniform float uHaze; uniform float uSunPower; uniform float uNightOnly;
 uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShift; uniform vec4 uHoleObj;
-${hole ? 'varying vec3 vObjP;' : ''}${glass ? GLASS_FRAG_PARS : ''}`,
+${hole ? 'varying vec3 vObjP;' : ''}${style === 'glass' ? GLASS_FRAG_PARS : style === 'neon' ? NEON_FRAG_PARS : ''}`,
         )
         .replace(
           '#include <map_fragment>',
@@ -158,6 +214,7 @@ ${hole ? `// the cavity: no crust where the surface faces the opening; a ragged 
 #ifdef USE_MAP
   // shadows of the clouds, which turn a little faster than the ground
   diffuseColor.rgb *= 1.0 - uCloudShadow * texture2D(uCloudMap, vMapUv + vec2(uCloudShift, 0.0)).g;
+${style === 'plain' ? CLOSE_UP : ''}
 #endif`,
         )
         .replace(
@@ -180,12 +237,12 @@ ${hole ? `// the cavity: no crust where the surface faces the opening; a ragged 
     outgoingLight += diffuseColor.rgb * col * uSunPower * uHaze * 0.09 * smoothstep(-0.28, 0.0, sd) * (1.0 - smoothstep(0.0, 0.3, sd));
     outgoingLight = mix(outgoingLight, col * uSunPower * 0.32, clamp(rim * smoothstep(-0.25, 0.5, sd) * uHaze * 0.85, 0.0, 0.85));
   }
-${glass ? glassFrag(!hole) : ''}
+${style === 'glass' ? glassFrag(!hole) : style === 'neon' ? neonFrag(!hole) : ''}
 #include <opaque_fragment>`,
         )
     }
     segments.forEach((seg, i) => {
-      const m = new Mesh(new SphereGeometry(1, seg, Math.round(seg / 2)), this.surface)
+      const m = new Mesh(this.shapes.sphere(1, seg, Math.round(seg / 2)), this.surface)
       m.receiveShadow = true
       this.lod.addLevel(m, [0, 6, 12][i])
     })
@@ -194,12 +251,13 @@ ${glass ? glassFrag(!hole) : ''}
     this.group.add(this.spin)
 
     this.atm = new Mesh(
-      new SphereGeometry(1, 96, 48),
+      this.shapes.sphere(1, 96, 48),
       new ShaderMaterial({
         vertexShader: ATM_VERT,
         fragmentShader: ATM_FRAG,
         side: BackSide,
         blending: AdditiveBlending,
+        premultipliedAlpha: true,
         transparent: true,
         depthWrite: false,
         uniforms: {
@@ -227,8 +285,13 @@ ${glass ? glassFrag(!hole) : ''}
     this.atm.material.uniforms.uColor.value.set(a.color)
     this.atm.material.uniforms.uColor2.value.set(a.color2 ?? a.color)
     this.shared.uAtmColor.value.set(a.color)
+    if (this.style === 'neon') {
+      // the air glows in the planet's neon colours too
+      this.atm.material.uniforms.uColor.value.copy(this.shared.uNeonA.value)
+      this.atm.material.uniforms.uColor2.value.copy(this.shared.uNeonB.value)
+    }
     this.shared.uNightOnly.value = p.kind === 'terrain' && p.lights ? 1 : 0
-    this.atm.visible = a.strength > 0.01 && !p.stretch && !this.glass // the glass has a rim of its own
+    this.atm.visible = a.strength > 0.01 && !p.stretch && this.style !== 'glass' // the glass has a rim of its own
     const cav = p.structures?.find((x) => x.type === 'cavity')
     if (cav && cav.type === 'cavity') {
       const h = cavityHole(cav)
@@ -245,6 +308,31 @@ ${glass ? glassFrag(!hole) : ''}
     for (const b of this.built) (b.parent === 'spin' ? this.spin : this.group).add(b.obj)
   }
 
+  /** The metal and mirror surfaces, which show the sky's reflection. */
+  private shiny(): MeshStandardMaterial[] {
+    const out = this.style === 'plain' && this.surface.envMapIntensity > 0 ? [this.surface] : []
+    for (const b of this.built)
+      b.obj.traverse((o) => {
+        const m = (o as Mesh).material as MeshStandardMaterial | undefined
+        if (m?.isMeshStandardMaterial && m.metalness >= 0.3) out.push(m)
+      })
+    return out
+  }
+
+  /**
+   * Gives this planet's shiny surfaces a sky to reflect. Making that picture stops the page for a
+   * moment (300 ms on a slow phone), so `sky` is only called for the few planets that have any.
+   */
+  reflect(sky: () => Texture) {
+    const list = this.shiny()
+    if (!list.length) return
+    const map = sky()
+    for (const m of list) {
+      m.envMap = map
+      m.envMapIntensity = 1
+    }
+  }
+
   /** How far from the centre anything reaches (rings, crowns, arches), in planet radii. */
   get extent() {
     const s = this.preset.stretch ? Math.max(...this.preset.stretch) : 1
@@ -254,6 +342,19 @@ ${glass ? glassFrag(!hole) : ''}
   /** Whether anything here should cast shadow-map shadows. */
   get castsShadows() {
     return this.built.length > 0
+  }
+
+  /** The same planet's maps in another size: nothing around it has to be made again. */
+  swapMaps(maps: PlanetMaps) {
+    // a cavity's walls are made with the glow map
+    if (!this.surface.map || this.preset.structures?.some((x) => x.type === 'cavity')) return this.setMaps(maps)
+    const m = this.surface
+    m.map = maps.albedo
+    m.normalMap = maps.normal
+    m.roughnessMap = m.metalnessMap = maps.orm
+    m.emissiveMap = maps.emissive
+    this.shared.uCloudMap.value = maps.clouds
+    if (this.cloudMesh) this.cloudMesh.material.alphaMap = this.cloudMesh.material.bumpMap = maps.clouds
   }
 
   setMaps(maps: PlanetMaps) {
@@ -269,7 +370,6 @@ ${glass ? glassFrag(!hole) : ''}
     this.shared.uCloudMap.value = maps.clouds
     if (this.cloudMesh) {
       this.group.remove(this.cloudMesh)
-      this.cloudMesh.geometry.dispose()
       this.cloudMesh.material.dispose()
       this.cloudMesh = null
     }
@@ -285,7 +385,7 @@ ${glass ? glassFrag(!hole) : ''}
         roughness: 0.95,
         metalness: 0,
       })
-      this.cloudMesh = new Mesh(new SphereGeometry(1.008, 128, 64), mat)
+      this.cloudMesh = new Mesh(this.shapes.sphere(1.008, 128, 64), mat)
       this.group.add(this.cloudMesh)
     }
     this.buildStructures(maps)
@@ -304,7 +404,7 @@ ${glass ? glassFrag(!hole) : ''}
     const c = p.kind === 'terrain' ? p.clouds : undefined
     if (this.cloudMesh && c) {
       this.cloudMesh.material.opacity = c.opacity * l.clouds
-      this.cloudMesh.visible = l.clouds > 0.01 && !this.glass // inside the glass the core wears its clouds
+      this.cloudMesh.visible = l.clouds > 0.01 && this.style === 'plain' // the drawn styles put the clouds on the ground themselves
       this.shared.uCloudAmount.value = c.opacity * l.clouds
       this.shared.uCloudColor.value.set(c.color ?? '#ffffff')
     }
@@ -364,13 +464,9 @@ ${glass ? glassFrag(!hole) : ''}
   dispose() {
     this.built.forEach((b) => b.dispose())
     this.built = []
-    this.lod.levels.forEach((l) => (l.object as Mesh).geometry.dispose())
     this.surface.dispose()
-    this.atm.geometry.dispose()
     this.atm.material.dispose()
-    if (this.cloudMesh) {
-      this.cloudMesh.geometry.dispose()
-      this.cloudMesh.material.dispose()
-    }
+    this.cloudMesh?.material.dispose()
+    if (this.ownShapes) this.shapes.dispose()
   }
 }

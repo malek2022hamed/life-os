@@ -8,24 +8,22 @@
 /** Core radius in planet radii. Bent light makes it look IOR times bigger, about 0.94. */
 const CORE = 0.644
 
-export const GLASS_VERT_PARS = /* glsl */ `
-varying float vGlassR;
-varying vec3 vGlassP;
-varying vec3 vGlassEye;`
+/** What both drawn styles (glass, neon) need to know: the point on the sphere, the eye, the size. */
+export const SPHERE_PARS = /* glsl */ `
+varying float vSphereR;
+varying vec3 vSphereP;
+varying vec3 vSphereEye;`
 
-export const GLASS_VERT = /* glsl */ `
-vGlassP = position;
-vGlassR = length(modelViewMatrix[0].xyz);
-vGlassEye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;`
+export const SPHERE_VERT = /* glsl */ `
+vSphereP = position;
+vSphereR = length(modelViewMatrix[0].xyz);
+vSphereEye = (inverse(modelViewMatrix) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;`
 
 export const GLASS_FRAG_PARS = /* glsl */ `
 uniform float uCloudAmount;
 uniform float uGlassTurn;
 uniform vec3 uCloudColor;
-uniform mat3 normalMatrix;
-varying float vGlassR;
-varying vec3 vGlassP;
-varying vec3 vGlassEye;
+uniform mat3 normalMatrix;${SPHERE_PARS}
 const float CORE = ${CORE};
 /** Where the bent ray meets the core (object space). */
 vec3 coreHit(vec3 P, vec3 I, float ior) {
@@ -47,13 +45,13 @@ export const glassFrag = (core: boolean) => /* glsl */ `
   vec3 V = normalize(vViewPosition), N = normalize(vNormal);
   float cosV = clamp(dot(V, N), 0.0, 1.0), edge = 1.0 - cosV;
   // how far inside the outline, in pixels: a small planet's bright rim fades out instead of breaking into dots
-  float disc = sqrt(1.0 - cosV * cosV), px = max(length(dFdx(vViewPosition.xy)), length(dFdy(vViewPosition.xy))) / vGlassR;
+  float disc = sqrt(1.0 - cosV * cosV), px = max(length(dFdx(vViewPosition.xy)), length(dFdy(vViewPosition.xy))) / vSphereR;
   float inside = smoothstep(0.0, 1.6, (1.0 - disc) / px), fine = 1.0 - smoothstep(0.012, 0.05, px);
   vec3 tint = uAtmColor / max(max(uAtmColor.r, max(uAtmColor.g, uAtmColor.b)), 0.05);
   vec3 body = outgoingLight;
   float inCore = 1.0;
   ${core ? `
-  vec3 P = normalize(vGlassP), I = normalize(vGlassP - vGlassEye);
+  vec3 P = normalize(vSphereP), I = normalize(vSphereP - vSphereEye);
   float sinV = sqrt(max(1.0 - dot(P, I) * dot(P, I), 0.0));
   float rim = CORE * 1.46, aa = max(fwidth(sinV), 0.004);
   inCore = 1.0 - smoothstep(rim - aa * 1.5, rim + aa * 0.5, sinV);

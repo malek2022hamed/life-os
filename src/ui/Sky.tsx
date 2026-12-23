@@ -104,8 +104,9 @@ export function Sky() {
         neb(w * 0.1, h * (0.75 + Math.cos(s * 0.04) * 0.03), w * 0.7, glow, dark ? 0.12 : 0.1)
       }
       if (glass) {
+        // on pure black only the threads stay, thin
         const side = Math.max(w, h)
-        for (const { sp, x, y, r, v, i } of spots) {
+        for (const { sp, x, y, r, v, i } of black ? [] : spots) {
           const R = r * side * (1 + 0.06 * Math.sin(s * v * 1.7 + i))
           ctx.drawImage(sp, (x + 0.05 * Math.sin(s * v + i * 2)) * w - R, (y + 0.05 * Math.cos(s * v * 0.8 + i)) * h - R, R * 2, R * 2)
         }
@@ -123,11 +124,12 @@ export function Sky() {
           }
           ctx.strokeStyle = lg
           // a wide faint pass under a thin bright one: a glow without a blur filter
-          for (const [lw, al] of [[14, 0.05], [5, 0.1], [1.2, 0.75]] as const) {
+          for (const [lw, al] of black ? ([[5, 0.07], [1.2, 0.6]] as const) : ([[14, 0.05], [5, 0.1], [1.2, 0.75]] as const)) {
             ctx.lineWidth = lw * scale
             ctx.globalAlpha = al * (dark ? 1 : 0.6)
             ctx.stroke(path)
           }
+          if (black) return
           // below each thread the glass is a touch lighter
           path.lineTo(w, h)
           path.lineTo(0, h)
@@ -143,13 +145,27 @@ export function Sky() {
         sun.addColorStop(0, glow)
         sun.addColorStop(1, pri)
         ctx.save()
-        ctx.globalAlpha = dark ? 0.55 : 0.35
         ctx.beginPath()
         ctx.arc(w / 2, hz, w * 0.26, Math.PI, 0)
-        ctx.fillStyle = sun
-        ctx.fill()
-        ctx.globalCompositeOperation = 'destination-out'
-        for (let i = 0; i < 6; i++) ctx.fillRect(0, hz - 8 * scale - i * 12 * scale, w, (6 - i) * 0.9 * scale)
+        if (black) {
+          // on pure black the sun is only drawn in lines, closer together toward its top
+          const R = w * 0.26
+          ctx.globalAlpha = 0.6
+          ctx.strokeStyle = sun
+          ctx.lineWidth = 1.5 * scale
+          for (let y = 14 * scale, gap = 15 * scale; y < R; y += gap, gap = Math.max(5 * scale, gap * 0.9)) {
+            const half = Math.sqrt(R * R - y * y)
+            ctx.moveTo(w / 2 - half, hz - y)
+            ctx.lineTo(w / 2 + half, hz - y)
+          }
+          ctx.stroke()
+        } else {
+          ctx.globalAlpha = dark ? 0.55 : 0.35
+          ctx.fillStyle = sun
+          ctx.fill()
+          ctx.globalCompositeOperation = 'destination-out'
+          for (let i = 0; i < 6; i++) ctx.fillRect(0, hz - 8 * scale - i * 12 * scale, w, (6 - i) * 0.9 * scale)
+        }
         ctx.restore()
         ctx.strokeStyle = pri
         ctx.globalAlpha = dark ? 0.5 : 0.35

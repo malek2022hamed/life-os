@@ -1,7 +1,8 @@
 // A small solar system: a star in the middle and one planet per space on tilted elliptical orbits.
 // Positions are computed every frame (closer planets move faster); planets behind the star are
 // drawn behind it and a little smaller and darker. Motion follows the user's motion setting.
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { putSystemFirst } from '../planet3d/warm'
 import { usePrefs } from '../state/prefs'
 import { diveTo } from './dive'
 import { atmOf, type PlanetKind } from './Planet'
@@ -27,7 +28,13 @@ export function Orbit(props: { bodies: Body[]; label: string; edges?: Edge[] }) 
   const want = use3DPlanets()
   const pixel = usePrefs((p) => p.theme === 'pixel')
   const [failed, setFailed] = useState(false)
-  if (!want || failed) return <Orbit2D {...props} />
+  const three = want && !failed
+  useLayoutEffect(() => {
+    if (!three) return
+    putSystemFirst(true)
+    return () => putSystemFirst(false)
+  }, [three])
+  if (!three) return <Orbit2D {...props} />
   return (
     <div className="orbit-switch">
       <Fallback onFail={() => setFailed(true)}>

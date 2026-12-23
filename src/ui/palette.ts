@@ -2,6 +2,7 @@
 // so entering a world repaints the whole app in that planet's look. Contrast is checked:
 // primary buttons keep at least 4.5:1 against their text.
 import type { PlanetPreset } from '../planet3d/presets'
+import { neonOf } from '../planet3d/style'
 import type { Mode, Theme } from '../state/prefs'
 import { styleOf, type PlanetKind } from './Planet'
 
@@ -33,10 +34,15 @@ export function paletteFor(theme: Theme, kind: PlanetKind, mode: Mode): Record<s
 
 /**
  * A 3D planet's tones: its atmosphere (or, when that is faint, its most colourful surface
- * colour), its darkest broad colour (the sea when it has one) and its brightest one.
+ * colour), its darkest broad colour (the sea when it has one) and its brightest one. Neon Drive
+ * draws planets in neon light, so there it is the planet's neon colours.
  */
-export function labTones(p: PlanetPreset): Tones {
+export function labTones(p: PlanetPreset, theme?: Theme): Tones {
   if (p.art) return p.art.tones
+  if (theme === 'neon') {
+    const n = neonOf(p)
+    return { atm: n.a, deep: n.deep, light: n.b }
+  }
   const cols = p.kind === 'gas' ? p.bands.map((s) => s[1]) : [...p.land.map((s) => s[1]), ...(p.sea > 0.2 && p.deep ? [p.deep] : [])]
   const byLum = [...cols].sort((a, b) => lum(hex(a)) - lum(hex(b)))
   const sat = (c: string) => {

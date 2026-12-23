@@ -4,7 +4,6 @@ import { lazy, Suspense } from 'react'
 import { LOOK_GROUPS, type PlanetStyle, type WorldStyle } from '../db/repo'
 import { flatLookFor } from '../planet3d/assign'
 import { useT, type Key } from '../lib/i18n'
-import { usePrefs } from '../state/prefs'
 import { Planet } from './Planet'
 import { use3DPlanets } from './use3d'
 
@@ -20,12 +19,10 @@ export function PlanetPicker({ value, onChange }: { value: PlanetStyle; onChange
   )
 }
 
-/** The flat looks, in groups (the current theme's own first). */
+/** The flat looks, in groups. */
 export function StylePicker({ value, onChange }: { value: WorldStyle; onChange: (s: WorldStyle) => void }) {
   const t = useT()
-  const theme = usePrefs((p) => p.theme)
-  // The current theme's own looks come first.
-  const groups = (Object.entries(LOOK_GROUPS) as [keyof typeof LOOK_GROUPS, readonly WorldStyle[]][]).sort(([a], [b]) => +(b === theme) - +(a === theme))
+  const groups = (Object.entries(LOOK_GROUPS) as [keyof typeof LOOK_GROUPS, readonly WorldStyle[]][])
   return (
     <div className="field">
       <span>{t('worldLook')}</span>

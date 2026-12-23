@@ -85,6 +85,21 @@ export type MaterialSpec = {
   sheenColor?: Hex
 }
 
+/**
+ * Maps painted by hand, in place of the generated ones: one image in public/planets, made by
+ * scripts/import-planets.mjs from a planet-kit folder.
+ */
+export type Art = {
+  file: string
+  /** Width of each map in the image (height is half). */
+  width: number
+  maps: ('albedo' | 'normal' | 'orm' | 'emissive' | 'clouds')[]
+  /** How strongly the emissive map glows. */
+  glow: number
+  /** The painted surface's own colours, for the pages of its space (see ui/palette.ts). */
+  tones: { atm: string; deep: string; light: string }
+}
+
 /** Light for this planet's scene. The lab starts from it; the user can still move the sun. */
 export type SunSpec = { azimuth?: number; elevation?: number; intensity?: number; color?: Hex }
 
@@ -112,6 +127,7 @@ type Common = {
   /** Objects around or on the planet: rings, debris, crystals, arcs… (see structures.ts). */
   structures?: Structure[]
   sun?: SunSpec
+  art?: Art
   /** A non-spherical body (x, y, z scale), e.g. a fast-spinning dwarf planet. */
   stretch?: [number, number, number]
 }
@@ -285,6 +301,7 @@ export function latLonToVec(lat: number, lon: number): [number, number, number] 
 
 /** The strongest light the surface gives off; the emissive map is baked relative to it. */
 export function glowPeak(p: PlanetPreset): number {
+  if (p.art) return p.art.glow
   if (p.kind === 'gas') return p.glow ?? 0
   const g = Math.max(p.cracks?.glow ?? 0, ...(p.accents ?? []).map((a) => a.glow ?? 0))
   return g > 0 ? Math.max(g, p.lights ? 1.6 : 0) : p.lights ? 1.6 : 0

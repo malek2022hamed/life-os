@@ -8,8 +8,8 @@ import type { Path, Project, Routine } from '../types'
 export const LOOK_GROUPS = {
   classic: ['ocean', 'ember', 'moss', 'rose', 'storm', 'gold', 'ice', 'violet', 'sand', 'coral', 'teal', 'lime', 'night', 'aurora', 'mint'],
   pigment: ['starry', 'marble', 'fresco', 'gilded', 'sepia', 'lapis', 'nebula', 'jade', 'crimson', 'obsidian'],
-  eclipse: ['eclipse', 'iron', 'ovum', 'paradise', 'sigil', 'abyss', 'bone', 'astral', 'wrath', 'styx'],
-  sanctum: ['penance', 'guilt', 'ossuary', 'bell', 'cathedral', 'altar', 'miracle', 'ink', 'grief', 'twinmoon'],
+  dark: ['eclipse', 'iron', 'ovum', 'paradise', 'sigil', 'abyss', 'bone', 'astral', 'wrath', 'styx'],
+  gothic: ['penance', 'guilt', 'ossuary', 'bell', 'cathedral', 'altar', 'miracle', 'ink', 'grief', 'twinmoon'],
 } as const
 export const WORLD_STYLES = Object.values(LOOK_GROUPS).flat()
 export type WorldStyle = (typeof WORLD_STYLES)[number]

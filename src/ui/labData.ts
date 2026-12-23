@@ -28,9 +28,10 @@ const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f))
 /** The lab planet that stands for a space or world look, once the catalogue is loaded (else null). */
 export function useLabPlanet(kind: string | null, on: boolean): PlanetPreset | null {
   const planetOf = usePrefs((p) => p.planetOf)
+  const theme = usePrefs((p) => p.theme)
   const r = useSyncExternalStore(subscribe, () => registry)
   useEffect(() => {
     if (on && !registry) void loadLabData()
   }, [on])
-  return on && r && kind ? r.getPlanet(planetIdFor(kind, planetOf)) : null
+  return on && r && kind ? r.getPlanet(planetIdFor(kind, planetOf, theme)) : null
 }

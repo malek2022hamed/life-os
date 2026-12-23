@@ -36,6 +36,7 @@ export function paletteFor(theme: Theme, kind: PlanetKind, mode: Mode): Record<s
  * colour), its darkest broad colour (the sea when it has one) and its brightest one.
  */
 export function labTones(p: PlanetPreset): Tones {
+  if (p.art) return p.art.tones
   const cols = p.kind === 'gas' ? p.bands.map((s) => s[1]) : [...p.land.map((s) => s[1]), ...(p.sea > 0.2 && p.deep ? [p.deep] : [])]
   const byLum = [...cols].sort((a, b) => lum(hex(a)) - lum(hex(b)))
   const sat = (c: string) => {

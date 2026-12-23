@@ -26,7 +26,7 @@ import {
 } from 'three'
 import { BAKE_FRAG, BAKE_VERT } from './bake.glsl'
 import { glowPeak, latLonToVec, type Accent, type PlanetPreset, type Stop, type Storm } from './presets'
-import { PREBAKED_WIDTH, loadPrebaked, preloadPrebaked, type MapName } from './prebaked'
+import { shippedWidth, loadPrebaked, preloadPrebaked, type MapName } from './prebaked'
 import { calm, warm } from './warm'
 
 export type PlanetMaps = {
@@ -242,7 +242,7 @@ export class PlanetBaker {
 
   /** Starts getting the shipped maps of a planet that will be baked soon at this size. */
   preload(p: PlanetPreset, width: number) {
-    if (width === PREBAKED_WIDTH) preloadPrebaked(p)
+    if (shippedWidth(p, width)) preloadPrebaked(p)
   }
 
   /**
@@ -251,7 +251,8 @@ export class PlanetBaker {
    */
   async bake(p: PlanetPreset, width: number, seed = p.seed): Promise<PlanetMaps> {
     const t0 = performance.now()
-    if (width === PREBAKED_WIDTH && seed === p.seed) {
+    const ready = shippedWidth(p, width)
+    if (ready && seed === p.seed) {
       const m = await loadPrebaked(p, this.anisotropy)
       if (m) {
         const list = Object.values(m)
@@ -265,8 +266,8 @@ export class PlanetBaker {
           orm: m.orm!,
           emissive: m.emissive ?? null,
           clouds: m.clouds ?? null,
-          size: [width, width / 2],
-          bytes: Math.round(list.length * width * (width / 2) * 4 * (4 / 3)),
+          size: [ready, ready / 2],
+          bytes: Math.round(list.length * ready * (ready / 2) * 4 * (4 / 3)),
           ms: Math.round(performance.now() - t0),
           dispose: () => list.forEach((t) => t.dispose()),
         }

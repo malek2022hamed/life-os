@@ -431,7 +431,7 @@ export class SolarSystem {
   /** In focus, the planet gets the device's best textures; the usual ones come back after. */
   private async sharpen(p: Planet) {
     const tex = QUALITY[this.quality].tex
-    if (tex <= this.texSize || p.sharp) return
+    if (tex <= this.texSize || p.sharp || p.item.preset.art) return
     try {
       const maps = await this.baker.bake(p.item.preset, tex)
       if (this.disposed || this.focusKey !== p.item.key || !p.body) return maps.dispose()

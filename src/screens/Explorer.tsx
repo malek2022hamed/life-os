@@ -44,12 +44,13 @@ export default function Explorer({ forKind }: { forKind?: string }) {
   const ok = use3DPlanets()
   const lang = usePrefs((p) => p.lang)
   const planetOf = usePrefs((p) => p.planetOf)
+  const theme = usePrefs((p) => p.theme)
   const set = usePrefs((p) => p.set)
   const repo = useRepo()
   // `for` is a space or flat look (its planet is a preference), or "world:<id>" (the world's own look)
   const worldId = forKind?.startsWith('world:') ? forKind.slice(6) : null
   const world = useLive(async (r) => (worldId ? r.getWorld(worldId) : null), [T.worlds], [worldId])
-  const current = world ? planetIdFor(world.style, planetOf) : forKind && !worldId ? planetIdFor(forKind, planetOf) : undefined
+  const current = world ? planetIdFor(world.style, planetOf, theme) : forKind && !worldId ? planetIdFor(forKind, planetOf, theme) : undefined
   const tr = (x?: { en: string; ar: string }) => (x ? x[lang] : '')
   const startFamily = (current && ALL_PLANETS.find((p) => p.id === current)?.family) || 'prismatic'
   const [family, setFamily] = useState<Family>(SHOWN.includes(startFamily) ? startFamily : 'prismatic')
@@ -126,7 +127,8 @@ export function LabPicker({ value, onChange }: { value: PlanetStyle; onChange: (
   const t = useT()
   const lang = usePrefs((p) => p.lang)
   const planetOf = usePrefs((p) => p.planetOf)
-  const chosen = planetIdFor(value, planetOf)
+  const theme = usePrefs((p) => p.theme)
+  const chosen = planetIdFor(value, planetOf, theme)
   const [family, setFamily] = useState<Family>(() => {
     const f = ALL_PLANETS.find((p) => p.id === chosen)?.family
     return f && SHOWN.includes(f) ? f : 'prismatic'

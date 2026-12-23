@@ -30,7 +30,7 @@ function whenReady(show: () => (() => void) | undefined) {
 export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: PlanetKind; size: number; onReady: () => void; onFail: () => void }) {
   const host = useRef<HTMLSpanElement>(null)
   const { motion, planets, planetOf, theme } = usePrefs()
-  const id = planetIdFor(String(kind), planetOf)
+  const id = planetIdFor(String(kind), planetOf, theme)
   const pixel = theme === 'pixel' ? PIXEL.disc : 0
   const cb = useRef({ onReady, onFail })
   useLayoutEffect(() => {
@@ -79,8 +79,9 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
 export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onReady: () => void; onFail: () => void }) {
   const host = useRef<HTMLSpanElement>(null)
   const planetOf = usePrefs((p) => p.planetOf)
-  const pixel = usePrefs((p) => p.theme === 'pixel') ? PIXEL.surface : 0
-  const id = planetIdFor(String(kind), planetOf)
+  const theme = usePrefs((p) => p.theme)
+  const pixel = theme === 'pixel' ? PIXEL.surface : 0
+  const id = planetIdFor(String(kind), planetOf, theme)
   const cb = useRef({ onReady, onFail })
   useLayoutEffect(() => {
     cb.current = { onReady, onFail }

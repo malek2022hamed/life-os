@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { WORLD_STYLES } from '../db/repo'
 import { DEFAULT_PLANETS, planetIdFor } from './assign'
 import { hasPlanet } from './registry'
+import themed from './themed.json'
 
 describe('planet for each space and look', () => {
   it('every space and world look has a real lab planet', () => {
@@ -13,6 +14,9 @@ describe('planet for each space and look', () => {
   it("the user's choice wins", () => {
     expect(planetIdFor('projects', { projects: 'prismara' })).toBe('prismara')
     expect(planetIdFor('ocean', { projects: 'prismara' })).toBe('thalassyn')
+  })
+  it('a theme without planets of its own shows the usual ones', () => {
+    for (const theme of ['cosmos', 'pixel', 'neon', 'nothing']) if (!(theme in themed)) expect(planetIdFor('projects', {}, theme)).toBe('jupiter-grand')
   })
 })
 

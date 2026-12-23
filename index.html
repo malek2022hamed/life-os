@@ -17,7 +17,7 @@
       try {
         var p = (JSON.parse(localStorage.getItem('lifeos-prefs')) || {}).state || {}
         var h = document.documentElement
-        if (p.theme) h.dataset.theme = ['cosmos', 'pixel', 'neon', 'eclipse', 'sanctum'].indexOf(p.theme) < 0 ? 'sanctum' : p.theme
+        if (p.theme) h.dataset.theme = ['cosmos', 'pixel', 'neon'].indexOf(p.theme) < 0 ? 'cosmos' : p.theme
         if (p.mode) h.dataset.mode = p.mode
         if (p.amoled && h.dataset.theme === 'cosmos' && p.mode === 'dark') h.dataset.black = ''
         if (p.motion) h.dataset.motion = p.motion

@@ -1,6 +1,15 @@
 // Which Planet Lab planet stands for each space and world look in 3D. A sensible match by default
 // (the planet's own life areas or look); the user can pick another in the Planet Explorer, and
-// that choice is kept in the preferences (planetOf). No imports: plain data.
+// that choice is kept in the preferences (planetOf). Plain data only.
+//
+// A theme can bring its own planets: themed.json holds them, by theme and then by space or look. It is
+// written by scripts/import-planets.mjs from a planet-kit folder; a theme without an entry shows the
+// planets below.
+import type { PlanetPreset } from './presets'
+import themed from './themed.json'
+
+const THEMED = themed as unknown as Record<string, Record<string, PlanetPreset>>
+export const THEMED_PLANETS: PlanetPreset[] = Object.values(THEMED).flatMap((t) => Object.values(t))
 
 /** The built-in spaces, by the life areas in the planets' taglines. */
 const SPACES: Record<string, string> = {
@@ -30,10 +39,10 @@ const LOOKS: Record<string, string> = {
   altar: 'gravitara', miracle: 'seraphel', ink: 'vortexia', grief: 'rhea-silent', twinmoon: 'iapetus-dual',
 }
 
-/** The planet for a space or look: a lab look names it, else the user's own choice or the default match. */
-export function planetIdFor(kind: string, chosen: Record<string, string> = {}): string {
+/** The planet for a space or look: a lab look names it, else the user's own choice, the theme's planet, or the default match. */
+export function planetIdFor(kind: string, chosen: Record<string, string> = {}, theme = ''): string {
   if (kind.startsWith('lab:')) return kind.slice(4)
-  return chosen[kind] ?? SPACES[kind] ?? LOOKS[kind] ?? 'earth-prime'
+  return chosen[kind] ?? THEMED[theme]?.[kind]?.id ?? SPACES[kind] ?? LOOKS[kind] ?? 'earth-prime'
 }
 
 /** The 2D look closest to a lab planet, for where planets are flat (the Pixel theme, no WebGL). */

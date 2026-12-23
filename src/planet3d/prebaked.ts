@@ -18,6 +18,7 @@ export type MapName = 'albedo' | 'normal' | 'orm' | 'emissive' | 'clouds'
 
 /** The maps a planet has, in the order they are stacked in its image (top to bottom). */
 export function mapsOf(p: PlanetPreset): MapName[] {
+  if (p.art) return p.art.maps
   const m: MapName[] = ['albedo', 'normal', 'orm']
   if (glowPeak(p) > 0) m.push('emissive')
   if (p.kind === 'terrain' && p.clouds) m.push('clouds')
@@ -33,9 +34,13 @@ let shaderHash: number | undefined
 
 /** The image's name: the planet, plus a hash of its look and of the bake shader. */
 export function prebakedName(p: PlanetPreset) {
+  if (p.art) return p.art.file
   shaderHash ??= fnv(BAKE_VERT, fnv(BAKE_FRAG))
   return `${p.id}-${fnv(JSON.stringify(p), shaderHash).toString(36)}.webp`
 }
+
+/** The width of the shipped maps to use when `width` is asked for, or null: bake it on the device. */
+export const shippedWidth = (p: PlanetPreset, width: number) => p.art?.width ?? (width === PREBAKED_WIDTH ? width : null)
 
 export type LoadedMaps = Partial<Record<MapName, Texture>>
 
@@ -49,7 +54,7 @@ async function fetchMaps(p: PlanetPreset): Promise<ImageBitmap[] | null> {
     // a missing file can come back as the app's own page (a dev server's fallback): not a picture
     if (!res.ok || /text\/html/.test(res.headers.get('content-type') ?? '')) return null
     const blob = await res.blob()
-    const w = PREBAKED_WIDTH, h = w / 2
+    const w = p.art?.width ?? PREBAKED_WIDTH, h = w / 2
     // decoded off the main thread; each map is a slice of the image, rows as the GPU wrote them
     const bitmaps = await Promise.all(
       mapsOf(p).map((_, i) => createImageBitmap(blob, 0, i * h, w, h, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })),

@@ -173,8 +173,7 @@ function Particles({ kind, color }: { kind: PlanetKind; color: string }) {
     const W = (cv.width = Math.max(1, Math.round(cv.clientWidth * q)))
     const H = (cv.height = Math.max(1, Math.round(cv.clientHeight * q)))
     const c = cv.getContext('2d')!
-    // The dark themes keep their own weather in every world: ash and embers, or incense and dust.
-    const fam: Family = theme === 'eclipse' ? 'ash' : theme === 'sanctum' ? 'incense' : FAMILY[kind] ?? 'spores'
+    const fam: Family = FAMILY[kind] ?? 'spores'
     const col = color
     let seed = String(kind).length * 977 + 13
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647

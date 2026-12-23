@@ -30,4 +30,4 @@ async function prebake(i: number, quality: number) {
   return { name: prebakedName(p), data: btoa(bin) }
 }
 
-Object.assign(window, { prebake, planetCount: ALL_PLANETS.length })
+Object.assign(window, { prebake, planetCount: ALL_PLANETS.length, ready: true })

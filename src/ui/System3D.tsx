@@ -65,7 +65,7 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
     live.current = { focused, onFail, speed: planets ? SPEED[motion] : 0 }
   })
 
-  const items = useMemo(() => bodies.map((b) => ({ key: b.key, preset: getPlanet(planetIdFor(String(b.kind), planetOf)), big: b.big })), [bodies, planetOf])
+  const items = useMemo(() => bodies.map((b) => ({ key: b.key, preset: getPlanet(planetIdFor(String(b.kind), planetOf, theme)), big: b.big })), [bodies, planetOf, theme])
   const itemsKey = items.map((i) => `${i.key}=${i.preset.id}${i.big ? '*' : ''}`).join(',')
   const shown = edges.filter((e) => bodies.some((b) => b.key === e.a) && bodies.some((b) => b.key === e.b))
 
@@ -181,7 +181,7 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
   }
 
   const fb = focused ? bodies.find((b) => b.key === focused) : undefined
-  const fp = fb ? getPlanet(planetIdFor(String(fb.kind), planetOf)) : undefined
+  const fp = fb ? getPlanet(planetIdFor(String(fb.kind), planetOf, theme)) : undefined
   const tr = (x?: { en: string; ar: string }) => (x ? x[lang] : '')
 
   return (

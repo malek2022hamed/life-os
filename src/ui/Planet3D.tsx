@@ -30,7 +30,7 @@ export function PlanetBadge({ kind, size, className = '' }: { kind: PlanetKind; 
   const theme = usePrefs((p) => p.theme)
   const planetOf = usePrefs((p) => p.planetOf)
   // per planet: another planet starts over (2D first, then 3D)
-  const key = `${planetIdFor(String(kind), planetOf)}:${size}`
+  const key = `${planetIdFor(String(kind), planetOf, theme)}:${size}`
   const [state, setState] = useState<{ key: string; s: 'loading' | 'ready' | 'settled' | 'failed' }>({ key, s: 'loading' })
   const s = state.key === key ? state.s : 'loading'
   // once the 3D planet has faded in, the 2D one underneath stops (it would keep animating)

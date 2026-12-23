@@ -5,7 +5,6 @@ import { isBlack, usePrefs } from '../state/prefs'
 import { useSkin } from '../state/skin'
 import { useSmooth } from './fx'
 import { motionHeld } from './hold'
-import { startDarkSky } from './skyDark'
 
 type Star = { x: number; y: number; r: number; tw: number; hue: number }
 
@@ -24,8 +23,6 @@ export function Sky() {
   useEffect(() => {
     const cv = ref.current!
     const speed = smooth ? 0 : { expressive: 1, balanced: 0.8, subtle: 0.5, reduced: 0 }[motion]
-    if (theme === 'eclipse' || theme === 'sanctum')
-      return startDarkSky(cv, theme, { dark: mode === 'dark', speed, scale: Math.min(devicePixelRatio || 1, 1.5) })
     const ctx = cv.getContext('2d')!
     const pixel = theme === 'pixel'
     // a soft background: 1.5x pixels is plenty, and it is redrawn at most 30 times a second
@@ -150,7 +147,7 @@ export function Sky() {
     }
   }, [theme, mode, motion, skin, black, smooth])
 
-  const twinkle = smooth && mode === 'dark' && motion !== 'reduced' && theme !== 'pixel' && theme !== 'eclipse' && theme !== 'sanctum'
+  const twinkle = smooth && mode === 'dark' && motion !== 'reduced' && theme !== 'pixel'
   return (
     <>
       <canvas ref={ref} className="sky" aria-hidden="true" style={{ width: '100%', height: '100%' }} />

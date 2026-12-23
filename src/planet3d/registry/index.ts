@@ -1,6 +1,7 @@
 // The planet catalogue: every look the 3D renderer knows, grouped in families. Plain data only:
 // listing it costs nothing, and a planet's textures are generated only when it is shown.
 import { PRESET_IDS, PRESETS, type Family, type PlanetPreset } from '../presets'
+import { THEMED_PLANETS } from '../assign'
 import { FANTASY } from './fantasy'
 import { SOLAR } from './solar'
 
@@ -21,7 +22,8 @@ export const FAMILIES: FamilyInfo[] = [
 
 export const ALL_PLANETS: PlanetPreset[] = [...PRESET_IDS.map((id) => PRESETS[id]), ...SOLAR, ...FANTASY]
 
-const BY_ID = new Map(ALL_PLANETS.map((p) => [p.id, p]))
+// a theme's own planets are found by id but not listed in the Explorer: they come with the theme
+const BY_ID = new Map([...ALL_PLANETS, ...THEMED_PLANETS].map((p) => [p.id, p]))
 
 export function getPlanet(id: string): PlanetPreset {
   return BY_ID.get(id) ?? PRESETS.earthlike

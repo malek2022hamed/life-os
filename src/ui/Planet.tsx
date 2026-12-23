@@ -56,7 +56,7 @@ const WORLD: Record<WorldStyle, Style> = {
   jade: { stops: [[0, '#03201a'], [0.45, '#0b6b4f'], [0.6, '#3fb58a'], [0.74, '#bfeadb'], [1, '#f4fff9']], freq: 2.8, bands: 2, warp: 2.2, atm: '#5fd3a8', spin: 0.02 },
   crimson: { stops: [[0, '#1f0306'], [0.45, '#7a0f1e'], [0.6, '#c0283a'], [0.74, '#f08a8a'], [1, '#fff0f0']], freq: 2, bands: 5, warp: 1.6, atm: '#f06a7a', spin: 0.026 },
   obsidian: { stops: [[0, '#050507'], [0.5, '#16161c'], [0.62, '#34343f'], [0.7, '#9a7dff'], [0.74, '#22222a'], [1, '#5a5a66']], freq: 3, warp: 1.8, ring: '#9a7dff', atm: '#9a7dff', night: '#b9a4ff', spin: 0.018 },
-  // Eclipse: abyssal black, arterial crimson, iron, tarnished gold, bone.
+  // Dark fantasy: abyssal black, arterial crimson, iron, tarnished gold, bone.
   eclipse: { stops: [[0, '#0c0b0e'], [0.4, '#3a0a0e'], [0.55, '#7a0f14'], [0.68, '#c81d25'], [0.8, '#e2563a'], [1, '#f4b06a']], freq: 2.6, warp: 1.6, ring: '#e0402a', cracks: '#ff7a2a', crackGlow: 0.7, atm: '#ff4a3a', spin: 0.018 },
   iron: { stops: [[0, '#0d0e10'], [0.45, '#2d3136'], [0.62, '#4a4f56'], [0.78, '#6b7078'], [1, '#9aa0a8']], freq: 3.6, warp: 1, spikes: '#3a3e44', cracks: '#ff5a1a', atm: '#ff6a3a', spin: 0.012 },
   ovum: { stops: [[0, '#2a0a08'], [0.4, '#6e2a1e'], [0.56, '#a8503a'], [0.7, '#c8785a'], [0.85, '#e0a888'], [1, '#f0d0b8']], freq: 2.2, warp: 2.2, cracks: '#c81d25', crackGlow: 0.45, atm: '#e06a5a', spin: 0.02 },
@@ -67,7 +67,7 @@ const WORLD: Record<WorldStyle, Style> = {
   astral: { stops: [[0, '#0e0618'], [0.4, '#2a1050'], [0.55, '#5a2a9a'], [0.68, '#8a4ad0'], [0.82, '#7ad04a'], [1, '#d8f0c0']], freq: 1.6, warp: 3, thorns: '#6a5262', atm: '#9a5ae0', spin: 0.022 },
   wrath: { stops: [[0, '#0a0605'], [0.45, '#241612'], [0.6, '#3a2a24'], [0.75, '#4a3a32'], [1, '#6a5a50']], freq: 2.8, warp: 2, cracks: '#ff4a10', crackGlow: 1.3, night: '#ff7a1a', atm: '#ff5a1a', spin: 0.026 },
   styx: { stops: [[0, '#02060c'], [0.42, '#0a1a3a'], [0.55, '#0f3a4a'], [0.66, '#1f8a9a'], [0.78, '#5ae8f0'], [1, '#e0ffff']], freq: 1.8, warp: 3, night: '#5ae8f0', atm: '#4ae0f0', spin: 0.02 },
-  // Sanctum: black stone, penitent crimson, sacred gold, ossuary bone, incense violet.
+  // Gothic: black stone, penitent crimson, sacred gold, ossuary bone, incense violet.
   penance: { stops: [[0, '#2a2624'], [0.4, '#5a5450'], [0.6, '#8a8480'], [0.78, '#b0aaa4'], [1, '#d8d2cc']], freq: 3, warp: 1, cracks: '#b81d24', crackGlow: 0.85, thorns: '#8a6446', atm: '#c84a4a', spin: 0.016 },
   guilt: { stops: [[0, '#0b0a0c'], [0.5, '#24262a'], [0.66, '#34373d'], [1, '#5a5e66']], freq: 3.6, spikes: '#3a3d44', cracks: '#e0202a', atm: '#e04040', spin: 0.012 },
   ossuary: { stops: [[0, '#4a4038'], [0.35, '#8a8070'], [0.55, '#c8bca8'], [0.75, '#e4d8c1'], [1, '#fbf6ea']], freq: 2.6, warp: 1, craters: 12, ring: '#a89a88', atm: '#d8ccb8', spin: 0.014 },
@@ -119,15 +119,6 @@ const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
     insights: { stops: [[0, '#2a0a00'], [0.5, '#ff5c3d'], [0.68, '#ff8c6b'], [1, '#fff']], freq: 1.6, bands: 7, warp: 1.6, atm: '#ff8c6b', spin: 0.028 },
     notes: { stops: [[0, '#001a14'], [0.5, '#00c98d'], [0.68, '#7dffd0'], [1, '#f0fff8']], freq: 1.6, bands: 6, warp: 1.2, atm: '#7dffd0', spin: 0.022 },
     tasks: { stops: [[0, '#001433'], [0.5, '#3d7bff'], [0.68, '#9ec0ff'], [1, '#f0f6ff']], freq: 2.2, bands: 5, warp: 1.3, atm: '#9ec0ff', spin: 0.024 },
-  },
-  // The two dark themes take their built-in planets from the worlds above.
-  eclipse: {
-    projects: WORLD.eclipse, learning: WORLD.astral, fitness: WORLD.wrath, calendar: WORLD.paradise, focus: WORLD.abyss,
-    settings: WORLD.iron, hobbies: WORLD.sigil, library: WORLD.bone, insights: WORLD.styx, notes: WORLD.ovum, tasks: WORLD.astral,
-  },
-  sanctum: {
-    projects: WORLD.cathedral, learning: WORLD.twinmoon, fitness: WORLD.miracle, calendar: WORLD.bell, focus: WORLD.ink,
-    settings: WORLD.guilt, hobbies: WORLD.grief, library: WORLD.ossuary, insights: WORLD.altar, notes: WORLD.penance, tasks: WORLD.bell,
   },
 }
 export const styleOf = (theme: Theme, kind: PlanetKind): Style =>

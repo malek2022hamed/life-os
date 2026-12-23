@@ -63,7 +63,7 @@ Everything else (location, contacts, financial, health info, messages, files and
 2. **Create app**: name `NOUS`, default language English (United States), App, Free.
 3. **App signing: Google manages the key** (chosen 23 Dec 2026). The bundle is still signed with the project key, which Play treats as the upload key.
    - The Play version and the GitHub APK have different signatures: one can't update the other. Export a backup, uninstall, install from Play, import.
-   - Google sign-in in the Play version needs an Android OAuth client in Google Cloud (package `io.github.malek2022hamed.lifeos`) for each of these SHA-1s:
+   - Google sign-in in the Play version uses an Android OAuth client in Google Cloud (package `io.github.malek2022hamed.lifeos`) for each of these SHA-1s (all three created 23 Dec 2026):
      - current key: `1D:8D:E9:F3:20:43:1F:49:21:5B:F2:68:09:04:98:80:16:3F:BC:0C`
      - current key, post-quantum: `CC:C9:BC:FF:73:07:74:6F:07:22:DF:AA:A3:D1:84:EE:F2:2A:AB:C5`
      - previous key: `B6:CA:B1:EA:09:FF:FC:94:C2:D1:D9:3E:3B:8A:00:8B:B2:5D:E2:6B`

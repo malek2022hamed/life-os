@@ -3,9 +3,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { deviceGraphics } from '../planet3d/device'
 import { planetIdFor } from '../planet3d/assign'
-import { planetPool } from '../planet3d/pool'
+import { livePool, planetPool } from '../planet3d/pool'
 import { PIXEL } from '../planet3d/pixelate'
 import { getPlanet } from '../planet3d/registry'
+import { calm } from '../planet3d/warm'
 import { usePrefs } from '../state/prefs'
 import { smoothNow } from './fx'
 import { motionHeld } from './hold'
@@ -13,6 +14,18 @@ import type { PlanetKind } from './Planet'
 
 const SPEED = { expressive: 1, balanced: 0.8, subtle: 0.5, reduced: 0 }
 let speedNow = 1
+
+/** Runs `show` now, or (for the first planet) when the page change is over: starting WebGL takes a moment. */
+function whenReady(show: () => (() => void) | undefined) {
+  let stop: (() => void) | undefined
+  let gone = false
+  if (livePool()) stop = show()
+  else void calm(motionHeld).then(() => void (gone || (stop = show())))
+  return () => {
+    gone = true
+    stop?.()
+  }
+}
 
 export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: PlanetKind; size: number; onReady: () => void; onFail: () => void }) {
   const host = useRef<HTMLSpanElement>(null)
@@ -24,7 +37,7 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
     cb.current = { onReady, onFail }
   })
 
-  useEffect(() => {
+  useEffect(() => whenReady(() => {
     const preset = getPlanet(id)
     // room around the disc for rings, crowns, shards and the atmosphere's glow
     const pad = preset.structures?.length ? 2 : 1.25
@@ -51,16 +64,12 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
       view.canvas.remove()
       view.remove()
     }
-  }, [id, size, pixel])
+  }), [id, size, pixel])
 
   // one speed for every planet, from the motion settings; a still scene starts again when it changes
   useEffect(() => {
     speedNow = planets ? SPEED[motion] : 0
-    try {
-      planetPool(deviceGraphics().quality).wake(true)
-    } catch {
-      /* no 3D: nothing to wake */
-    }
+    livePool()?.wake(true)
   }, [motion, planets])
 
   return <span ref={host} className="p3d-canvas" />
@@ -87,7 +96,7 @@ export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onRea
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  useEffect(() => {
+  useEffect(() => whenReady(() => {
     if (!box) return
     let view: { canvas: HTMLCanvasElement; remove: () => void }
     try {
@@ -113,6 +122,6 @@ export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onRea
       view.canvas.remove()
       view.remove()
     }
-  }, [id, box, pixel])
+  }), [id, box, pixel])
   return <span ref={host} className="wsurf3d" />
 }

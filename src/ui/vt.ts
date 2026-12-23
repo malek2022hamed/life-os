@@ -3,6 +3,7 @@
 // the new look out from where you tapped. Off with reduced motion.
 import { usePrefs } from '../state/prefs'
 import { smoothNow } from './fx'
+import { holdMotion } from './hold'
 
 type VT = { finished: Promise<void> }
 const can = () =>
@@ -47,6 +48,8 @@ function run(kind: string, update: () => void) {
 export function tabTransition(update: () => void) {
   // taking pictures of both screens delays the new one on a phone: go straight there
   if (smoothNow()) return update()
+  // the sky and planets rest from the tap on, so the GPU has only this to do
+  holdMotion(300)
   run(`tab-${usePrefs.getState().theme}`, update)
 }
 

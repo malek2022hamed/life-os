@@ -28,6 +28,7 @@ import { PlanetBaker, type PlanetMaps } from './bake'
 import { DEFAULT_LOOK, PlanetBody, type Look } from './body'
 import { EnvSky } from './env'
 import { PRESETS, QUALITY, type PlanetPreset, type PresetId, type Quality } from './presets'
+import { quietShaders } from './warm'
 import { getPlanet } from './registry'
 
 export type StageSettings = Look & {
@@ -151,6 +152,7 @@ export class PlanetStage {
       throw new WebGLUnavailable('WebGL 2 is not available')
     }
     const r = this.renderer
+    quietShaders(r)
     r.outputColorSpace = SRGBColorSpace
     r.toneMapping = ACESFilmicToneMapping
     r.setClearColor(0x000000)

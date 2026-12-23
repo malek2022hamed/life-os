@@ -6,6 +6,7 @@ import { PlanetBaker } from './bake'
 import { DEFAULT_LOOK, PlanetBody } from './body'
 import { EnvSky } from './env'
 import type { PlanetPreset } from './presets'
+import { quietShaders } from './warm'
 
 const CACHE = 'planet-thumbs-v1'
 
@@ -49,6 +50,7 @@ export class ThumbMaker {
     this.size = size
     const canvas = document.createElement('canvas')
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
+    quietShaders(this.renderer)
     const r = this.renderer
     if (!r.capabilities.isWebGL2) throw new Error('WebGL 2 is not available')
     r.setPixelRatio(1)

@@ -27,6 +27,7 @@ import {
 import { BAKE_FRAG, BAKE_VERT } from './bake.glsl'
 import { glowPeak, latLonToVec, type Accent, type PlanetPreset, type Stop, type Storm } from './presets'
 import { PREBAKED_WIDTH, loadPrebaked, preloadPrebaked, type MapName } from './prebaked'
+import { calm, warm } from './warm'
 
 export type PlanetMaps = {
   albedo: Texture
@@ -73,6 +74,18 @@ export function hasEmissive(p: PlanetPreset) {
 function seedVec(seed: number) {
   // a fixed far-away offset per seed, so each seed samples a different part of the noise
   return new Vector3(((seed * 127.1) % 211) - 105, ((seed * 311.7) % 197) - 98, ((seed * 74.7) % 223) - 111)
+}
+
+/** Compile in only what this planet uses (see the note in bake.glsl.ts). */
+function featuresOf(p: PlanetPreset): Record<string, string | number> {
+  const acc = p.kind === 'terrain' ? (p.accents ?? []) : []
+  const fn = (a?: Accent) => 'p' + (a ? a.pattern[0].toUpperCase() + a.pattern.slice(1) : 'Cap')
+  return {
+    ACC0_FN: fn(acc[0]),
+    ACC1_FN: fn(acc[1]),
+    CRATERS: p.kind === 'terrain' && p.craters > 0 ? 1 : 0,
+    CRACKS: p.kind === 'terrain' && (p.cracks?.width ?? 0) > 0 ? 1 : 0,
+  }
 }
 
 export class PlanetBaker {
@@ -128,8 +141,7 @@ export class PlanetBaker {
    * seconds over one big shader, so each pass gets a program with only its own code; only the
    * mask and height passes depend on the planet's features, the others are built once.
    */
-  private matFor(mode: number) {
-    const f = this.features
+  private matFor(mode: number, f = this.features) {
     const defines: Record<string, string | number> =
       mode === 7 ? { MODE: mode, ACC0_FN: f.ACC0_FN ?? 'pCap', ACC1_FN: f.ACC1_FN ?? 'pCap' }
       : mode === 0 ? { MODE: mode, CRATERS: f.CRATERS ?? 1, CRACKS: f.CRACKS ?? 1 }
@@ -193,14 +205,7 @@ export class PlanetBaker {
       u.uAccCol2.value[i] = lin(a.color2 ?? a.color)
     })
     u.uPlateTint.value = acc[0]?.pattern === 'cells' ? (acc[0].plateTint ?? 0) : 0
-    // compile in only what this planet uses (see the note in bake.glsl.ts)
-    const fn = (a?: Accent) => 'p' + (a ? a.pattern[0].toUpperCase() + a.pattern.slice(1) : 'Cap')
-    this.features = {
-      ACC0_FN: fn(acc[0]),
-      ACC1_FN: fn(acc[1]),
-      CRATERS: p.kind === 'terrain' && p.craters > 0 ? 1 : 0,
-      CRACKS: p.kind === 'terrain' && (p.cracks?.width ?? 0) > 0 ? 1 : 0,
-    }
+    this.features = featuresOf(p)
     const metal = p.material?.metalness
     u.uMetal.value.set(metal?.land ?? 0, metal?.sea ?? 0)
     u.uCrackGlowRel.value = p.kind === 'terrain' ? (p.cracks?.glow ?? 0) / peak : 0
@@ -250,7 +255,10 @@ export class PlanetBaker {
       const m = await loadPrebaked(p, this.anisotropy)
       if (m) {
         const list = Object.values(m)
-        for (const t of list) this.renderer.initTexture(t)
+        for (const t of list) {
+          if (this.held()) await calm(() => this.held())
+          this.renderer.initTexture(t)
+        }
         return {
           albedo: m.albedo!,
           normal: m.normal!,
@@ -279,51 +287,91 @@ export class PlanetBaker {
     }
   }
 
+  /** Has the driver build this planet's bake programs in the background (see warm.ts). */
+  private async warmUp(p: PlanetPreset) {
+    const f = featuresOf(p)
+    const modes = [0, 1, 2, 3]
+    if (p.kind === 'terrain' && p.accents?.length) modes.push(7)
+    if (hasEmissive(p)) modes.push(4)
+    if (p.kind === 'terrain' && p.clouds) modes.push(5)
+    const all = new Scene()
+    for (const m of modes) all.add(new Mesh(this.mesh.geometry, this.matFor(m, f)))
+    await warm(this.renderer, all, this.cam)
+  }
+
+  /** True while a page change is moving: baking rests, so the GPU draws only that. */
+  held = () => false
+  private async next() {
+    await nextFrame()
+    if (this.held()) await calm(() => this.held())
+  }
+
+  /** One finished map. The largest ones in four parts, a frame each; the mip levels come with the last. */
+  private async paint(rt: WebGLRenderTarget, mode: number) {
+    const parts = rt.width >= 2048 ? 4 : 1
+    const rows = rt.height / parts
+    for (let i = 0; i < parts; i++) {
+      rt.texture.generateMipmaps = i === parts - 1
+      this.draw(rt, mode, parts > 1 ? [i * rows, rows] : undefined)
+      if (i < parts - 1) await this.next()
+    }
+  }
+
+  /** The last bake asked for: they share one set of uniforms, so they take turns. */
+  private turn: Promise<unknown> = Promise.resolve()
+
   /** Bakes the maps on the GPU into render targets (which the caller then owns). */
-  async bakeTargets(p: PlanetPreset, width: number, seed = p.seed): Promise<{ targets: Partial<Record<MapName, WebGLRenderTarget>>; ms: number }> {
+  bakeTargets(p: PlanetPreset, width: number, seed = p.seed): Promise<{ targets: Partial<Record<MapName, WebGLRenderTarget>>; ms: number }> {
+    const mine = this.turn.then(() => this.makeTargets(p, width, seed))
+    this.turn = mine.catch(() => {})
+    return mine
+  }
+
+  private async makeTargets(p: PlanetPreset, width: number, seed: number) {
     const t0 = performance.now()
     const w = width, h = width / 2
+    await this.warmUp(p)
     this.load({ ...p, seed })
     // strips of rows, one strip per frame
-    const rows = w >= 2048 ? 128 : w >= 1024 ? 128 : 256
+    const rows = w >= 2048 ? 64 : w >= 1024 ? 128 : 256
     let mask: WebGLRenderTarget | null = null
     if (this.uniforms.uAccN.value > 0) {
       mask = this.target(w, h, false, false)
       for (let y = 0; y < h; y += rows) {
         this.draw(mask, 7, [y, Math.min(rows, h - y)])
-        await nextFrame()
+        await this.next()
       }
       this.uniforms.uMask.value = mask.texture
     }
     const height = this.target(w, h, false, false)
     for (let y = 0; y < h; y += rows) {
       this.draw(height, 0, [y, Math.min(rows, h - y)])
-      if (y + rows < h) await nextFrame()
+      if (y + rows < h) await this.next()
     }
     this.uniforms.uHeight.value = height.texture
     const albedo = this.target(w, h, true, true)
     const normal = this.target(w, h, false, true)
     const orm = this.target(w, h, false, true)
-    this.draw(albedo, 1)
-    await nextFrame()
-    this.draw(normal, 2)
-    this.draw(orm, 3)
+    await this.paint(albedo, 1)
+    await this.next()
+    await this.paint(normal, 2)
+    await this.paint(orm, 3)
     let emissive: WebGLRenderTarget | null = null
     if (hasEmissive(p)) {
       emissive = this.target(w, h, true, true)
-      this.draw(emissive, 4)
+      await this.paint(emissive, 4)
     }
     let clouds: WebGLRenderTarget | null = null
     if (p.kind === 'terrain' && p.clouds) {
       const u = this.uniforms
       u.uCloudCover.value = p.clouds.coverage
       u.uCloudScale.value = p.clouds.scale
-      await nextFrame()
+      await this.next()
       clouds = this.target(w, h, false, true)
       // cloud strips too: the cloud noise is nearly as heavy as the terrain
       for (let y = 0; y < h; y += rows * 2) {
         this.draw(clouds, 5, [y, Math.min(rows * 2, h - y)])
-        if (y + rows * 2 < h) await nextFrame()
+        if (y + rows * 2 < h) await this.next()
       }
     }
     height.dispose()

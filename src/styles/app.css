@@ -433,10 +433,10 @@ a.btn { color: inherit; text-decoration: none; }
 
 /* ---------- More motion ---------- */
 .page > :not(.sheet, .scrim) { animation: pageIn var(--dur-slow) var(--ease) both; }
-.page > :not(.sheet, .scrim):nth-child(2) { animation-delay: calc(60ms * var(--m)); }
-.page > :not(.sheet, .scrim):nth-child(3) { animation-delay: calc(120ms * var(--m)); }
-.page > :not(.sheet, .scrim):nth-child(4) { animation-delay: calc(180ms * var(--m)); }
-.page > :not(.sheet, .scrim):nth-child(n+5) { animation-delay: calc(240ms * var(--m)); }
+.page > :not(.sheet, .scrim):nth-child(2) { animation-delay: calc(25ms * var(--m)); }
+.page > :not(.sheet, .scrim):nth-child(3) { animation-delay: calc(50ms * var(--m)); }
+.page > :not(.sheet, .scrim):nth-child(4) { animation-delay: calc(75ms * var(--m)); }
+.page > :not(.sheet, .scrim):nth-child(n+5) { animation-delay: calc(100ms * var(--m)); }
 .tab svg { transition: transform var(--dur) var(--ease-spring); }
 .tab[aria-current='page'] svg { transform: translateY(calc(-2px * var(--m))) scale(calc(1 + 0.1 * var(--m))); }
 .mod-head .planet { animation: planetIn calc(var(--dur-slow) * 1.4) var(--ease-spring) both; }
@@ -626,18 +626,18 @@ html[data-motion='reduced'] .card::after { animation: none; }
 /* ===================== View transitions ===================== */
 .main { view-transition-name: screen; }
 .tabbar { view-transition-name: tabs; }
-::view-transition-group(*) { animation-duration: 0.35s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
-html[data-vt='tab-cosmos']::view-transition-old(screen) { animation: 0.2s ease-in both vtout; }
-html[data-vt='tab-cosmos']::view-transition-new(screen) { animation: 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both vtin; }
+::view-transition-group(*) { animation-duration: 0.22s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+html[data-vt='tab-cosmos']::view-transition-old(screen) { animation: 0.12s ease-in both vtout; }
+html[data-vt='tab-cosmos']::view-transition-new(screen) { animation: 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both vtin; }
 html[data-vt='tab-pixel']::view-transition-old(screen) { animation: none; }
-html[data-vt='tab-pixel']::view-transition-new(screen) { animation: 0.32s steps(8) both wipe; }
-html[data-vt='tab-neon']::view-transition-old(screen) { animation: 0.2s linear both glitchout; }
-html[data-vt='tab-neon']::view-transition-new(screen) { animation: 0.35s linear both glitchin; }
+html[data-vt='tab-pixel']::view-transition-new(screen) { animation: 0.24s steps(6) both wipe; }
+html[data-vt='tab-neon']::view-transition-old(screen) { animation: 0.13s linear both glitchout; }
+html[data-vt='tab-neon']::view-transition-new(screen) { animation: 0.24s linear both glitchin; }
 html[data-vt='theme']::view-transition-old(root) { animation: none; }
 html[data-vt='theme']::view-transition-new(root) { animation: 0.7s cubic-bezier(0.6, 0, 0.2, 1) both reveal; }
 html[data-vt='theme'] .main, html[data-vt='theme'] .tabbar { view-transition-name: none; }
-@keyframes vtout { to { opacity: 0; transform: scale(0.95); filter: blur(6px); } }
-@keyframes vtin { from { opacity: 0; transform: scale(1.05); } }
+@keyframes vtout { to { opacity: 0; transform: scale(0.97); } }
+@keyframes vtin { from { opacity: 0; transform: scale(1.03); } }
 @keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes glitchout { 30% { clip-path: inset(20% 0 50% 0); transform: translateX(-8px); } 60% { clip-path: inset(60% 0 10% 0); transform: translateX(8px); } to { opacity: 0; } }
 @keyframes glitchin { 0% { opacity: 0; clip-path: inset(40% 0 40% 0); } 25% { opacity: 1; clip-path: inset(10% 0 60% 0); transform: translateX(10px); } 50% { clip-path: inset(50% 0 5% 0); transform: translateX(-6px); } 70% { clip-path: inset(0); transform: translateX(2px); } to { clip-path: inset(0); transform: none; } }
@@ -718,8 +718,8 @@ html[data-theme='eclipse'] .planet { filter: drop-shadow(0 0 12px color-mix(in s
 html[data-theme='eclipse'][data-mode='light'] .planet { filter: drop-shadow(0 8px 12px rgb(20 10 10 / 0.3)) contrast(1.05); }
 html[data-theme='eclipse'] .wshade { background: linear-gradient(transparent 20%, var(--bg)), radial-gradient(ellipse at 50% 40%, transparent 45%, rgb(0 0 0 / 0.45)); }
 html[data-theme='eclipse'] .toast { font-family: var(--fh); letter-spacing: 0.03em; }
-html[data-vt='tab-eclipse']::view-transition-old(screen) { animation: 0.22s ease-in both eclipseOut; }
-html[data-vt='tab-eclipse']::view-transition-new(screen) { animation: 0.42s cubic-bezier(0.3, 0.7, 0.2, 1) both eclipseIn; }
+html[data-vt='tab-eclipse']::view-transition-old(screen) { animation: 0.14s ease-in both eclipseOut; }
+html[data-vt='tab-eclipse']::view-transition-new(screen) { animation: 0.28s cubic-bezier(0.3, 0.7, 0.2, 1) both eclipseIn; }
 @keyframes eclipseOut { to { opacity: 0; filter: brightness(0.3) sepia(1) hue-rotate(-40deg) saturate(3); } }
 @keyframes eclipseIn { from { clip-path: circle(0% at 50% 35%); } to { clip-path: circle(140% at 50% 35%); } }
 
@@ -780,8 +780,8 @@ html[data-theme='sanctum'][data-mode='light'] .planet { filter: drop-shadow(0 8p
 html[data-theme='sanctum'] .wshade { background: linear-gradient(transparent 25%, var(--bg)), radial-gradient(ellipse at 50% 40%, transparent 50%, rgb(10 6 2 / 0.4)); }
 html[data-theme='sanctum'] .pill[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--glow); }
 html[data-theme='sanctum'] .toast { font-family: var(--fh); font-size: 17px; }
-html[data-vt='tab-sanctum']::view-transition-old(screen) { animation: 0.25s ease-in both sanctumOut; }
-html[data-vt='tab-sanctum']::view-transition-new(screen) { animation: 0.45s cubic-bezier(0.3, 0.6, 0.2, 1) both doors; }
+html[data-vt='tab-sanctum']::view-transition-old(screen) { animation: 0.15s ease-in both sanctumOut; }
+html[data-vt='tab-sanctum']::view-transition-new(screen) { animation: 0.3s cubic-bezier(0.3, 0.6, 0.2, 1) both doors; }
 @keyframes sanctumOut { to { opacity: 0; filter: brightness(0.25) sepia(0.8); } }
 @keyframes doors { from { clip-path: inset(0 50% 0 50%); filter: brightness(1.8) sepia(0.5); } to { clip-path: inset(0 0 0 0); } }
 

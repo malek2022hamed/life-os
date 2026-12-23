@@ -137,8 +137,8 @@ function Shell() {
   const pageKey = 'id' in route ? `${route.name}:${route.id}` : route.name + ('day' in route ? route.day ?? '' : '')
 
   useEffect(() => {
-    // on a phone, the new page gets the first moments to itself
-    if (smoothNow()) holdMotion(350)
+    // the new page gets the first moments to itself: no sky, no planets, no textures being made
+    holdMotion(smoothNow() ? 350 : 280)
     document.querySelector('.main')?.scrollTo(0, 0)
   }, [pageKey])
 

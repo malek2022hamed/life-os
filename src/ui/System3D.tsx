@@ -6,6 +6,7 @@ import { useT } from '../lib/i18n'
 import { planetIdFor } from '../planet3d/assign'
 import { deviceGraphics } from '../planet3d/device'
 import { getPlanet } from '../planet3d/registry'
+import { calm } from '../planet3d/warm'
 import { SolarSystem, STAR, type OnScreen, type SystemColors } from '../planet3d/system'
 import { useRepo } from '../state/data'
 import { PIXEL } from '../planet3d/pixelate'
@@ -27,6 +28,27 @@ function cssColor(name: string, fallback: string) {
 }
 const themeColors = (): SystemColors => ({ star: cssColor('--glow', '#ffd27a'), orbit: cssColor('--ink', '#ffffff') })
 
+// Leaving Spaces on a computer keeps the finished system for a few minutes, so coming back shows it
+// at once instead of making everything again. Phones free it: their memory is worth more.
+const KEEP_MS = 3 * 60_000
+let kept: { s: SolarSystem; pixel: number; timer: ReturnType<typeof setTimeout> } | null = null
+function takeKept(pixel: number) {
+  const k = kept
+  kept = null
+  if (!k) return null
+  clearTimeout(k.timer)
+  if (k.pixel === pixel && k.s.usable) return k.s
+  k.s.dispose()
+  return null
+}
+function putAway(s: SolarSystem, pixel: number) {
+  if (deviceGraphics().quality !== 'high' || !s.usable) return s.dispose()
+  s.detach()
+  kept?.s.dispose()
+  if (kept) clearTimeout(kept.timer)
+  kept = { s, pixel, timer: setTimeout(() => takeKept(-1), KEEP_MS) }
+}
+
 export default function System3D({ bodies, label, edges, onFail }: { bodies: Body[]; label: string; edges: Edge[]; onFail: () => void }) {
   const t = useT()
   const { motion, planets, planetOf, lang, theme, mode, name, spaces, set } = usePrefs()
@@ -47,22 +69,34 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
   const itemsKey = items.map((i) => `${i.key}=${i.preset.id}${i.big ? '*' : ''}`).join(',')
   const shown = edges.filter((e) => bodies.some((b) => b.key === e.a) && bodies.some((b) => b.key === e.b))
 
+  const itemsRef = useRef(items)
+  useLayoutEffect(() => {
+    itemsRef.current = items
+  })
   useEffect(() => {
-    let s: SolarSystem
-    try {
-      s = new SolarSystem(host.current!, deviceGraphics().quality, themeColors(), document.documentElement.dataset.theme === 'pixel' ? PIXEL.system : 0)
-    } catch (e) {
-      console.warn('3D solar system unavailable', e)
-      live.current.onFail()
-      return
+    const pixel = document.documentElement.dataset.theme === 'pixel' ? PIXEL.system : 0
+    let gone = false
+    const show = (make: () => SolarSystem) => {
+      if (gone) return
+      try {
+        const s = (sys.current = make())
+        s.speed = () => live.current.speed
+        s.held = motionHeld
+        s.onLost = () => live.current.onFail()
+        s.onFrame = (where) => place(where)
+        s.setItems(itemsRef.current)
+      } catch (e) {
+        console.warn('3D solar system unavailable', e)
+        live.current.onFail()
+      }
     }
-    sys.current = s
-    s.speed = () => live.current.speed
-    s.held = motionHeld
-    s.onLost = () => live.current.onFail()
-    s.onFrame = (where) => place(where)
+    const old = takeKept(pixel)
+    if (old) show(() => (old.attach(host.current!, themeColors()), old))
+    // starting WebGL takes a moment: after the page has moved in
+    else void calm(motionHeld).then(() => show(() => new SolarSystem(host.current!, deviceGraphics().quality, themeColors(), pixel)))
     return () => {
-      s.dispose()
+      gone = true
+      if (sys.current) putAway(sys.current, pixel)
       sys.current = null
     }
     // place() only reads refs

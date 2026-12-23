@@ -43,7 +43,7 @@ export function diveTo(el: Element, color: string, route: Route) {
 }
 
 // How long the circle grows before the new page opens; kept short so a tap feels immediate.
-const IN = { expressive: 380, balanced: 320, subtle: 240, reduced: 0 }
+const IN = { expressive: 280, balanced: 240, subtle: 190, reduced: 0 }
 const DISC = 256
 
 export function DiveLayer() {

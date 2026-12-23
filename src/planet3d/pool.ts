@@ -14,6 +14,7 @@ import { EnvSky } from './env'
 import { Pace } from './pace'
 import { QUALITY, type PlanetPreset, type Quality } from './presets'
 import { pixelate } from './pixelate'
+import { calm, quietShaders, warm } from './warm'
 
 export type ViewOptions = {
   /** Diameter of the planet's disc in CSS pixels. */
@@ -103,6 +104,7 @@ class Pool {
       r.dispose()
       throw new Error('WebGL 2 is not available')
     }
+    quietShaders(r)
     r.setPixelRatio(1)
     r.outputColorSpace = SRGBColorSpace
     r.toneMapping = ACESFilmicToneMapping
@@ -111,6 +113,7 @@ class Pool {
     this.sun.position.copy(this.sunDir).multiplyScalar(10)
     this.scene.add(this.sun, this.sun.target, new HemisphereLight(0x8aa4ff, 0x000000, 0.05))
     this.baker = new PlanetBaker(r, Math.min(4, QUALITY[quality].anisotropy))
+    this.baker.held = () => this.held()
     // one neutral sky for reflections on rings and shards, shared by all looks
     this.env = new EnvSky(r)
     this.scene.environment = this.env.update(this.sunDir, this.sun.color, new Color('#8a9ac0'))
@@ -189,6 +192,8 @@ class Pool {
     this.baking = true
     while (this.queue.length && !this.broken) {
       const e = this.queue.shift()!
+      // making textures is heavy: not while the page is still moving in
+      await calm(() => this.held())
       if (!e.users) {
         // nobody waits for it any more
         e.state = 'waiting'
@@ -201,6 +206,7 @@ class Pool {
         body.setMaps(maps)
         body.setLook(DEFAULT_LOOK)
         body.setDpr(this.dpr)
+        await warm(this.renderer, body.group, this.camera, this.scene)
         body.group.visible = false
         this.scene.add(body.group)
         Object.assign(e, { maps, body, state: 'ready' })
@@ -319,6 +325,9 @@ class Pool {
 }
 
 let pool: Pool | null = null
+
+/** The renderer if there is one already (making it takes a moment: see Planet3DCanvas). */
+export const livePool = () => (pool && !pool.broken ? pool : null)
 
 /** The app's one 3D planet renderer, made on first use. */
 export function planetPool(quality: Quality) {

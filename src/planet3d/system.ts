@@ -19,6 +19,7 @@ import { DEFAULT_LOOK, PlanetBody } from './body'
 import { EnvSky } from './env'
 import { Pace } from './pace'
 import { QUALITY, type PlanetPreset, type Quality } from './presets'
+import { calm, quietShaders, warm } from './warm'
 
 /** The key of the star in onFrame's map. */
 export const STAR = '@star'
@@ -103,6 +104,9 @@ export class SolarSystem {
   private time = 0
   private dirty = true
   private disposed = false
+  /** The page's box it is shown in; null while it is put away (see detach). */
+  private host: HTMLElement | null = null
+  private started = false
   // the system view: turned by `yaw`, seen from `pitch` above the plane, `zoom` times the fitted distance
   private yaw = 0.5
   private pitch = 0.42
@@ -146,12 +150,13 @@ export class SolarSystem {
       r.dispose()
       throw new Error('WebGL 2 is not available')
     }
-    host.appendChild(this.canvas)
+    quietShaders(r)
     r.setPixelRatio(this.dpr)
     r.outputColorSpace = SRGBColorSpace
     r.toneMapping = ACESFilmicToneMapping
     r.setClearColor(0x000000, 0)
     this.baker = new PlanetBaker(r, Math.min(4, QUALITY[quality].anisotropy))
+    this.baker.held = () => this.held()
     this.env = new EnvSky(r)
 
     // the star: a bright core, a soft glow around it, and the light every planet gets
@@ -162,21 +167,72 @@ export class SolarSystem {
     this.starCore.scale.setScalar(0.8)
     this.star.add(this.starGlow, this.starCore, this.light)
     this.scene.add(this.star, this.orbits, new HemisphereLight(0x8aa4ff, 0x000000, 0.06))
-    this.setColors(colors)
-    this.scene.environment = this.env.update(new Vector3(0, 0.3, 1).normalize(), new Color('#fff4e0'), new Color('#7a8ab0'))
-
     this.canvas.addEventListener('webglcontextlost', this.lost)
+    this.ro = new ResizeObserver(() => this.resize())
+    this.io = new IntersectionObserver(([e]) => ((this.visible = e.isIntersecting), this.wake()))
+    this.attach(host, colors)
+    void this.start()
+  }
+
+  /** Lets the driver build the star's programs in the background, then starts drawing. */
+  private async start() {
+    await calm(() => this.held())
+    if (this.disposed) return
+    this.scene.environment = this.env.update(new Vector3(0, 0.3, 1).normalize(), new Color('#fff4e0'), new Color('#7a8ab0'))
+    await warm(this.renderer, this.scene, this.camera)
+    if (this.disposed) return
+    this.started = true
+    this.wake()
+    void this.pump()
+  }
+
+  /** Shows the system in `host`, from the starting view. */
+  attach(host: HTMLElement, colors: SystemColors) {
+    this.host = host
+    host.appendChild(this.canvas)
     host.addEventListener('pointerdown', this.down)
     host.addEventListener('pointermove', this.move)
     host.addEventListener('pointerup', this.up)
     host.addEventListener('pointercancel', this.up)
     host.addEventListener('wheel', this.wheel, { passive: false })
-    this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(host)
-    this.io = new IntersectionObserver(([e]) => ((this.visible = e.isIntersecting), this.wake()))
     this.io.observe(this.canvas)
     document.addEventListener('visibilitychange', this.wake)
+    this.visible = true
+    this.setColors(colors)
     this.resize()
+    this.resetView()
+    void this.pump()
+  }
+
+  /** Takes the system off the page but keeps it ready, so coming back shows it at once. */
+  detach() {
+    const host = this.host
+    if (!host) return
+    cancelAnimationFrame(this.raf)
+    this.raf = 0
+    host.removeEventListener('pointerdown', this.down)
+    host.removeEventListener('pointermove', this.move)
+    host.removeEventListener('pointerup', this.up)
+    host.removeEventListener('pointercancel', this.up)
+    host.removeEventListener('wheel', this.wheel)
+    this.ro.disconnect()
+    this.io.disconnect()
+    document.removeEventListener('visibilitychange', this.wake)
+    this.host = null
+    this.visible = false
+    this.pointers.clear()
+    const f = this.focusKey ? this.planets.get(this.focusKey) : undefined
+    if (f) this.unsharpen(f)
+    this.focusKey = null
+    this.focusT = this.focusFrom = this.focusTo = 0
+    this.paused = false
+    this.onFrame = undefined
+    this.canvas.remove()
+  }
+
+  get usable() {
+    return !this.disposed
   }
 
   setColors(c: SystemColors) {
@@ -287,15 +343,17 @@ export class SolarSystem {
 
   /** The planets' texture width (512 is shipped ready-made, see prebaked.ts). */
   private get texSize() {
-    return this.quality === 'high' ? 1024 : 512
+    // up to about 260 device pixels across, 512 is as sharp as the disc can show
+    return this.quality === 'high' && this.dpr > 1.25 ? 1024 : 512
   }
 
   /** Bakes the planets one at a time. */
   private async pump() {
-    if (this.baking) return
+    if (this.baking || !this.started) return
     this.baking = true
     const q = QUALITY[this.quality]
-    while (this.queue.length && !this.disposed) {
+    // put away: the rest waits until the page is opened again
+    while (this.queue.length && !this.disposed && this.host) {
       const p = this.queue.shift()!
       if (this.planets.get(p.item.key) !== p) continue
       try {
@@ -304,12 +362,19 @@ export class SolarSystem {
           maps.dispose()
           continue
         }
-        const body = new PlanetBody(p.item.preset, q.segments, q.detail * 0.7)
+        // small discs: this many triangles still give a round edge when one fills the screen
+        const body = new PlanetBody(p.item.preset, this.quality === 'high' ? [128, 64, 32] : q.segments, q.detail * 0.7)
         body.setMaps(maps)
         body.setLook(DEFAULT_LOOK)
         body.setDpr(Math.max(this.dpr, 1))
         body.group.scale.setScalar(p.scale)
         body.setLodScale(p.scale)
+        await warm(this.renderer, body.group, this.camera, this.scene)
+        if (this.disposed || this.planets.get(p.item.key) !== p) {
+          body.dispose()
+          maps.dispose()
+          continue
+        }
         this.scene.add(body.group)
         const halo = new Sprite(new SpriteMaterial({ map: this.glowMap, color: new Color(p.item.preset.atmosphere.color), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7, toneMapped: false }))
         halo.scale.setScalar(p.scale * 3.6)
@@ -469,7 +534,7 @@ export class SolarSystem {
   }
 
   private resize() {
-    const host = this.canvas.parentElement
+    const host = this.host
     if (!host) return
     const w = host.clientWidth, h = host.clientHeight
     if (!w || !h) return
@@ -509,7 +574,7 @@ export class SolarSystem {
 
   wake = () => {
     this.dirty = true
-    if (this.raf || this.disposed || !this.visible || document.hidden) return
+    if (this.raf || this.disposed || !this.started || !this.visible || document.hidden) return
     this.last = performance.now()
     this.raf = requestAnimationFrame(this.loop)
   }
@@ -523,8 +588,9 @@ export class SolarSystem {
     const coasting = Math.abs(this.spinVel) > 0.01
     const moving = speed > 0 || flying || growing || coasting || this.pointers.size > 0
     if (moving || this.dirty) this.raf = requestAnimationFrame(this.loop)
-    // turning by itself, 30 frames a second is plenty on a phone; under a finger it gets them all
-    const fps = this.quality === 'high' ? QUALITY.high.fps : EASE[eased].fps
+    // turning slowly by itself, 30 frames a second is plenty and halves the GPU's work (a laptop drew
+    // this page with most of its GPU); under a finger or the mouse, and in flight, it gets them all
+    const fps = EASE[eased].fps
     if (this.held() || growing || this.queue.length) this.pace.reset()
     if (this.held() || (!flying && !coasting && !this.pointers.size && fps < 60 && now - this.lastDraw < 1000 / fps - 2)) return
     const dt = Math.min((now - this.last) / 1000, 0.1)
@@ -534,8 +600,9 @@ export class SolarSystem {
     }
     this.last = now
     this.lastDraw = now
-    // a phone that can't draw this fast gets fewer pixels, then fewer frames
-    if (this.quality !== 'high' && moving && eased < EASE.length - 1 && this.pace.tooSlow(now, 1500 / fps)) this.ease()
+    // a device that can't draw this fast gets fewer pixels, then fewer frames (a computer only when
+    // it falls under 24 a second)
+    if (moving && eased < EASE.length - 1 && this.pace.tooSlow(now, this.quality === 'high' ? 42 : 1500 / fps)) this.ease()
     this.dirty = false
 
     // the system slows right down while a planet is in focus
@@ -644,17 +711,8 @@ export class SolarSystem {
   }
 
   dispose() {
+    this.detach()
     this.disposed = true
-    cancelAnimationFrame(this.raf)
-    const host = this.canvas.parentElement
-    host?.removeEventListener('pointerdown', this.down)
-    host?.removeEventListener('pointermove', this.move)
-    host?.removeEventListener('pointerup', this.up)
-    host?.removeEventListener('pointercancel', this.up)
-    host?.removeEventListener('wheel', this.wheel)
-    this.ro.disconnect()
-    this.io.disconnect()
-    document.removeEventListener('visibilitychange', this.wake)
     for (const k of [...this.planets.keys()]) this.drop(k)
     for (const l of this.orbits.children as LineLoop<BufferGeometry, LineBasicMaterial>[]) {
       l.geometry.dispose()
@@ -668,7 +726,6 @@ export class SolarSystem {
     this.baker.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
-    this.canvas.remove()
   }
 }
 

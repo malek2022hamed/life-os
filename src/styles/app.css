@@ -196,7 +196,7 @@ html[data-theme='pixel'] .empty .orb { border-radius: 0; box-shadow: 6px 6px 0 v
 .set-row { display: flex; flex-direction: column; gap: 8px; }
 .set-row > b { font-weight: 600; font-size: 14px; }
 .themes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-@media (min-width: 560px) { .themes { grid-template-columns: repeat(5, 1fr); } }
+@media (min-width: 560px) { .themes { grid-template-columns: repeat(4, 1fr); } }
 .theme-card {
   padding: 0; border: 2px solid var(--line); border-radius: var(--rs); overflow: hidden; background: none; text-align: start;
 }
@@ -220,6 +220,7 @@ html[data-theme='pixel'] .empty .orb { border-radius: 0; box-shadow: 6px 6px 0 v
 html[data-motion='reduced'] .splash .logo { animation: none; }
 .sw.cosmos { background: radial-gradient(circle at 70% 40%, #22e1ff 0 7%, transparent 8%), radial-gradient(circle at 30% 60%, #3d7bff, #120c3a 60%, #05060d); }
 .sw.pixel { background: linear-gradient(#0f1433 50%, #1a1f4d 50%); background-size: 100% 12px; box-shadow: inset 0 -16px 0 #3df59a; }
+.sw.glass { background: radial-gradient(circle at 66% 44%, rgb(255 255 255 / 0.95) 0 4%, transparent 9%), radial-gradient(circle at 72% 56%, #b79bff 0, #3b2bb0 15%, #0b0f3c 25%, #9fe9ff 27%, transparent 29%), radial-gradient(90% 90% at 0% 100%, #ff7a45, transparent 60%), radial-gradient(80% 100% at 100% 0%, #1d7dff, transparent 65%), linear-gradient(120deg, #4b1fae, #050720); }
 .sw.neon { background: linear-gradient(#0b0f2b, #2a0f45 60%, #ff5ca8 61%, #0b0f2b 62%), #0b0f2b; }
 .note { font-size: 13px; color: var(--muted); margin: 0; }
 .note.warn { color: var(--danger); }
@@ -610,6 +611,66 @@ html[data-theme='neon'] .system-rings ellipse:nth-child(odd) { stroke: var(--glo
 html[data-theme='neon'] .wstats b { text-shadow: 0 0 12px var(--glow); }
 html[data-motion='reduced'] .card::after { animation: none; }
 
+/* Liquid Glass: thick clear slabs. A bright rim that changes colour around the edge, light gathered
+   along the bottom, dark glass buttons with their colour glowing through, and soft coloured shadows. */
+html[data-theme='glass'] { --hi: rgb(255 255 255 / 0.5); --hi2: rgb(255 255 255 / 0.1); }
+html[data-theme='glass'][data-mode='light'] { --hi: rgb(255 255 255 / 0.95); --hi2: rgb(255 255 255 / 0.55); }
+/* neighbouring slabs catch different colours; inside a world they all wear the planet's */
+html[data-theme='glass']:not([data-skin]) .card:nth-child(4n + 2) { --edge: #a678ff; }
+html[data-theme='glass']:not([data-skin]) .card:nth-child(4n + 3) { --edge: #ff8f52; }
+html[data-theme='glass']:not([data-skin]) .card:nth-child(4n) { --edge: #4d8dff; }
+html[data-theme='glass'] .card, html[data-theme='glass'] .wstats > div {
+  position: relative; border-color: transparent;
+  background: linear-gradient(128deg, var(--hi2), transparent 30%, transparent 70%, color-mix(in srgb, var(--edge, var(--glow)) 13%, transparent)), var(--surface);
+  box-shadow: var(--shadow), inset 0 1px 1px var(--hi2), inset 0 -14px 26px -18px color-mix(in srgb, var(--edge, var(--glow)) 60%, transparent);
+}
+/* the rim, one pixel wide: white where the light lands, the theme's colours where it leaves */
+html[data-theme='glass'] :is(.card, .wstats > div, .tabbar)::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.25px; pointer-events: none;
+  background: linear-gradient(135deg, var(--hi), color-mix(in srgb, var(--ink) 12%, transparent) 26%, color-mix(in srgb, var(--pri) 34%, transparent) 58%, color-mix(in srgb, var(--edge, var(--glow)) 85%, #fff) 94%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html[data-theme='glass'][data-mode='light'] :is(.card, .wstats > div, .tabbar)::after { background: linear-gradient(135deg, #fff, rgb(255 255 255 / 0.5) 40%, color-mix(in srgb, var(--pri) 22%, #fff) 70%, #fff); }
+html[data-theme='glass'] .sheet { border-color: color-mix(in srgb, var(--glow) 40%, var(--hi)); box-shadow: 0 -18px 50px -20px color-mix(in srgb, var(--glow) 40%, transparent); background: linear-gradient(150deg, var(--hi2), transparent 34%), color-mix(in srgb, var(--bg2) 55%, var(--bg)); }
+
+html[data-theme='glass'] :is(.btn, .icon-btn) {
+  border-radius: 999px; border-color: color-mix(in srgb, var(--ink) 16%, transparent);
+  background: linear-gradient(180deg, var(--hi2), transparent 46%, color-mix(in srgb, var(--glow) 12%, transparent)), var(--surface2);
+  box-shadow: inset 0 1px 1px var(--hi), inset 0 -2px 5px color-mix(in srgb, var(--glow) 24%, transparent), 0 6px 14px -8px rgb(2 8 40 / 0.5);
+}
+html[data-theme='glass'] .btn.ghost { background: none; border-color: transparent; box-shadow: none; }
+/* the main button is dark glass in both modes, lit from below by the page's own colour */
+html[data-theme='glass'] :is(.btn.pri, .fab, .pill[aria-pressed='true'], .seg > button[aria-selected='true'], .explorer-families .chip.on) {
+  color: #fff; border-color: transparent;
+  background:
+    radial-gradient(80% 34% at 50% 0%, rgb(255 255 255 / 0.34), transparent 100%),
+    radial-gradient(95% 70% at 50% 118%, color-mix(in srgb, var(--pri) 88%, transparent), transparent 100%),
+    linear-gradient(100deg, color-mix(in srgb, var(--glow) 34%, #0a0e2a), #0b0f2c 34% 66%, color-mix(in srgb, var(--c-proj) 38%, #0a0e2a));
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.75), inset 0 -1px 2px color-mix(in srgb, var(--pri) 80%, #fff), 0 10px 22px -8px color-mix(in srgb, var(--pri) 75%, transparent);
+}
+html[data-theme='glass'] .btn.armed { background: linear-gradient(180deg, rgb(255 255 255 / 0.3), transparent 50%), #a3123a; box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.6), 0 10px 22px -8px #a3123a; }
+html[data-theme='glass'] .fab { background-color: #0b0f2c; box-shadow: inset 0 2px 2px rgb(255 255 255 / 0.7), inset 0 -3px 8px color-mix(in srgb, var(--pri) 85%, #fff), 0 12px 26px -6px color-mix(in srgb, var(--pri) 80%, transparent); }
+html[data-theme='glass'] .pill { background: linear-gradient(180deg, var(--hi2), transparent 60%), var(--surface2); box-shadow: inset 0 1px 1px var(--hi2); }
+html[data-theme='glass'] .seg { border-radius: 999px; }
+html[data-theme='glass'] .seg > button { border-radius: 999px; }
+html[data-theme='glass'] .input { background: color-mix(in srgb, var(--bg) 34%, transparent); border-color: color-mix(in srgb, var(--ink) 18%, transparent); box-shadow: inset 0 2px 6px rgb(2 8 40 / 0.22), 0 1px 0 var(--hi2); }
+html[data-theme='glass'][data-mode='light'] .input { background: rgb(255 255 255 / 0.6); }
+html[data-theme='glass'] .input:focus { border-color: var(--glow); }
+html[data-theme='glass'] .check { box-shadow: inset 0 2px 4px rgb(2 8 40 / 0.25); }
+html[data-theme='glass'] .check[aria-checked='true'] { box-shadow: inset 0 2px 2px rgb(255 255 255 / 0.7), 0 4px 12px -2px var(--ok); }
+html[data-theme='glass'] :is(.bar, .hbar-t) { box-shadow: inset 0 1px 3px rgb(2 8 40 / 0.35); }
+html[data-theme='glass'] :is(.bar > i, .hbar-t i) { box-shadow: inset 0 2px 1px rgb(255 255 255 / 0.55); }
+html[data-theme='glass'] .tabbar { border-color: transparent; backdrop-filter: blur(var(--blur)) saturate(1.6); box-shadow: var(--shadow), inset 0 1px 1px var(--hi2), inset 0 -12px 22px -16px var(--glow); }
+html[data-theme='glass'] .tab[aria-current='page'] { background: linear-gradient(180deg, var(--hi2), transparent 50%, color-mix(in srgb, var(--glow) 20%, transparent)), var(--surface2); box-shadow: inset 0 1px 1px var(--hi), 0 6px 16px -8px var(--glow); }
+html[data-theme='glass'] .tab[aria-current='page'] svg { color: var(--glow); }
+html[data-theme='glass'] .h1 { font-weight: 600; letter-spacing: -0.015em; }
+html[data-theme='glass'][data-mode='dark']:not([data-skin]) .h1 { background: linear-gradient(180deg, #fff 30%, color-mix(in srgb, var(--pri) 55%, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html[data-theme='glass'] .h2 { font-weight: 600; }
+html[data-theme='glass'] .system-rings ellipse { stroke-dasharray: none; opacity: 0.6; }
+/* planets before their 3D version is ready, and the flat ones: the same window of light and rim */
+html[data-theme='glass'] .planet.labdot { background-blend-mode: normal; box-shadow: inset 0 0 0.35em rgb(255 255 255 / 0.55), inset -0.16em -0.22em 0.6em color-mix(in srgb, var(--atm) 80%, #fff), 0 0 18px color-mix(in srgb, var(--atm) 45%, transparent); }
+
 /* ===================== View transitions ===================== */
 .main { view-transition-name: screen; }
 .tabbar { view-transition-name: tabs; }
@@ -620,6 +681,10 @@ html[data-vt='tab-pixel']::view-transition-old(screen) { animation: none; }
 html[data-vt='tab-pixel']::view-transition-new(screen) { animation: 0.24s steps(6) both wipe; }
 html[data-vt='tab-neon']::view-transition-old(screen) { animation: 0.13s linear both glitchout; }
 html[data-vt='tab-neon']::view-transition-new(screen) { animation: 0.24s linear both glitchin; }
+html[data-vt='tab-glass']::view-transition-old(screen) { animation: 0.12s ease-in both glassout; }
+html[data-vt='tab-glass']::view-transition-new(screen) { animation: 0.24s cubic-bezier(0.2, 0.9, 0.25, 1) both glassin; }
+@keyframes glassout { to { opacity: 0; transform: scale(1.018); } }
+@keyframes glassin { from { opacity: 0; transform: translateY(10px) scale(0.982); } }
 html[data-vt='theme']::view-transition-old(root) { animation: none; }
 html[data-vt='theme']::view-transition-new(root) { animation: 0.7s cubic-bezier(0.6, 0, 0.2, 1) both reveal; }
 html[data-vt='theme'] .main, html[data-vt='theme'] .tabbar { view-transition-name: none; }

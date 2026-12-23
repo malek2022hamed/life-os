@@ -19,6 +19,7 @@ import {
   type Camera,
 } from 'three'
 import type { PlanetMaps } from './bake'
+import { GLASS_FRAG_PARS, GLASS_VERT, GLASS_VERT_PARS, glassFrag } from './glass'
 import { glowPeak, type PlanetPreset } from './presets'
 import { buildStructure, cavityHole, type Built, type Shared } from './structures'
 
@@ -97,18 +98,27 @@ export class PlanetBody {
     uHoleObj: { value: new Vector4(0, 1, 0, 2) },
     uTime: { value: 0 },
     uDpr: { value: 1 },
+    uCloudAmount: { value: 0 },
+    uCloudColor: { value: new Color('#ffffff') },
+    uGlassTurn: { value: 0 },
   }
   private preset: PlanetPreset
+  private glass: boolean
   private look: Look = { ...DEFAULT_LOOK }
   private turn = 0
   private cloudTurn = 0
 
-  /** `detail` scales how many pieces the structures get: 1 on high quality, less on weaker devices. */
-  constructor(preset: PlanetPreset, segments: [number, number, number], detail = 1) {
+  /** `detail` scales how many pieces the structures get: 1 on high quality, less on weaker devices.
+   *  `glass` puts the planet inside a ball of clear glass (the Liquid Glass theme, see glass.ts). */
+  constructor(preset: PlanetPreset, segments: [number, number, number], detail = 1, glass = false) {
     this.preset = preset
+    this.glass = glass
+    // the window of light sits a little differently on each planet
+    this.shared.uGlassTurn.value = (((preset.seed * 37) % 100) / 100 - 0.5) * 0.5
     this.detail = detail
     const ms = preset.material ?? {}
     this.surface = new MeshPhysicalMaterial({
+      transparent: glass,
       metalness: 0,
       roughness: 1,
       iridescence: ms.iridescence ?? 0,
@@ -121,20 +131,24 @@ export class PlanetBody {
       envMapIntensity: ms.reflections ?? 0,
     })
     const hole = preset.structures?.some((x) => x.type === 'cavity')
-    this.surface.customProgramCacheKey = () => (hole ? 'planet-hole' : 'planet')
+    this.surface.customProgramCacheKey = () => (hole ? 'planet-hole' : 'planet') + (glass ? '-glass' : '')
     this.surface.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, this.shared)
       if (hole)
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\nvarying vec3 vObjP;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;')
+      if (glass)
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', `#include <common>${GLASS_VERT_PARS}`)
+          .replace('#include <begin_vertex>', `#include <begin_vertex>${GLASS_VERT}`)
       sh.fragmentShader = sh.fragmentShader
         .replace(
           '#include <common>',
           `#include <common>
 uniform vec3 uSun; uniform vec3 uAtmColor; uniform float uHaze; uniform float uSunPower; uniform float uNightOnly;
 uniform sampler2D uCloudMap; uniform float uCloudShadow; uniform float uCloudShift; uniform vec4 uHoleObj;
-${hole ? 'varying vec3 vObjP;' : ''}`,
+${hole ? 'varying vec3 vObjP;' : ''}${glass ? GLASS_FRAG_PARS : ''}`,
         )
         .replace(
           '#include <map_fragment>',
@@ -166,6 +180,7 @@ ${hole ? `// the cavity: no crust where the surface faces the opening; a ragged 
     outgoingLight += diffuseColor.rgb * col * uSunPower * uHaze * 0.09 * smoothstep(-0.28, 0.0, sd) * (1.0 - smoothstep(0.0, 0.3, sd));
     outgoingLight = mix(outgoingLight, col * uSunPower * 0.32, clamp(rim * smoothstep(-0.25, 0.5, sd) * uHaze * 0.85, 0.0, 0.85));
   }
+${glass ? glassFrag(!hole) : ''}
 #include <opaque_fragment>`,
         )
     }
@@ -213,7 +228,7 @@ ${hole ? `// the cavity: no crust where the surface faces the opening; a ragged 
     this.atm.material.uniforms.uColor2.value.set(a.color2 ?? a.color)
     this.shared.uAtmColor.value.set(a.color)
     this.shared.uNightOnly.value = p.kind === 'terrain' && p.lights ? 1 : 0
-    this.atm.visible = a.strength > 0.01 && !p.stretch
+    this.atm.visible = a.strength > 0.01 && !p.stretch && !this.glass // the glass has a rim of its own
     const cav = p.structures?.find((x) => x.type === 'cavity')
     if (cav && cav.type === 'cavity') {
       const h = cavityHole(cav)
@@ -289,7 +304,9 @@ ${hole ? `// the cavity: no crust where the surface faces the opening; a ragged 
     const c = p.kind === 'terrain' ? p.clouds : undefined
     if (this.cloudMesh && c) {
       this.cloudMesh.material.opacity = c.opacity * l.clouds
-      this.cloudMesh.visible = l.clouds > 0.01
+      this.cloudMesh.visible = l.clouds > 0.01 && !this.glass // inside the glass the core wears its clouds
+      this.shared.uCloudAmount.value = c.opacity * l.clouds
+      this.shared.uCloudColor.value.set(c.color ?? '#ffffff')
     }
     this.shared.uCloudShadow.value = this.cloudMesh?.visible && c ? l.cloudShadow * c.opacity * l.clouds : 0
   }

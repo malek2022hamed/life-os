@@ -31,22 +31,23 @@ const themeColors = (): SystemColors => ({ star: cssColor('--glow', '#ffd27a'), 
 // Leaving Spaces on a computer keeps the finished system for a few minutes, so coming back shows it
 // at once instead of making everything again. Phones free it: their memory is worth more.
 const KEEP_MS = 3 * 60_000
-let kept: { s: SolarSystem; pixel: number; timer: ReturnType<typeof setTimeout> } | null = null
-function takeKept(pixel: number) {
+type Style = 'plain' | 'pixel' | 'glass'
+let kept: { s: SolarSystem; style: Style; timer: ReturnType<typeof setTimeout> } | null = null
+function takeKept(style: Style | null) {
   const k = kept
   kept = null
   if (!k) return null
   clearTimeout(k.timer)
-  if (k.pixel === pixel && k.s.usable) return k.s
+  if (k.style === style && k.s.usable) return k.s
   k.s.dispose()
   return null
 }
-function putAway(s: SolarSystem, pixel: number) {
+function putAway(s: SolarSystem, style: Style) {
   if (deviceGraphics().quality !== 'high' || !s.usable) return s.dispose()
   s.detach()
   kept?.s.dispose()
   if (kept) clearTimeout(kept.timer)
-  kept = { s, pixel, timer: setTimeout(() => takeKept(-1), KEEP_MS) }
+  kept = { s, style, timer: setTimeout(() => takeKept(null), KEEP_MS) }
 }
 
 export default function System3D({ bodies, label, edges, onFail }: { bodies: Body[]; label: string; edges: Edge[]; onFail: () => void }) {
@@ -74,7 +75,8 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
     itemsRef.current = items
   })
   useEffect(() => {
-    const pixel = document.documentElement.dataset.theme === 'pixel' ? PIXEL.system : 0
+    const th = document.documentElement.dataset.theme
+    const style: Style = th === 'pixel' || th === 'glass' ? th : 'plain'
     let gone = false
     const show = (make: () => SolarSystem) => {
       if (gone) return
@@ -90,13 +92,13 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
         live.current.onFail()
       }
     }
-    const old = takeKept(pixel)
+    const old = takeKept(style)
     if (old) show(() => (old.attach(host.current!, themeColors()), old))
     // starting WebGL takes a moment: after the page has moved in
-    else void calm(motionHeld).then(() => show(() => new SolarSystem(host.current!, deviceGraphics().quality, themeColors(), pixel)))
+    else void calm(motionHeld).then(() => show(() => new SolarSystem(host.current!, deviceGraphics().quality, themeColors(), style === 'pixel' ? PIXEL.system : 0, style === 'glass')))
     return () => {
       gone = true
-      if (sys.current) putAway(sys.current, pixel)
+      if (sys.current) putAway(sys.current, style)
       sys.current = null
     }
     // place() only reads refs

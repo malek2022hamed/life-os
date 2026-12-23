@@ -132,8 +132,10 @@ export class PlanetStage {
   onLost?: () => void
 
   private readonly pixel: number
+  private readonly glass: boolean
 
-  constructor(host: HTMLElement, settings: StageSettings, opts: { reducedMotion: boolean; pixel?: number }) {
+  constructor(host: HTMLElement, settings: StageSettings, opts: { reducedMotion: boolean; pixel?: number; glass?: boolean }) {
+    this.glass = !!opts.glass
     this.s = { ...settings }
     this.reduced = opts.reducedMotion
     this.pixel = opts.pixel ?? 0
@@ -313,7 +315,7 @@ export class PlanetStage {
     this.onBake?.('start')
     const maps = await this.baker.bake(preset, s.tex || q.tex, s.seed)
     if (id !== this.bakeId) return maps.dispose()
-    const body = new PlanetBody(preset, q.segments, q.detail)
+    const body = new PlanetBody(preset, q.segments, q.detail, this.glass)
     body.setMaps(maps)
     body.setLook(s)
     body.setDpr(this.renderer.getPixelRatio())

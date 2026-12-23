@@ -31,7 +31,7 @@ npm run preview    # serve the build on http://localhost:4173
 - **Your own worlds:** create worlds (name, planet look, description) and put projects, learning paths and routines in them. Deleting a world keeps its contents.
 - **Details** on every project, learning path and world: notes, links, resources (book, course, video, article, tool, file, person), ideas and dated milestones. Only `https://`, `obsidian://` and `mailto:` links are allowed; files stay on the device (store where they are, not the file).
 - **World look:** inside a space or world the whole app takes that planet's palette (contrast-checked), with the planet's surface drifting behind the header, particles in its colour and a dive in/out. Can be turned off in Settings.
-- **Theme skins:** Pixel (hard shadows, coloured card bars, step animations, pixelated surfaces) and Neon Drive (glow, buzzing edges, flicker entrances, gradient titles, striped sun). Theme switch spreads from the tap point; tab changes use each theme's own transition (View Transitions API, off with reduced motion).
+- **Theme skins:** Liquid Glass (clear slabs with coloured rims, glossy dark-glass buttons, flowing threads of light, and every planet as a ball of glass with real refraction), Pixel (hard shadows, coloured card bars, step animations, pixelated surfaces) and Neon Drive (glow, buzzing edges, flicker entrances, gradient titles, striped sun). Theme switch spreads from the tap point; tab changes use each theme's own transition (View Transitions API, off with reduced motion).
 - **Hobbies:** 14 templates (music, drawing, reading, photography, cooking, gaming, writing, language, running, gardening, chess, films, crafts, custom). Each has its own planet look, sections (skills, pieces, recipes, gear…) with tap-to-add suggestions, session ideas, days, an optional weekly goal, time log and focus.
 - **Library:** books, courses, videos, articles, podcasts, films, series, games: status (queued / in progress / done / dropped), progress with units, dates set automatically, links, focus and time log.
 - **Links:** connect any project, path, routine, hobby, library item, to-do, note, world or space to any other. Links show on both sides and as lines between planets in the orbit.
@@ -44,7 +44,7 @@ npm run preview    # serve the build on http://localhost:4173
 - `public/privacy.html`: privacy policy (needed to open Google sign-in to everyone).
 - `public/about.html`: public page about NOUS and how it uses Google sign-in (the "home page" in Google's branding check).
 - `public/google133200ab8aac6345.html`: proves to Google that the site is ours. Keep it.
-- Themes Cosmos / Pixel / Neon Drive × dark / light, four motion levels, Arabic (RTL) / English. Export/import of everything.
+- Themes Cosmos / Liquid Glass / Pixel / Neon Drive × dark / light, four motion levels, Arabic (RTL) / English. Export/import of everything.
 
 On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (for example `npm.cmd run dev`).
 

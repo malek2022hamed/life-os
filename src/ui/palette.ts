@@ -57,18 +57,19 @@ export function paletteFrom(t: Tones, theme: Theme, mode: Mode): Record<string, 
   const deep = hex(t.deep)
   const light = hex(t.light)
   const pixel = theme === 'pixel'
+  const glass = theme === 'glass'
 
   if (mode === 'dark') {
-    const bg = mix([5, 6, 13], deep, 0.2)
+    const bg = glass ? mix([5, 7, 30], deep, 0.13) : mix([5, 6, 13], deep, 0.2)
     let pri = atm
     while (lum(pri) < 0.28) pri = mix(pri, WHITE, 0.15)
     const priInk = contrast(pri, bg) >= contrast(pri, WHITE) ? mix(bg, BLACK, 0.4) : WHITE
     return {
       '--bg': css(bg),
-      '--bg2': css(mix(bg, deep, 0.45)),
-      '--surface': pixel ? css(mix(bg, deep, 0.5)) : rgba(mix(bg, deep, 0.4), 0.7),
+      '--bg2': css(mix(bg, deep, glass ? 0.26 : 0.45)),
+      '--surface': pixel ? css(mix(bg, deep, 0.5)) : rgba(mix(bg, deep, 0.4), glass ? 0.56 : 0.7),
       '--surface2': pixel ? css(mix(bg, deep, 0.75)) : rgba(atm, 0.1),
-      ...(pixel ? {} : { '--line': rgba(atm, 0.22) }),
+      ...(pixel ? {} : { '--line': rgba(glass ? mix(atm, WHITE, 0.5) : atm, 0.22) }),
       '--ink': css(mix([246, 246, 250], light, 0.08)),
       '--muted': css(mix([170, 172, 190], atm, 0.32)),
       '--pri': css(pri),
@@ -89,7 +90,7 @@ export function paletteFrom(t: Tones, theme: Theme, mode: Mode): Record<string, 
   return {
     '--bg': css(bg),
     '--bg2': css(mix(WHITE, atm, 0.28)),
-    '--surface': pixel ? css(mix([255, 252, 240], atm, 0.08)) : rgba(WHITE, 0.86),
+    '--surface': pixel ? css(mix([255, 252, 240], atm, 0.08)) : rgba(WHITE, glass ? 0.6 : 0.86),
     '--surface2': pixel ? css(mix([255, 248, 230], atm, 0.2)) : rgba(deep, 0.08),
     ...(pixel ? { '--line': css(mix(deep, BLACK, 0.55)) } : { '--line': rgba(deep, 0.18) }),
     '--ink': css(ink),

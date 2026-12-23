@@ -80,20 +80,23 @@ const WORLD: Record<WorldStyle, Style> = {
   twinmoon: { stops: [[0, '#14102a'], [0.4, '#3c2242'], [0.56, '#6a6080'], [0.7, '#b8b4c8'], [0.85, '#e0dce8'], [1, '#ffffff']], freq: 2.4, warp: 1.2, craters: 8, ring: '#c8c0d8', moon: '#e8e0c8', atm: '#a89ad0', spin: 0.016 },
 }
 
+const COSMOS: Record<BuiltinKind, Style> = {
+  projects: { stops: [[0, '#2a1458'], [0.45, '#6d3fe0'], [0.6, '#a78bfa'], [0.75, '#e9d5ff'], [1, '#fff']], freq: 3, warp: 1.2, ring: '#c4b5fd', atm: '#a78bfa', spin: 0.018 },
+  learning: { stops: [[0, '#04233f'], [0.42, '#0369a1'], [0.5, '#38bdf8'], [0.56, '#e0f2fe'], [0.7, '#f8fafc'], [1, '#bae6fd']], freq: 2.4, warp: 0.6, atm: '#38bdf8', spin: 0.022 },
+  fitness: { stops: [[0, '#140400'], [0.45, '#3b0a02'], [0.62, '#b91c1c'], [0.72, '#fb923c'], [0.82, '#fde047'], [1, '#fff7cc']], freq: 3.5, warp: 1.6, atm: '#fb923c', night: '#ff6a00', spin: 0.026 },
+  calendar: { stops: [[0, '#3a2a12'], [0.3, '#a16207'], [0.5, '#f5c76b'], [0.7, '#fde68a'], [1, '#fff7e0']], freq: 1.2, bands: 9, warp: 0.9, atm: '#f5c76b', spin: 0.03 },
+  focus: { stops: [[0, '#012a3a'], [0.4, '#0e7490'], [0.55, '#22e1ff'], [0.7, '#a5f3fc'], [1, '#ecfeff']], freq: 2, bands: 5, warp: 2.2, atm: '#22e1ff', spin: 0.02 },
+  settings: { stops: [[0, '#1e1b2e'], [0.5, '#4b4870'], [0.7, '#9a9db6'], [1, '#e5e7f0']], freq: 4, atm: '#9a9db6', spin: 0.012 },
+  hobbies: { stops: [[0, '#1f0600'], [0.42, '#7c2d12'], [0.58, '#fb923c'], [0.72, '#fed7aa'], [1, '#fff7ed']], freq: 2.8, warp: 2, atm: '#fb923c', night: '#ff8a3d', spin: 0.024 },
+  library: { stops: [[0, '#1c1300'], [0.4, '#7a5a12'], [0.55, '#f5c76b'], [0.62, '#2f9e8f'], [0.8, '#fde68a'], [1, '#fffbeb']], freq: 3.6, warp: 0.8, atm: '#f5c76b', spin: 0.02 },
+  insights: { stops: [[0, '#2a0618'], [0.45, '#9d174d'], [0.6, '#f472b6'], [0.75, '#fbcfe8'], [1, '#fff']], freq: 1.6, bands: 6, warp: 1.8, atm: '#f472b6', spin: 0.028 },
+  notes: { stops: [[0, '#0f1b2e'], [0.45, '#3f6a8a'], [0.6, '#9fd8cb'], [0.75, '#f1f5d8'], [1, '#fff']], freq: 1.8, bands: 4, warp: 1.4, atm: '#9fd8cb', spin: 0.022 },
+  tasks: { stops: [[0, '#0b2a1a'], [0.42, '#15803d'], [0.58, '#4ade80'], [0.74, '#d9f99d'], [1, '#fff']], freq: 2.6, bands: 3, warp: 1.1, atm: '#4ade80', spin: 0.024 },
+}
 const STYLES: Record<Theme, Record<BuiltinKind, Style>> = {
-  cosmos: {
-    projects: { stops: [[0, '#2a1458'], [0.45, '#6d3fe0'], [0.6, '#a78bfa'], [0.75, '#e9d5ff'], [1, '#fff']], freq: 3, warp: 1.2, ring: '#c4b5fd', atm: '#a78bfa', spin: 0.018 },
-    learning: { stops: [[0, '#04233f'], [0.42, '#0369a1'], [0.5, '#38bdf8'], [0.56, '#e0f2fe'], [0.7, '#f8fafc'], [1, '#bae6fd']], freq: 2.4, warp: 0.6, atm: '#38bdf8', spin: 0.022 },
-    fitness: { stops: [[0, '#140400'], [0.45, '#3b0a02'], [0.62, '#b91c1c'], [0.72, '#fb923c'], [0.82, '#fde047'], [1, '#fff7cc']], freq: 3.5, warp: 1.6, atm: '#fb923c', night: '#ff6a00', spin: 0.026 },
-    calendar: { stops: [[0, '#3a2a12'], [0.3, '#a16207'], [0.5, '#f5c76b'], [0.7, '#fde68a'], [1, '#fff7e0']], freq: 1.2, bands: 9, warp: 0.9, atm: '#f5c76b', spin: 0.03 },
-    focus: { stops: [[0, '#012a3a'], [0.4, '#0e7490'], [0.55, '#22e1ff'], [0.7, '#a5f3fc'], [1, '#ecfeff']], freq: 2, bands: 5, warp: 2.2, atm: '#22e1ff', spin: 0.02 },
-    settings: { stops: [[0, '#1e1b2e'], [0.5, '#4b4870'], [0.7, '#9a9db6'], [1, '#e5e7f0']], freq: 4, atm: '#9a9db6', spin: 0.012 },
-    hobbies: { stops: [[0, '#1f0600'], [0.42, '#7c2d12'], [0.58, '#fb923c'], [0.72, '#fed7aa'], [1, '#fff7ed']], freq: 2.8, warp: 2, atm: '#fb923c', night: '#ff8a3d', spin: 0.024 },
-    library: { stops: [[0, '#1c1300'], [0.4, '#7a5a12'], [0.55, '#f5c76b'], [0.62, '#2f9e8f'], [0.8, '#fde68a'], [1, '#fffbeb']], freq: 3.6, warp: 0.8, atm: '#f5c76b', spin: 0.02 },
-    insights: { stops: [[0, '#2a0618'], [0.45, '#9d174d'], [0.6, '#f472b6'], [0.75, '#fbcfe8'], [1, '#fff']], freq: 1.6, bands: 6, warp: 1.8, atm: '#f472b6', spin: 0.028 },
-    notes: { stops: [[0, '#0f1b2e'], [0.45, '#3f6a8a'], [0.6, '#9fd8cb'], [0.75, '#f1f5d8'], [1, '#fff']], freq: 1.8, bands: 4, warp: 1.4, atm: '#9fd8cb', spin: 0.022 },
-    tasks: { stops: [[0, '#0b2a1a'], [0.42, '#15803d'], [0.58, '#4ade80'], [0.74, '#d9f99d'], [1, '#fff']], freq: 2.6, bands: 3, warp: 1.1, atm: '#4ade80', spin: 0.024 },
-  },
+  cosmos: COSMOS,
+  // the same worlds, under glass (see `glaze` below and planet3d/glass.ts)
+  glass: COSMOS,
   pixel: {
     projects: { stops: [[0, '#5b1050'], [0.5, '#ff4fd8'], [0.7, '#ffb3f0'], [1, '#fff']], freq: 3, ring: '#ffd25a', atm: '#ff4fd8', spin: 0.02 },
     learning: { stops: [[0, '#0b3a7a'], [0.48, '#5bc0ff'], [0.55, '#3df59a'], [0.75, '#1e7a3a'], [1, '#f2f0e6']], freq: 2.2, atm: '#5bc0ff', spin: 0.022 },
@@ -310,6 +313,35 @@ function lut(S: number): Lut {
   return out
 }
 
+/** The Liquid Glass theme on a flat planet: a clear rim, light gathered low, a soft window up high. */
+function glaze(ctx: CanvasRenderingContext2D, c: number, r: number, atm: string) {
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(c, c, r, 0, 6.2832)
+  ctx.clip()
+  const low = ctx.createRadialGradient(c - r * 0.22, c - r * 0.3, r * 0.72, c - r * 0.12, c - r * 0.16, r * 1.2)
+  low.addColorStop(0, atm + '00')
+  low.addColorStop(0.7, atm + 'b0')
+  low.addColorStop(1, '#ffffffc0')
+  ctx.fillStyle = low
+  ctx.fillRect(c - r, c - r, r * 2, r * 2)
+  const rim = ctx.createRadialGradient(c, c, r * 0.84, c, c, r)
+  rim.addColorStop(0, '#ffffff00')
+  rim.addColorStop(1, '#ffffffb0')
+  ctx.fillStyle = rim
+  ctx.fillRect(c - r, c - r, r * 2, r * 2)
+  ctx.translate(c - r * 0.38, c - r * 0.52)
+  ctx.rotate(-0.62)
+  const win = ctx.createLinearGradient(0, -r * 0.2, 0, r * 0.2)
+  win.addColorStop(0, '#fffffff0')
+  win.addColorStop(1, '#ffffff30')
+  ctx.fillStyle = win
+  ctx.beginPath()
+  ctx.ellipse(0, 0, r * 0.4, r * 0.17, 0, 0, 6.2832)
+  ctx.fill()
+  ctx.restore()
+}
+
 /**
  * A planet. With 3D planets on, the flat look would show the old colours: a soft sphere in the 3D
  * planet's own colours stands in instead (the 3D planet itself fades in over it where it is drawn).
@@ -523,6 +555,7 @@ function FlatPlanet({ kind, size, className = '' }: { kind: PlanetKind; size: nu
       if (shards.length) drawShards(false)
       const p = (W - S) / 2
       ctx.drawImage(off, p, p)
+      if (theme === 'glass') glaze(ctx, W / 2, S / 2, st.atm)
       if (shards.length) drawShards(true)
       ring(true)
     }

@@ -71,6 +71,48 @@ html[data-theme='cosmos'][data-mode='light'] {
   color-scheme: light;
 }
 
+/* ---------- Liquid Glass ---------- */
+html[data-theme='glass'] {
+  --fh: 'Readex Pro', system-ui, sans-serif;
+  --r: 28px;
+  --rs: 20px;
+  --blur: 22px;
+}
+html[data-theme='glass'][data-mode='dark'] {
+  --bg: #050720;
+  --bg2: #11154f;
+  --surface: rgb(17 22 64 / 0.56);
+  --surface2: rgb(164 191 255 / 0.1);
+  --line: rgb(196 221 255 / 0.24);
+  --ink: #fafaff;
+  --muted: #bcc3e8;
+  --pri: #8ba6ff;
+  --pri-ink: #070b2a;
+  --glow: #57deff;
+  --ok: #62efbc;
+  --danger: #ff92ac;
+  --c-proj: #b79bff;
+  --shadow: 0 18px 38px rgb(2 6 34 / 0.42);
+  color-scheme: dark;
+}
+html[data-theme='glass'][data-mode='light'] {
+  --bg: #c9dff2;
+  --bg2: #eef6fd;
+  --surface: rgb(255 255 255 / 0.56);
+  --surface2: rgb(255 255 255 / 0.5);
+  --line: rgb(255 255 255 / 0.8);
+  --ink: #0c203b;
+  --muted: #3a5070;
+  --pri: #294393;
+  --pri-ink: #fff;
+  --glow: #0b76ac;
+  --ok: #006649;
+  --danger: #a3123a;
+  --c-proj: #5b35b8;
+  --shadow: 0 16px 34px rgb(20 50 90 / 0.16);
+  color-scheme: light;
+}
+
 /* ---------- Pixel ---------- */
 html[data-theme='pixel'] {
   --fh: 'Pixelify Sans', 'Reem Kufi', sans-serif;

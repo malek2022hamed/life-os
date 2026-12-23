@@ -32,11 +32,14 @@ export type ViewOptions = {
   surface?: { width: number; height: number }
   /** Pixel art: one art pixel is this many CSS pixels, with few colours (the Pixel theme). */
   pixel?: number
+  /** The planet inside a ball of clear glass (the Liquid Glass theme). */
+  glass?: boolean
 }
 
 type Entry = {
   key: string
   preset: PlanetPreset
+  glass: boolean
   state: 'waiting' | 'baking' | 'ready' | 'failed'
   body?: PlanetBody
   maps?: PlanetMaps
@@ -96,7 +99,8 @@ class Pool {
 
   constructor(quality: Quality) {
     this.quality = quality
-    this.dpr = Math.min(devicePixelRatio || 1, QUALITY[quality].dpr)
+    // on an ordinary computer screen, drawn finer than the screen and shown smaller: smooth edges
+    this.dpr = Math.min(Math.max(devicePixelRatio || 1, quality === 'high' ? 1.5 : 1), QUALITY[quality].dpr)
     this.keep = quality === 'high' ? 10 : 5
     this.gl = document.createElement('canvas')
     const r = (this.renderer = new WebGLRenderer({ canvas: this.gl, antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' }))
@@ -126,11 +130,14 @@ class Pool {
   }
 
   /** Shows `preset` in a canvas of its own; returns the canvas and a function to stop. */
-  add(key: string, preset: PlanetPreset, o: ViewOptions) {
+  add(name: string, preset: PlanetPreset, o: ViewOptions) {
+    // the wide backdrop looks out from the surface: from there the glass ball isn't seen
+    const glass = !!o.glass && !o.surface
+    const key = glass ? `${name}#glass` : name
     if (this.broken) throw new Error('3D planets stopped (the GPU context was lost)')
     let entry = this.looks.get(key)
     if (!entry) {
-      entry = { key, preset, state: 'waiting', px: 0, users: 0, unused: 0, ticked: -1 }
+      entry = { key, preset, glass, state: 'waiting', px: 0, users: 0, unused: 0, ticked: -1 }
       this.looks.set(key, entry)
     }
     entry.users++
@@ -202,7 +209,7 @@ class Pool {
       }
       try {
         const maps = await this.baker.bake(e.preset, this.texFor(e))
-        const body = new PlanetBody(e.preset, e.px >= 4000 ? QUALITY[this.quality].segments : e.px > 200 ? [96, 48, 24] : [64, 32, 16], QUALITY[this.quality].detail)
+        const body = new PlanetBody(e.preset, e.px >= 4000 ? QUALITY[this.quality].segments : e.px > 200 ? [96, 48, 24] : [64, 32, 16], QUALITY[this.quality].detail, e.glass)
         body.setMaps(maps)
         body.setLook(DEFAULT_LOOK)
         body.setDpr(this.dpr)

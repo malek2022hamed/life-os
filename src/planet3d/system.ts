@@ -93,6 +93,8 @@ export class SolarSystem {
   private baking = false
   private quality: Quality
   private dpr: number
+  private glass: boolean
+  private starEdge = new Color()
   private w = 1
   private h = 1
   private ro: ResizeObserver
@@ -139,10 +141,12 @@ export class SolarSystem {
   onProgress?: (ready: number, total: number) => void
   onLost?: () => void
 
-  constructor(host: HTMLElement, quality: Quality, colors: SystemColors, pixel = 0) {
+  constructor(host: HTMLElement, quality: Quality, colors: SystemColors, pixel = 0, glass = false) {
     this.quality = quality
+    this.glass = glass
     // pixel art (the Pixel theme): one canvas pixel per art pixel, shown with hard square pixels
-    this.dpr = pixel ? 1 / pixel : Math.min(devicePixelRatio || 1, QUALITY[quality].dpr, EASE[eased].dpr)
+    // on an ordinary computer screen, drawn finer than the screen and shown smaller: smooth edges
+    this.dpr = pixel ? 1 / pixel : Math.min(Math.max(devicePixelRatio || 1, quality === 'high' ? 1.5 : 1), QUALITY[quality].dpr, EASE[eased].dpr)
     this.canvas = document.createElement('canvas')
     this.canvas.className = pixel ? 'system3d-canvas pixelated' : 'system3d-canvas'
     const r = (this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: !pixel, alpha: true, powerPreference: 'high-performance' }))
@@ -161,6 +165,16 @@ export class SolarSystem {
 
     // the star: a bright core, a soft glow around it, and the light every planet gets
     this.starCore = new Mesh(new SphereGeometry(1, 48, 24), new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }))
+    if (glass) {
+      // a glowing glass bead: white in the middle, the star's own colour at the edge
+      this.starCore.material.onBeforeCompile = (sh) => {
+        sh.uniforms.uEdge = { value: this.starEdge }
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvN = normalMatrix * normal;')
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vN;\nuniform vec3 uEdge;')
+          .replace('#include <opaque_fragment>', 'vec3 n = normalize(vN);\noutgoingLight = mix(uEdge, vec3(1.0), smoothstep(0.35, 1.0, n.z + 0.12 * (n.y - n.x)));\n#include <opaque_fragment>')
+      }
+    }
     this.glowMap = glowTexture()
     this.starGlow = new Sprite(new SpriteMaterial({ map: this.glowMap, blending: AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }))
     this.starGlow.scale.setScalar(9)
@@ -239,6 +253,7 @@ export class SolarSystem {
     const star = new Color(c.star)
     this.starCore.material.color.copy(star).lerp(new Color('#ffffff'), 0.35).multiplyScalar(1.15)
     this.starGlow.material.color.copy(star)
+    this.starEdge.copy(star)
     // the planets get a light only slightly tinted by the star, so their own colours stay true
     this.light.color.copy(star).lerp(new Color('#ffffff'), 0.8)
     for (const l of this.orbits.children as LineLoop<BufferGeometry, LineBasicMaterial>[]) l.material.color.set(c.orbit)
@@ -344,7 +359,7 @@ export class SolarSystem {
   /** The planets' texture width (512 is shipped ready-made, see prebaked.ts). */
   private get texSize() {
     // up to about 260 device pixels across, 512 is as sharp as the disc can show
-    return this.quality === 'high' && this.dpr > 1.25 ? 1024 : 512
+    return this.quality === 'high' && this.dpr > 1.25 && devicePixelRatio > 1.25 ? 1024 : 512
   }
 
   /** Bakes the planets one at a time. */
@@ -363,7 +378,7 @@ export class SolarSystem {
           continue
         }
         // small discs: this many triangles still give a round edge when one fills the screen
-        const body = new PlanetBody(p.item.preset, this.quality === 'high' ? [128, 64, 32] : q.segments, q.detail * 0.7)
+        const body = new PlanetBody(p.item.preset, this.quality === 'high' ? [128, 64, 32] : q.segments, q.detail * 0.7, this.glass)
         body.setMaps(maps)
         body.setLook(DEFAULT_LOOK)
         body.setDpr(Math.max(this.dpr, 1))
@@ -560,16 +575,22 @@ export class SolarSystem {
   }
 
   private pace = new Pace()
+  /** Seconds drawn without trouble at this level; enough of them, and the next visit may start sharper. */
+  private steady = 0
   private ease() {
     eased++
+    this.steady = 0
+    this.remember()
+    this.dpr = Math.min(this.dpr, EASE[eased].dpr)
+    this.renderer.setPixelRatio(this.dpr)
+    this.resize()
+  }
+  private remember() {
     try {
       localStorage.setItem(EASE_KEY, String(eased))
     } catch {
       /* only for this visit then */
     }
-    this.dpr = Math.min(this.dpr, EASE[eased].dpr)
-    this.renderer.setPixelRatio(this.dpr)
-    this.resize()
   }
 
   wake = () => {
@@ -602,7 +623,11 @@ export class SolarSystem {
     this.lastDraw = now
     // a device that can't draw this fast gets fewer pixels, then fewer frames (a computer only when
     // it falls under 24 a second)
-    if (moving && eased < EASE.length - 1 && this.pace.tooSlow(now, this.quality === 'high' ? 42 : 1500 / fps)) this.ease()
+    if (moving && eased < EASE.length - 1 && this.pace.tooSlow(now, Math.max(this.quality === 'high' ? 42 : 0, 1500 / fps))) this.ease()
+    // one busy moment must not leave the planets blurred for ever
+    const before = this.steady
+    if (moving) this.steady += dt
+    if (before < 20 && this.steady >= 20) this.remember()
     this.dirty = false
 
     // the system slows right down while a planet is in focus

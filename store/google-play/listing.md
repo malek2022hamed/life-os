@@ -45,7 +45,7 @@ Insights show what you did over the last 7, 30 or 90 days: time per planet, sess
 
 MADE TO LOOK AT
 • A 3D solar system you can turn, zoom and fly through.
-• Three looks: Cosmos, Pixel and Neon Drive, each in light or dark, plus pure black for AMOLED screens.
+• Four looks: Cosmos, Liquid Glass, Pixel and Neon Drive, each in light or dark, plus pure black for AMOLED screens.
 • Twelve logos to choose from, and the Home Screen icon changes with yours.
 • Arabic and English, right to left and left to right.
 
@@ -104,7 +104,7 @@ NOUS مكان هادي لحياتك كلها: شغلك، واللي بتتعلّ
 
 متعمل عشان يتشاف
 • مجموعة شمسية ثلاثية الأبعاد تلفّها وتقرّب وتطير جواها.
-• تلات أشكال: Cosmos وPixel وNeon Drive، فاتح أو غامق، وكمان أسود كامل لشاشات AMOLED.
+• أربع أشكال: Cosmos وLiquid Glass وPixel وNeon Drive، فاتح أو غامق، وكمان أسود كامل لشاشات AMOLED.
 • 12 لوجو تختار منهم، وأيقونة التطبيق على الشاشة الرئيسية بتتغيّر معاه.
 • عربي وإنجليزي.
 

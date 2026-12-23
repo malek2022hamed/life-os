@@ -51,6 +51,7 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
         size,
         pad,
         pixel,
+        glass: theme === 'glass',
         onReady: () => cb.current.onReady(),
         onFail: () => cb.current.onFail(),
       })
@@ -64,7 +65,7 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
       view.canvas.remove()
       view.remove()
     }
-  }), [id, size, pixel])
+  }), [id, size, pixel, theme])
 
   // one speed for every planet, from the motion settings; a still scene starts again when it changes
   useEffect(() => {
@@ -110,6 +111,7 @@ export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onRea
         pad: 1,
         surface: { width: box[0], height: box[1] },
         pixel,
+        glass: theme === 'glass',
         onReady: () => cb.current.onReady(),
         onFail: () => cb.current.onFail(),
       })
@@ -123,6 +125,6 @@ export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onRea
       view.canvas.remove()
       view.remove()
     }
-  }), [id, box, pixel])
+  }), [id, box, pixel, theme])
   return <span ref={host} className="wsurf3d" />
 }

@@ -5,13 +5,13 @@ import { persist } from 'zustand/middleware'
 import { setBarsFor } from '../lib/native'
 import { DEFAULT_LOGO, LOGOS, type LogoId } from '../brand/logos'
 
-export type Theme = 'cosmos' | 'pixel' | 'neon'
+export type Theme = 'cosmos' | 'glass' | 'pixel' | 'neon'
 export type Mode = 'dark' | 'light'
 export type Motion = 'expressive' | 'balanced' | 'subtle' | 'reduced'
 export type Lang = 'ar' | 'en'
 
-export const THEMES: Theme[] = ['cosmos', 'pixel', 'neon']
-export const THEME_NAMES: Record<Theme, string> = { cosmos: 'Cosmos', pixel: 'Pixel', neon: 'Neon Drive' }
+export const THEMES: Theme[] = ['cosmos', 'glass', 'pixel', 'neon']
+export const THEME_NAMES: Record<Theme, string> = { cosmos: 'Cosmos', glass: 'Liquid Glass', pixel: 'Pixel', neon: 'Neon Drive' }
 export const MOTIONS: Motion[] = ['expressive', 'balanced', 'subtle', 'reduced']
 export const PREFS_KEY = 'lifeos-prefs'
 /** First word of a Google display name, used for the greeting. */

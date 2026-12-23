@@ -61,9 +61,12 @@ Everything else (location, contacts, financial, health info, messages, files and
 
 1. **Create the developer account** at play.google.com/console: personal account, one-time US$25, identity check with an ID.
 2. **Create app**: name `NOUS`, default language English (United States), App, Free.
-3. **App signing (do this before the first upload, it cannot be undone):**
-   - Recommended: **use the same key as the APK on GitHub**, so people who installed the APK can update from Play and Google sign-in keeps working. In *Setup → App signing* choose *Use a different key / Export and upload a key from Java keystore*, download Google's `pepk.jar` and its encryption key, and run the command Play shows on your own computer against the keystore in `android-signing/` (alias `lifeos`). Type the password yourself; never paste it anywhere else.
-   - If Google makes a new key instead: copy the **SHA-1 of the app signing key** from *Setup → App signing* and add it as another Android OAuth client (package `io.github.malek2022hamed.lifeos`) in Google Cloud, or Google sign-in will fail in the Play version.
+3. **App signing: Google manages the key** (chosen 23 Dec 2026). The bundle is still signed with the project key, which Play treats as the upload key.
+   - The Play version and the GitHub APK have different signatures: one can't update the other. Export a backup, uninstall, install from Play, import.
+   - Google sign-in in the Play version needs an Android OAuth client in Google Cloud (package `io.github.malek2022hamed.lifeos`) for each of these SHA-1s:
+     - current key: `1D:8D:E9:F3:20:43:1F:49:21:5B:F2:68:09:04:98:80:16:3F:BC:0C`
+     - current key, post-quantum: `CC:C9:BC:FF:73:07:74:6F:07:22:DF:AA:A3:D1:84:EE:F2:2A:AB:C5`
+     - previous key: `B6:CA:B1:EA:09:FF:FC:94:C2:D1:D9:3E:3B:8A:00:8B:B2:5D:E2:6B`
 4. **Fill the forms** above (App content) and the **store listing** from `listing.md`, with `icon-512.png`, `feature-graphic.png` and the 8 screenshots.
 5. **Closed testing → create track → upload `nous.aab`** (from the newest GitHub release `android-v<version>`, or the `nous-aab` artifact of the "Android app" workflow). Add a Google Group or an email list with **at least 12 testers** (aim for 15), share the opt-in link, and have each tester install it.
 6. Keep at least 12 testers opted in for **14 days in a row**. Then *Dashboard → Apply for production* and answer the questions about the test.

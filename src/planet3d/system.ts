@@ -17,6 +17,7 @@ import {
 import { PlanetBaker, type PlanetMaps } from './bake'
 import { DEFAULT_LOOK, PlanetBody } from './body'
 import { EnvSky } from './env'
+import { Pace } from './pace'
 import { QUALITY, type PlanetPreset, type Quality } from './presets'
 
 /** The key of the star in onFrame's map. */
@@ -54,6 +55,23 @@ const GOLDEN = 2.39996
 const ORBIT_OPACITY = 0.08
 const UP = new Vector3(0, 1, 0)
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+
+// How far the drawing had to step down on this device: kept while the app is open, so coming back to
+// the page starts at the level that worked.
+const EASE = [
+  { dpr: 9, fps: 30 },
+  { dpr: 1, fps: 30 },
+  { dpr: 0.75, fps: 24 },
+  { dpr: 0.6, fps: 15 },
+]
+// The next start begins one level better than it ended: the phone may just have been hot or busy.
+const EASE_KEY = 'lifeos-3d-ease'
+let eased = 0
+try {
+  eased = Math.min(EASE.length - 1, Math.max(0, Number(localStorage.getItem(EASE_KEY) ?? 0) - 1)) || 0
+} catch {
+  /* no storage: start at the top */
+}
 
 export class SolarSystem {
   readonly canvas: HTMLCanvasElement
@@ -120,7 +138,7 @@ export class SolarSystem {
   constructor(host: HTMLElement, quality: Quality, colors: SystemColors, pixel = 0) {
     this.quality = quality
     // pixel art (the Pixel theme): one canvas pixel per art pixel, shown with hard square pixels
-    this.dpr = pixel ? 1 / pixel : Math.min(devicePixelRatio || 1, QUALITY[quality].dpr)
+    this.dpr = pixel ? 1 / pixel : Math.min(devicePixelRatio || 1, QUALITY[quality].dpr, EASE[eased].dpr)
     this.canvas = document.createElement('canvas')
     this.canvas.className = pixel ? 'system3d-canvas pixelated' : 'system3d-canvas'
     const r = (this.renderer = new WebGLRenderer({ canvas: this.canvas, antialias: !pixel, alpha: true, powerPreference: 'high-performance' }))
@@ -476,6 +494,19 @@ export class SolarSystem {
     return Math.max(byWidth * (this.camera.aspect > 1.15 ? 0.86 : 1.02), byHeight)
   }
 
+  private pace = new Pace()
+  private ease() {
+    eased++
+    try {
+      localStorage.setItem(EASE_KEY, String(eased))
+    } catch {
+      /* only for this visit then */
+    }
+    this.dpr = Math.min(this.dpr, EASE[eased].dpr)
+    this.renderer.setPixelRatio(this.dpr)
+    this.resize()
+  }
+
   wake = () => {
     this.dirty = true
     if (this.raf || this.disposed || !this.visible || document.hidden) return
@@ -492,8 +523,10 @@ export class SolarSystem {
     const coasting = Math.abs(this.spinVel) > 0.01
     const moving = speed > 0 || flying || growing || coasting || this.pointers.size > 0
     if (moving || this.dirty) this.raf = requestAnimationFrame(this.loop)
-    const fps = QUALITY[this.quality].fps
-    if (this.held() || (!flying && !this.pointers.size && fps < 60 && now - this.lastDraw < 1000 / fps - 2)) return
+    // turning by itself, 30 frames a second is plenty on a phone; under a finger it gets them all
+    const fps = this.quality === 'high' ? QUALITY.high.fps : EASE[eased].fps
+    if (this.held() || growing || this.queue.length) this.pace.reset()
+    if (this.held() || (!flying && !coasting && !this.pointers.size && fps < 60 && now - this.lastDraw < 1000 / fps - 2)) return
     const dt = Math.min((now - this.last) / 1000, 0.1)
     if (coasting && !this.pointers.size) {
       this.yaw += this.spinVel * dt
@@ -501,6 +534,8 @@ export class SolarSystem {
     }
     this.last = now
     this.lastDraw = now
+    // a phone that can't draw this fast gets fewer pixels, then fewer frames
+    if (this.quality !== 'high' && moving && eased < EASE.length - 1 && this.pace.tooSlow(now, 1500 / fps)) this.ease()
     this.dirty = false
 
     // the system slows right down while a planet is in focus

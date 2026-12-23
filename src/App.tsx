@@ -26,6 +26,9 @@ import { DOCK } from './ui/dock'
 import { Sheet, ToastHost } from './ui/kit'
 import { go, tabOf, useRoute } from './ui/router'
 import { DiveLayer } from './ui/dive'
+import { ErrorBoundary } from './ui/ErrorBoundary'
+import { smoothNow } from './ui/fx'
+import { holdMotion } from './ui/hold'
 import { tabTransition } from './ui/vt'
 import { NowPlaying } from './ui/session'
 import { Sky } from './ui/Sky'
@@ -71,7 +74,9 @@ export default function App() {
       {(boot.s === 'locked' || boot.s === 'failed') && <BootError kind={boot.s} onRetry={() => location.reload()} />}
       {boot.s === 'ok' && (
         <RepoProvider value={boot.repo}>
-          <Gate />
+          <ErrorBoundary>
+            <Gate />
+          </ErrorBoundary>
         </RepoProvider>
       )}
       <DiveLayer />
@@ -132,12 +137,15 @@ function Shell() {
   const pageKey = 'id' in route ? `${route.name}:${route.id}` : route.name + ('day' in route ? route.day ?? '' : '')
 
   useEffect(() => {
+    // on a phone, the new page gets the first moments to itself
+    if (smoothNow()) holdMotion(350)
     document.querySelector('.main')?.scrollTo(0, 0)
   }, [pageKey])
 
   return (
     <>
       <main className="main" key={pageKey}>
+        <ErrorBoundary resetKey={JSON.stringify(route)}>
         {route.name === 'today' && <Today onAdd={setAdding} />}
         {route.name === 'calendar' && <Calendar day={route.day} />}
         {route.name === 'spaces' && <Spaces />}
@@ -167,6 +175,7 @@ function Shell() {
             <Explorer forKind={route.for} />
           </Suspense>
         )}
+        </ErrorBoundary>
       </main>
 
       <AutoSync />
@@ -181,7 +190,7 @@ function Shell() {
         {dock[0] && <Tab label={t(dock[0].label)} on={cur === dock[0].key} onClick={() => tabTransition(() => go(dock[0].route))} icon={dock[0].icon} />}
         <Tab label={t('spaces')} on={cur === 'spaces'} onClick={() => tabTransition(() => go({ name: 'spaces' }))} icon={<IcSpaces />} />
         {dock[1] && <Tab label={t(dock[1].label)} on={cur === dock[1].key} onClick={() => tabTransition(() => go(dock[1].route))} icon={dock[1].icon} />}
-        {route.name !== 'note' && (
+        {route.name !== 'note' && route.name !== 'settings' && (
           <button className="fab" aria-label={t('add')} onClick={() => setAdding('task')}>
             <IcPlus />
           </button>

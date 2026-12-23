@@ -3,10 +3,15 @@
 import { useEffect, useRef } from 'react'
 import { isBlack, usePrefs } from '../state/prefs'
 import { useSkin } from '../state/skin'
+import { useSmooth } from './fx'
 import { motionHeld } from './hold'
 import { startDarkSky } from './skyDark'
 
 type Star = { x: number; y: number; r: number; tw: number; hue: number }
+
+// Smooth mode: the sky is one still picture, and these few stars twinkle over it by opacity alone,
+// which the phone's GPU does without drawing anything again.
+const TWINKLES = Array.from({ length: 9 }, (_, i) => ({ x: (i * 61 + 13) % 97, y: (i * 37 + 7) % 89, s: 2 + (i % 3), d: 3 + (i % 4) * 0.9, w: i * 0.7 }))
 
 export function Sky() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -14,10 +19,11 @@ export function Sky() {
   const black = usePrefs(isBlack)
   // Re-read the colours when a world's palette is put on or taken off.
   const skin = useSkin((s) => (worldLook ? s.kind : null))
+  const smooth = useSmooth()
 
   useEffect(() => {
     const cv = ref.current!
-    const speed = { expressive: 1, balanced: 0.8, subtle: 0.5, reduced: 0 }[motion]
+    const speed = smooth ? 0 : { expressive: 1, balanced: 0.8, subtle: 0.5, reduced: 0 }[motion]
     if (theme === 'eclipse' || theme === 'sanctum')
       return startDarkSky(cv, theme, { dark: mode === 'dark', speed, scale: Math.min(devicePixelRatio || 1, 1.5) })
     const ctx = cv.getContext('2d')!
@@ -125,7 +131,16 @@ export function Sky() {
     }
     resize()
     raf = requestAnimationFrame(draw)
-    const onResize = () => { resize(); last = -1; if (speed === 0) draw(0) }
+    let seenW = innerWidth, seenH = innerHeight
+    const onResize = () => {
+      // the keyboard opening only makes the page shorter: keep the same picture (and the same stars)
+      if (speed === 0 && innerWidth === seenW && innerHeight <= seenH) return
+      seenW = innerWidth
+      seenH = innerHeight
+      resize()
+      last = -1
+      if (speed === 0) draw(0)
+    }
     addEventListener('resize', onResize)
     document.addEventListener('visibilitychange', onVis)
     return () => {
@@ -133,7 +148,19 @@ export function Sky() {
       removeEventListener('resize', onResize)
       document.removeEventListener('visibilitychange', onVis)
     }
-  }, [theme, mode, motion, skin, black])
+  }, [theme, mode, motion, skin, black, smooth])
 
-  return <canvas ref={ref} className="sky" aria-hidden="true" style={{ width: '100%', height: '100%' }} />
+  const twinkle = smooth && mode === 'dark' && motion !== 'reduced' && theme !== 'pixel' && theme !== 'eclipse' && theme !== 'sanctum'
+  return (
+    <>
+      <canvas ref={ref} className="sky" aria-hidden="true" style={{ width: '100%', height: '100%' }} />
+      {twinkle && (
+        <div className="sky twinkles" aria-hidden="true">
+          {TWINKLES.map((s, i) => (
+            <i key={i} style={{ left: `${s.x}%`, top: `${theme === 'neon' ? s.y * 0.6 : s.y}%`, width: s.s, height: s.s, animationDuration: `${s.d}s`, animationDelay: `-${s.w}s` }} />
+          ))}
+        </div>
+      )}
+    </>
+  )
 }

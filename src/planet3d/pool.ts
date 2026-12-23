@@ -11,6 +11,7 @@ import { ACESFilmicToneMapping, Color, DirectionalLight, HemisphereLight, Perspe
 import { PlanetBaker, type PlanetMaps } from './bake'
 import { DEFAULT_LOOK, PlanetBody } from './body'
 import { EnvSky } from './env'
+import { Pace } from './pace'
 import { QUALITY, type PlanetPreset, type Quality } from './presets'
 import { pixelate } from './pixelate'
 
@@ -79,12 +80,18 @@ class Pool {
   private frameNo = 0
   private sideW = 0
   private sideH = 0
+  private shrink = false
   private keep: number
   broken = false
   readonly quality: Quality
   readonly dpr: number
   speed = () => 1
   held = () => false
+  /** Phones: fewer frames for the small planets, and the wide surface backdrops stay still. */
+  light = () => false
+  private pace = new Pace()
+  /** Frames a second in light mode: lowered when the phone can't keep up; 0 leaves the planets still. */
+  private lightFps = 20
 
   constructor(quality: Quality) {
     this.quality = quality
@@ -171,6 +178,8 @@ class Pool {
    * shipped ready-made, see prebaked.ts) is sharp enough up to a disc about 260 device pixels wide.
    */
   private texFor(e: Entry) {
+    // The shipped textures load in a moment; making sharper ones kept a slow phone busy for seconds.
+    if (this.light()) return 512
     return e.px >= 4000 ? Math.min(QUALITY[this.quality].tex, 2048) : this.quality === 'low' || e.px < 260 ? 512 : 1024
   }
 
@@ -236,19 +245,23 @@ class Pool {
   private loop = (now: number) => {
     this.raf = 0
     if (document.hidden || this.broken) return
-    const speed = this.speed()
+    const light = this.light()
+    const speed = light && !this.lightFps ? 0 : this.speed()
     const moving = speed > 0
     // a still scene: draw what hasn't been drawn, then stop
     if (moving) {
       this.raf = requestAnimationFrame(this.loop)
-      if (this.held() || now - this.last < 1000 / 30 - 2) return
+      const held = this.held()
+      if (held || this.baking) this.pace.reset()
+      else if (light && this.pace.tooSlow(now, 34)) this.lightFps = this.lightFps > 10 ? 10 : 0
+      if (held || now - this.last < 1000 / (light ? this.lightFps || 1 : 30) - 2) return
     }
     const dt = this.last ? Math.min((now - this.last) / 1000, 0.1) * speed : 0
     this.last = moving ? now : 0
     this.frameNo++
     for (const v of this.views) {
       const e = v.entry
-      if (e.state !== 'ready' || !v.visible || (!moving && v.drawn)) continue
+      if (e.state !== 'ready' || !v.visible || (v.drawn && (!moving || (v.surface && light)))) continue
       if (e.ticked !== this.frameNo) {
         e.body!.tick(dt, 1)
         e.ticked = this.frameNo
@@ -259,6 +272,10 @@ class Pool {
 
   private draw(v: View) {
     const body = v.entry.body!
+    // Copying a picture out costs as much as the whole hidden canvas is big. In light mode a wide
+    // backdrop is drawn once, so go back to a small canvas for the planets after it.
+    if (this.shrink && !v.surface) this.sideW = this.sideH = 0
+    this.shrink = !!v.surface && this.light()
     if (v.w > this.sideW || v.h > this.sideH) {
       this.sideW = Math.max(this.sideW, v.w)
       this.sideH = Math.max(this.sideH, v.h)

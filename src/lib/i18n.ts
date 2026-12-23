@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { usePrefs } from '../state/prefs'
 
 const ar = {
@@ -221,6 +222,14 @@ const ar = {
   planetsOn: 'كواكب متحركة',
   planets3d: 'كواكب ثلاثية الأبعاد (تجريبي)',
   planets3dAuto: 'تلقائي',
+  effects: 'المؤثرات',
+  fx_auto: 'تلقائي',
+  fx_smooth: 'سلس وسريع',
+  fx_full: 'كاملة',
+  effectsNote: 'على الموبايل التلقائي بيختار السلس: نفس الشكل بحركة أخف وبطارية أوفر.',
+  pageErrorTitle: 'الصفحة دي حصل فيها مشكلة',
+  pageErrorBody: 'بياناتك محفوظة زي ما هي. جرّب تاني، أو روح لصفحة تانية من الشريط اللي تحت.',
+  reloadApp: 'إعادة فتح التطبيق',
   orbitHint3d: 'اسحب في أي اتجاه عشان تحرّك الكاميرا، وقرّب بصباعين، واضغط على أي كوكب عشان تطير له.',
   zoomIn: 'قرّب',
   zoomOut: 'بعّد',
@@ -881,6 +890,14 @@ const en: Dict = {
   planetsOn: 'Animated planets',
   planets3d: '3D planets (preview)',
   planets3dAuto: 'Auto',
+  effects: 'Effects',
+  fx_auto: 'Auto',
+  fx_smooth: 'Smooth',
+  fx_full: 'Full',
+  effectsNote: 'On phones, Auto picks Smooth: the same look with lighter motion, easier on the battery.',
+  pageErrorTitle: 'Something went wrong on this page',
+  pageErrorBody: 'Your data is safe. Try again, or open another page from the bar below.',
+  reloadApp: 'Reload the app',
   orbitHint3d: 'Drag any way to move the camera, pinch to zoom, tap a planet to fly to it.',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
@@ -1332,7 +1349,8 @@ export function translate(lang: Lang, key: Key, vars?: Record<string, string | n
 
 export function useT() {
   const lang = usePrefs((p) => p.lang)
-  return (key: Key, vars?: Record<string, string | number>) => translate(lang, key, vars)
+  // the same function until the language changes, so it can be a dependency
+  return useCallback((key: Key, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang])
 }
 
 export function fmtDate(iso: string, lang: Lang) {

@@ -27,6 +27,8 @@ interface Prefs {
   /** Cosmos only, in dark mode: a pure black sky and pure black behind everything (AMOLED screens). */
   amoled: boolean
   motion: Motion
+  /** How much decoration to draw: auto = smooth on touch screens (see ui/fx.ts). */
+  effects: Effects
   lang: Lang
   onboarded: boolean
   /** What the app calls you (greeting, tour). Stays on this device. */
@@ -60,6 +62,9 @@ interface Prefs {
 const systemMotion = (): Motion =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'expressive'
 
+/** `smooth` saves the phone's work, `full` draws every effect. */
+export type Effects = 'auto' | 'smooth' | 'full'
+
 export const usePrefs = create<Prefs>()(
   persist(
     (set) => ({
@@ -67,6 +72,7 @@ export const usePrefs = create<Prefs>()(
       mode: 'dark',
       amoled: false,
       motion: systemMotion(),
+      effects: 'auto',
       lang: 'ar',
       onboarded: false,
       name: '',

@@ -7,6 +7,7 @@ import { planetPool } from '../planet3d/pool'
 import { PIXEL } from '../planet3d/pixelate'
 import { getPlanet } from '../planet3d/registry'
 import { usePrefs } from '../state/prefs'
+import { smoothNow } from './fx'
 import { motionHeld } from './hold'
 import type { PlanetKind } from './Planet'
 
@@ -32,6 +33,7 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
       const pool = planetPool(deviceGraphics().quality)
       pool.speed = () => speedNow
       pool.held = motionHeld
+      pool.light = smoothNow
       view = pool.add(id, preset, {
         size,
         pad,
@@ -92,6 +94,7 @@ export function SurfaceView({ kind, onReady, onFail }: { kind: PlanetKind; onRea
       const pool = planetPool(deviceGraphics().quality)
       pool.speed = () => speedNow
       pool.held = motionHeld
+      pool.light = smoothNow
       view = pool.add(`${id}#surface`, getPlanet(id), {
         size: 0,
         pad: 1,

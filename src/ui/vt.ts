@@ -2,6 +2,7 @@
 // way — cosmos fades and scales, pixel wipes in steps, neon glitches. Switching theme spreads
 // the new look out from where you tapped. Off with reduced motion.
 import { usePrefs } from '../state/prefs'
+import { smoothNow } from './fx'
 
 type VT = { finished: Promise<void> }
 const can = () =>
@@ -44,6 +45,8 @@ function run(kind: string, update: () => void) {
 
 /** Change screen from the tab bar with the theme's own transition. */
 export function tabTransition(update: () => void) {
+  // taking pictures of both screens delays the new one on a phone: go straight there
+  if (smoothNow()) return update()
   run(`tab-${usePrefs.getState().theme}`, update)
 }
 

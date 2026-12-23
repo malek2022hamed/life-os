@@ -1,7 +1,7 @@
 // The Tasks section: Inbox, Today, Upcoming, All and Completed, plus your own lists. General to-dos
 // live here; project tasks show in the smart views too. Notes stay in their own section and can be
 // linked to any task (the task sheet shows its links).
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LIST_COLORS, T, type TaskList, type TaskRow, type TaskView } from '../db/repo'
 import { addDays, locale, parseDay } from '../lib/days'
 import { localDay, useT, type Key } from '../lib/i18n'
@@ -30,17 +30,27 @@ export function Tasks({ view: param }: { view?: string }) {
   const data = useLive(
     async (r) => {
       const [lists, counts, tasks] = await Promise.all([r.listTaskLists(), r.taskCounts(today), r.tasksView(view, today)])
-      return { lists, counts, tasks }
+      return { key, lists, counts, tasks }
     },
     [T.tasks, T.taskLists, T.projects],
     [key, today],
   )
   const dayFmt = useMemo(() => new Intl.DateTimeFormat(locale(lang), { weekday: 'short', day: 'numeric', month: 'short' }), [lang])
+  // on a phone the views are one sideways row: bring the open one into sight
+  const tree = useRef<HTMLElement>(null)
+  const loaded = !!data
+  useEffect(() => {
+    tree.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [key, loaded])
   if (!data) return null
-  const { lists, counts, tasks } = data
+  const { lists, counts } = data
+  // Right after switching views, `data` still holds the view before it: its lists and counts are
+  // good, its tasks are not (Upcoming drew Inbox tasks with no date, and that crashed the app).
+  const fresh = data.key === key
+  const tasks = fresh ? data.tasks : []
   const list = typeof view === 'object' ? lists.find((l) => l.id === view.list) : null
   if (typeof view === 'object' && !list) {
-    queueMicrotask(() => go({ name: 'tasks' }, true))
+    if (fresh) queueMicrotask(() => go({ name: 'tasks' }, true))
     return null
   }
   const title = list ? list.title : t(`tv_${smart ?? 'inbox'}` as Key)
@@ -83,7 +93,7 @@ export function Tasks({ view: param }: { view?: string }) {
       <ModuleHeader space="tasks" title={t('tasksTitle')} sub={t('tasksSub')} back={{ name: 'spaces' }} />
 
       <div className="nb">
-        <aside className="nb-tree card" aria-label={t('taskViews')}>
+        <aside ref={tree} className="nb-tree card" aria-label={t('taskViews')}>
           {SMART.map((s) => (
             <button key={s} className="nb-place" aria-current={key === s ? 'page' : undefined} onClick={() => go({ name: 'tasks', view: s })}>
               <span aria-hidden="true">{ICON[s]}</span>
@@ -119,7 +129,7 @@ export function Tasks({ view: param }: { view?: string }) {
 
           {smart !== 'done' && smart !== 'all' && <AddRow placeholder={t('addTodo')} onAdd={add} />}
 
-          {tasks.length === 0 ? (
+          {!fresh ? null : tasks.length === 0 ? (
             <Empty title={t(`te_${smart ?? 'list'}` as Key)} body={t(`te_${smart ?? 'list'}_b` as Key)} />
           ) : (
             groups.map(

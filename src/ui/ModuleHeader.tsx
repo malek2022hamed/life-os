@@ -6,6 +6,7 @@ import { useT } from '../lib/i18n'
 import { useSkin } from '../state/skin'
 import { isBlack, usePrefs } from '../state/prefs'
 import { consumeDive } from './dive'
+import { smoothNow, useSmooth } from './fx'
 import { motionHeld } from './hold'
 import { IcBack } from './icons'
 import { labTones, paletteFor, paletteFrom } from './palette'
@@ -103,7 +104,8 @@ export function ModuleHeader({
   useEffect(() => {
     const main = document.querySelector('.main')
     const b = bg.current
-    if (!main || !b) return
+    // following the finger from script lags behind it on a phone
+    if (!main || !b || smoothNow()) return
     const on = () => void (b.style.transform = `translateY(${(main.scrollTop * 0.35).toFixed(1)}px)`)
     main.addEventListener('scroll', on, { passive: true })
     return () => main.removeEventListener('scroll', on)
@@ -163,10 +165,11 @@ const SPEED = { expressive: 1, balanced: 0.7, subtle: 0.4, reduced: 0 }
 function Particles({ kind, color }: { kind: PlanetKind; color: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const { theme, mode, motion, planets } = usePrefs()
+  const smooth = useSmooth()
   useEffect(() => {
     const cv = ref.current!
     const pixel = theme === 'pixel'
-    const q = pixel ? 1 / 3 : Math.min(devicePixelRatio || 1, 1.5)
+    const q = pixel ? 1 / 3 : Math.min(devicePixelRatio || 1, smooth ? 1 : 1.5)
     const W = (cv.width = Math.max(1, Math.round(cv.clientWidth * q)))
     const H = (cv.height = Math.max(1, Math.round(cv.clientHeight * q)))
     const c = cv.getContext('2d')!
@@ -175,9 +178,16 @@ function Particles({ kind, color }: { kind: PlanetKind; color: string }) {
     const col = color
     let seed = String(kind).length * 977 + 13
     const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-    const ps = Array.from({ length: fam === 'twinkle' ? 46 : 60 }, () => ({ x: r() * W, y: r() * H, z: r(), p: r() * 6.28 }))
+    const ps = Array.from({ length: Math.round((fam === 'twinkle' ? 46 : 60) * (smooth ? 0.5 : 1)) }, () => ({ x: r() * W, y: r() * H, z: r(), p: r() * 6.28 }))
     const speed = planets ? SPEED[motion] : 0
-    let raf = 0, last = 0, T = 0
+    let raf = 0, last = 0, T = 0, seen = true
+    // scrolled out of view: nothing to draw
+    const io = new IntersectionObserver(([e]) => {
+      const was = seen
+      seen = e.isIntersecting
+      if (seen && !was && speed > 0) raf = requestAnimationFrame(loop)
+    })
+    io.observe(cv)
     const dot = (x: number, y: number, s: number, a: number) => {
       c.globalAlpha = Math.max(0, Math.min(1, a))
       if (pixel) c.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(s)), Math.max(1, Math.round(s)))
@@ -252,15 +262,19 @@ function Particles({ kind, color }: { kind: PlanetKind; color: string }) {
       c.globalCompositeOperation = 'source-over'
     }
     const loop = (t: number) => {
+      if (!seen) return
       raf = requestAnimationFrame(loop)
-      if (document.hidden || motionHeld() || t - last < 1000 / (pixel ? 12 : 30)) return
+      if (document.hidden || motionHeld() || t - last < 1000 / (pixel ? 12 : smooth ? 20 : 30)) return
       T += (Math.min(100, t - (last || t)) / 1000) * speed
       last = t
       draw()
     }
     draw()
     if (speed > 0) raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [kind, color, theme, mode, motion, planets])
+    return () => {
+      cancelAnimationFrame(raf)
+      io.disconnect()
+    }
+  }, [kind, color, theme, mode, motion, planets, smooth])
   return <canvas ref={ref} className="wfx" aria-hidden="true" />
 }

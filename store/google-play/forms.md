@@ -1,12 +1,13 @@
 # NOUS: Google Play forms and upload steps
 
-Answers for every form Play Console asks for before the first release, matched to what the app really does (checked against the code in December 2026, version 0.8.x).
+Answers for every form Play Console asks for before the first release, matched to what the app really does (checked against the code in December 2026, version 0.10.1).
 
 ## What the app does with data (the facts the answers come from)
 
 - All user data (tasks, projects, sessions, notes…) is stored in SQLite on the phone. There is no NOUS server.
 - **Google Drive sync is optional** and off until the user turns it on. It writes one file (`lifeos-sync.json`) to the Drive **app-data folder** of the user's own Google account (scope `drive.appdata`), straight from the phone to Google. The developer never receives it.
 - Signing in for sync also reads the account's **name, email and picture** (scopes `userinfo.email`, `userinfo.profile`), only to show which account holds the copy in Settings. They stay on the phone.
+- Pictures and files added to notes stay on the phone: they are never part of Drive sync (only in exports the user makes).
 - No analytics, no crash reporting, no ads, no tracking SDKs. The only Android permission is `INTERNET`.
 
 ---
@@ -27,7 +28,7 @@ Answers for every form Play Console asks for before the first release, matched t
 |---|---|---|---|---|
 | Personal info → **Email address** | Yes | No | Optional (only with sync) | App functionality, Account management |
 | Personal info → **Name** | Yes | No | Optional (only with sync) | App functionality, Account management |
-| Photos and videos → none | – | – | – | – |
+| Photos and videos, Files and docs → none (note attachments never leave the phone) | – | – | – | – |
 | App activity → **Other user-generated content** (tasks, notes, projects) | Yes | No | Optional (only with sync) | App functionality |
 | App activity → **Other actions** (focus sessions, logged time) | Yes | No | Optional (only with sync) | App functionality |
 

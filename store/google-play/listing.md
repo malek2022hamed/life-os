@@ -27,10 +27,12 @@ NOUS is one calm place for your whole life: your work, what you are learning, yo
 
 YOUR DAY
 • Today: pick the one thing that matters most, then work through your open tasks.
-• Calendar: plan your day on a timeline and give each task a time.
+• Tasks: Inbox, Today, Upcoming and your own lists, with due dates and priorities.
+• Calendar: day, week, month and year, with your time blocks and due tasks.
 • Focus: a timer for deep work, with a record of the sessions you finish.
 
 YOUR WORLDS
+• Notes: a full editor with headings, checklists, tables, images, links and attachments, in folders. Import and export Markdown, HTML and ZIP.
 • Projects: break big goals into tasks and watch your progress.
 • Learning: build learning paths from stages and steps: lessons, practice, projects and reading.
 • Fitness: make routines from the exercises you do, such as "Push" or "Legs".
@@ -51,13 +53,14 @@ PRIVATE BY DESIGN
 • Everything is stored on your phone and works with no internet.
 • No account needed, no ads, no tracking.
 • Optional sync with your own Google Drive, in a hidden app folder that only NOUS can see. We have no server and never see your data.
+• Photos and files you put in notes stay on your phone.
 • Export everything to a file whenever you want.
 ```
 
 ### Release notes for the first upload [500 characters]
 
 ```
-The first NOUS release on Google Play: tasks, calendar, focus timer, projects, learning paths, fitness routines, hobbies, library and insights, in a 3D solar system. Works offline, with optional sync to your own Google Drive.
+The first NOUS release on Google Play: tasks, notes, calendar, focus timer, projects, learning paths, fitness routines, hobbies, library and insights, in a 3D solar system. Works offline, with optional sync to your own Google Drive.
 ```
 
 ---
@@ -83,10 +86,12 @@ NOUS مكان هادي لحياتك كلها: شغلك، واللي بتتعلّ
 
 يومك
 • النهارده: اختار أهم حاجة في يومك، وبعدين خلّص مهامك المفتوحة.
-• الكالندر: نظّم يومك على خط زمني وادّي كل مهمة وقتها.
+• المهام: الوارد والنهارده والجاي وقوايمك الخاصة، بمواعيد وأولويات.
+• الكالندر: يوم وأسبوع وشهر وسنة، ومعاه أوقاتك ومهامك اللي ليها ميعاد.
 • التركيز: مؤقّت للشغل العميق، ومعاه سجل بالجلسات اللي خلّصتها.
 
 عوالمك
+• الملاحظات: محرر كامل بعناوين وقوايم وجداول وصور وروابط ومرفقات، جوه مجلدات. واستيراد وتصدير Markdown وHTML وZIP.
 • المشاريع: قسّم أهدافك الكبيرة لمهام وتابع تقدّمك.
 • التعلّم: اعمل مسارات تعلّم من مراحل وخطوات: دروس وتمارين ومشاريع وقراءة.
 • اللياقة: اعمل روتينات من التمارين اللي بتلعبها، زي "Push" أو "رجلين".
@@ -107,13 +112,14 @@ NOUS مكان هادي لحياتك كلها: شغلك، واللي بتتعلّ
 • كل حاجة متخزّنة على موبايلك وشغالة من غير إنترنت.
 • من غير حساب، ومن غير إعلانات، ومن غير تتبّع.
 • مزامنة اختيارية مع جوجل درايف بتاعك، في فولدر مخفي ماحدش يشوفه غير NOUS. إحنا ماعندناش سيرفر ومش بنشوف بياناتك.
+• الصور والملفات اللي بتحطها في الملاحظات بتفضل على موبايلك.
 • صدّر كل بياناتك في ملف وقت ما تحب.
 ```
 
 ### Release notes [500 characters]
 
 ```
-أول إصدار لـ NOUS على جوجل بلاي: المهام والكالندر ومؤقّت التركيز والمشاريع ومسارات التعلّم وروتينات الرياضة والهوايات والمكتبة ونظرة على وقتك، جوه مجموعة شمسية ثلاثية الأبعاد. شغال من غير إنترنت، ومعاه مزامنة اختيارية مع جوجل درايف بتاعك.
+أول إصدار لـ NOUS على جوجل بلاي: المهام والملاحظات والكالندر ومؤقّت التركيز والمشاريع ومسارات التعلّم وروتينات الرياضة والهوايات والمكتبة ونظرة على وقتك، جوه مجموعة شمسية ثلاثية الأبعاد. شغال من غير إنترنت، ومعاه مزامنة اختيارية مع جوجل درايف بتاعك.
 ```
 
 ---

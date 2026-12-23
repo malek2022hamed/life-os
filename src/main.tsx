@@ -17,14 +17,23 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { applyPrefsToDocument, usePrefs } from './state/prefs'
+import { listenForBack } from './ui/backButton'
+import { applyFx } from './ui/fx'
+import { holdWhileScrolling } from './ui/hold'
 import { listenForInstall } from './ui/install'
 import { loadLabData } from './ui/labData'
 import { want3D } from './ui/use3d'
 
 listenForInstall()
 
-applyPrefsToDocument(usePrefs.getState())
-usePrefs.subscribe((p) => applyPrefsToDocument(p))
+const applyLook = (p: ReturnType<typeof usePrefs.getState>) => {
+  applyPrefsToDocument(p)
+  applyFx(p.effects)
+}
+applyLook(usePrefs.getState())
+usePrefs.subscribe(applyLook)
+holdWhileScrolling()
+listenForBack()
 
 // Ask the browser not to evict our data under storage pressure (architecture §2).
 navigator.storage?.persist?.().catch(() => {})

@@ -1,20 +1,29 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useT } from '../lib/i18n'
+import { onBack } from './backButton'
 import { IcCheck } from './icons'
 
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+  // Once, when it opens. With onClose as a dependency (a new function on each render) every refresh
+  // of the page behind put the focus back on the first field, and the phone's keyboard flickered.
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
     ref.current?.querySelector<HTMLElement>('input,textarea,button')?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
     addEventListener('keydown', onKey)
+    const offBack = onBack(() => close.current())
     return () => {
       removeEventListener('keydown', onKey)
+      offBack()
       prev?.focus?.()
     }
-  }, [onClose])
+  }, [])
   // Rendered on <body>: cards use backdrop-filter and pages animate transforms, and either
   // would trap a fixed-position sheet inside them.
   return createPortal(

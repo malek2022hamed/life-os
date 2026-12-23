@@ -125,6 +125,8 @@ export function Settings() {
           <Choice label={t('mode')} value={prefs.mode} options={(['dark', 'light'] as Mode[]).map((m) => [m, t(m)])} onPick={(mode) => prefs.set({ mode })} />
         )}
         <Choice label={t('motion')} value={prefs.motion} options={MOTIONS.map((m) => [m, t(`m_${m}`)])} onPick={(motion) => prefs.set({ motion })} />
+        <Choice label={t('effects')} value={prefs.effects} options={(['auto', 'smooth', 'full'] as const).map((e) => [e, t(`fx_${e}`)])} onPick={(effects) => prefs.set({ effects })} />
+        <p className="note">{t('effectsNote')}</p>
         <Choice label={t('language')} value={prefs.lang} options={[['ar', 'العربية'], ['en', 'English']] as [Lang, string][]} onPick={(lang) => prefs.set({ lang })} />
       </section>
 

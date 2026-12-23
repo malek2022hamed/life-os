@@ -1235,3 +1235,30 @@ html[data-theme='pixel'] .prio-mark, html[data-theme='pixel'] .prio-dot { border
 .yr-day.busy::after { content: ''; position: absolute; bottom: 1px; width: 3px; height: 3px; border-radius: 50%; background: var(--pri); }
 .yr-day.is-today { background: var(--pri); color: var(--pri-ink); font-weight: 700; }
 .yr-day.is-today::after { background: var(--pri-ink); }
+
+/* ===================== Smooth mode (phones by default; ui/fx.ts) =====================
+   The same look without the per-frame work: nothing frosted, no filters on things that move,
+   short page changes. */
+html[data-fx='smooth'] *, html[data-fx='smooth'] *::before, html[data-fx='smooth'] *::after { backdrop-filter: none !important; }
+html[data-fx='smooth'] :is(.tabbar, .syncpill) { background: linear-gradient(var(--surface), var(--surface)), var(--bg); }
+html[data-fx='smooth'] .card { background: linear-gradient(var(--surface), var(--surface)), color-mix(in srgb, var(--bg) 60%, transparent); }
+html[data-fx='smooth'] .nowplaying { background: color-mix(in srgb, var(--pri) 22%, var(--bg)); }
+html[data-fx='smooth'] .tour { background: color-mix(in srgb, var(--bg) 95%, transparent); }
+html[data-fx='smooth'] .planet { filter: none; }
+html[data-fx='smooth'] .body { filter: none; }
+html[data-fx='smooth'] .page-enter { animation-duration: calc(200ms * var(--m)); animation-name: pageInFast; }
+@keyframes pageInFast { from { opacity: 0; transform: translateY(calc(6px * var(--m))); } }
+html[data-fx='smooth'] .star { animation-name: coronaLight; }
+@keyframes coronaLight { 50% { scale: calc(1 + 0.06 * var(--m)); } }
+html[data-fx='smooth'] .wsurf { animation: none; }
+html[data-fx='smooth'] .wbg { will-change: auto; }
+html[data-fx='smooth'] .card::after { animation: none; }
+.twinkles { width: 100%; height: 100%; }
+.twinkles i { position: absolute; border-radius: 50%; background: #e9f1ff; animation: twinkle 4s steps(6) infinite alternate; }
+@keyframes twinkle { from { opacity: 0.05; } to { opacity: 0.95; } }
+
+/* Touch: a tap answers at once, and holding a button doesn't select its text. */
+@media (pointer: coarse) {
+  button, a, [role='button'], summary { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .btn:active, .icon-btn:active, .pill:active, .tab:active, .nb-place:active { opacity: 0.72; }
+}

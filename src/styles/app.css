@@ -846,7 +846,7 @@ html[data-motion='reduced'] .ts-dive-p { scale: 1; }
 .sys-body { position: absolute; left: 0; top: 0; width: 0; height: 0; padding: 0; border: 0; background: none; color: var(--ink); will-change: transform; }
 .sys-hit { position: absolute; left: calc(var(--r) * -1); top: calc(var(--r) * -1); width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; }
 .sys-body:focus-visible .sys-hit { outline: 2px solid var(--glow); outline-offset: 4px; }
-.sys-tag { position: absolute; left: 0; top: calc(var(--r) + 2px); translate: -50% 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; pointer-events: none; transition: opacity var(--dur-fast); }
+.sys-tag { position: absolute; left: 0; top: calc(var(--r) + 2px); translate: calc(-50% + var(--tx, 0px)) 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; pointer-events: none; transition: opacity var(--dur-fast); }
 .sys-tag b { font: 700 12.5px var(--fh); text-shadow: 0 1px 6px var(--bg), 0 0 2px var(--bg); }
 .sys-tag .small { font-size: 11px; text-shadow: 0 1px 6px var(--bg); }
 .sys-body.focused .sys-tag { opacity: 0; }
@@ -854,6 +854,9 @@ html[data-motion='reduced'] .ts-dive-p { scale: 1; }
 .sys-panel-title { font: 700 17px var(--fh); }
 .sys-planet-name { margin-top: 4px; font-size: 13px; }
 .sys-panel-actions { gap: 6px; flex-wrap: wrap; }
+/* only once Delete is pressed: the panel stays short, so the planet stays in view */
+.sys-delete-hint { display: none; margin: 0; }
+.sys-panel:has(.btn.armed) .sys-delete-hint { display: block; }
 @media (min-width: 640px) {
   .orbit-switch { height: clamp(520px, 72vh, 760px); margin-inline: 0; }
   .sys-tag b { font-size: 14px; }
@@ -1002,8 +1005,14 @@ html[data-theme='pixel'] .prio-mark, html[data-theme='pixel'] .prio-dot { border
 
 /* the editor page */
 .note-page { max-width: 860px; margin-inline: auto; }
-.note-head { --pt: max(env(safe-area-inset-top), 22px); position: sticky; top: calc(-1 * var(--pt)); z-index: 3; margin-top: calc(-1 * var(--pt)); padding: calc(var(--pt) + 6px) 0 6px; background: var(--bg); }
+.note-head { --pt: max(env(safe-area-inset-top), 22px); position: sticky; top: calc(-1 * var(--pt)); z-index: 3; margin-top: calc(-1 * var(--pt)); padding: calc(var(--pt) + 6px) 0 6px; }
 @media (min-width: 900px) { .note-head { --pt: 40px; } }
+/* its background runs edge to edge and only shows once the note scrolls under it */
+.note-head::before { content: ''; position: absolute; inset: 0 -18px; z-index: -1; background: linear-gradient(var(--bg) 82%, transparent); }
+@supports (animation-timeline: scroll()) {
+  .note-head::before { animation: noteHead linear both; animation-timeline: scroll(nearest); animation-range: 0 48px; }
+  @keyframes noteHead { from { opacity: 0; } to { opacity: 1; } }
+}
 .note-title { width: 100%; border: 0; background: none; color: var(--ink); font: 700 28px/1.2 var(--fh); padding: 4px 2px; outline: 0; }
 .note-title::placeholder { color: var(--muted); opacity: 0.6; }
 .note-meta { margin: -6px 2px 0; }

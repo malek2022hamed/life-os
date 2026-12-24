@@ -54,7 +54,8 @@ type Planet = {
   born: number
 }
 
-const GOLDEN = 2.39996
+/** How far each ring is turned against the one inside it, in steps between its planets: no two rings line up. */
+const GOLDEN = 0.381966
 const ORBIT_OPACITY = 0.08
 const UP = new Vector3(0, 1, 0)
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
@@ -320,7 +321,7 @@ export class SolarSystem {
       const ring = i % rings
       p.ring = ring
       p.radius = r0 + ring * gap
-      p.phase = ring * GOLDEN + (Math.floor(i / rings) * 2 * Math.PI) / perRing
+      p.phase = ((Math.floor(i / rings) + ring * GOLDEN) * 2 * Math.PI) / perRing
       p.w = 0.2 * Math.pow(r0 / p.radius, 1.5)
       // each ring a little inclined, so the system doesn't look flat
       p.incline = (((ring * 37) % 7) - 3) * 0.022
@@ -581,7 +582,16 @@ export class SolarSystem {
     const byWidth = (this.outer + 1.1) / (t * this.camera.aspect)
     const byHeight = (this.outer * Math.sin(this.pitch) + 2) / t
     // wide screens: a little past the edges (zoomed in); phones: the whole cluster on screen
-    return Math.max(byWidth * (this.camera.aspect > 1.15 ? 0.86 : 1.02), byHeight)
+    return Math.max(byWidth * (this.camera.aspect > 1.15 ? 0.86 : 1.09), byHeight)
+  }
+
+  /** Where the system view looks: at the star, or lower on wide screens, where the nearest planets reach further down than the far ones reach up. */
+  private aimY(cam: Vector3, d: number) {
+    const low = -this.outer * 0.06
+    if (this.camera.aspect <= 1.15) return low
+    const h = this.outer * Math.sin(this.pitch), z = this.outer * Math.cos(this.pitch)
+    const turn = (Math.atan(h / Math.max(d - z, 1)) - Math.atan(h / (d + z))) / 2
+    return Math.min(low, cam.y - Math.hypot(cam.x, cam.z) * Math.tan(Math.min(this.pitch + turn, 1.5)))
   }
 
   private pace = new Pace()
@@ -665,9 +675,10 @@ export class SolarSystem {
     }
 
     // camera: the system view, blended into the focus view
-    const sys = this.fitDistance() * this.zoom
+    const fit = this.fitDistance()
+    const sys = fit * this.zoom
     const sysPos = new Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)).multiplyScalar(sys)
-    const sysTarget = new Vector3(0, -this.outer * 0.06, 0)
+    const sysTarget = new Vector3(0, this.aimY(sysPos, fit), 0)
     const f = this.focusKey ? this.planets.get(this.focusKey) : undefined
     if (f?.body && this.focusT > 0) {
       const t = Math.tan(((this.camera.fov / 2) * Math.PI) / 180) * Math.min(1, this.camera.aspect)

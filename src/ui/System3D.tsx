@@ -63,6 +63,7 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
   const host = useRef<HTMLDivElement>(null)
   const sys = useRef<SolarSystem | null>(null)
   const tags = useRef(new Map<string, HTMLButtonElement>())
+  const widths = useRef(new WeakMap<Element, number>())
   const starTag = useRef<HTMLDivElement>(null)
   const lines = useRef<(SVGLineElement | null)[]>([])
   const [focused, setFocused] = useState<string | null>(null)
@@ -135,6 +136,10 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
       if (hide) continue
       el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`
       el.style.setProperty('--r', `${Math.max(p.r, 20).toFixed(1)}px`)
+      // a name near the edge slides inwards (staying by its planet) instead of being cut off
+      const half = widths.current.get(el.lastElementChild!) ?? 0, w = widths.current.get(el.parentElement!) ?? 0
+      const in_ = half && w > half * 4 ? Math.min(Math.max(p.x, half + 6), w - half - 6) - p.x : 0
+      el.style.setProperty('--tx', `${Math.min(Math.max(in_, -p.r - 12), p.r + 12).toFixed(1)}px`)
       el.style.zIndex = String(Math.round((1 - p.depth) * 1000))
       el.classList.toggle('focused', k === f)
     }
@@ -148,6 +153,18 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
       l.setAttribute('y2', b.y.toFixed(1))
     })
   }
+
+  // the stage's width and half of each name's, kept without measuring in the frame loop
+  useEffect(() => {
+    const ro = new ResizeObserver((es) => {
+      for (const e of es) widths.current.set(e.target, e.target.classList.contains('sys-tag') ? e.contentRect.width / 2 : e.contentRect.width)
+      sys.current?.wake()
+    })
+    const els = [...tags.current.values()]
+    if (els[0]?.parentElement) ro.observe(els[0].parentElement)
+    for (const el of els) if (el.lastElementChild) ro.observe(el.lastElementChild)
+    return () => ro.disconnect()
+  }, [itemsKey])
 
   useEffect(() => {
     sys.current?.setItems(items)
@@ -265,10 +282,7 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
             <button className="btn sm" onClick={() => go({ name: 'planets', for: fb.route.name === 'world' ? `world:${fb.route.id}` : String(fb.kind) })}>
               {t('changePlanet')}
             </button>
-          </div>
-          {fb.route.name === 'world' ? (
-            <>
-              <p className="muted small" style={{ margin: 0 }}>{t('deleteWorldHint')}</p>
+            {fb.route.name === 'world' && (
               <ConfirmButton
                 className="sm"
                 onConfirm={async () => {
@@ -279,7 +293,10 @@ export default function System3D({ bodies, label, edges, onFail }: { bodies: Bod
               >
                 {t('deleteWorld')}
               </ConfirmButton>
-            </>
+            )}
+          </div>
+          {fb.route.name === 'world' ? (
+            <p className="muted small sys-delete-hint">{t('deleteWorldHint')}</p>
           ) : (
             SPACES.includes(fb.key as SpaceKey) && (
               <button

@@ -14,7 +14,7 @@ import { motionHeld } from './hold'
 export type Body = { key: string; kind: PlanetKind; label: string; stat: string; route: Route; big?: boolean }
 
 const SPEED = { expressive: 1, balanced: 0.7, subtle: 0.4, reduced: 0 }
-const GOLDEN = 2.39996
+const GOLDEN = 0.381966
 
 export type Edge = { a: string; b: string; n: number }
 
@@ -74,7 +74,7 @@ function Orbit2D({ bodies, label, edges = [] }: { bodies: Body[]; label: string;
   const orbitOf = (i: number) => {
     const ring = i % rings
     const a = rings <= 1 ? (aMin + aMax) / 2 : aMin + ((aMax - aMin) * ring) / (rings - 1)
-    return { a, b: a * tilt, phase: ring * GOLDEN + (Math.floor(i / rings) * 2 * Math.PI) / perRing, w: 0.32 * Math.pow(aMin / a, 1.5) }
+    return { a, b: a * tilt, phase: ((Math.floor(i / rings) + ring * GOLDEN) * 2 * Math.PI) / perRing, w: 0.32 * Math.pow(aMin / a, 1.5) }
   }
 
   useEffect(() => {

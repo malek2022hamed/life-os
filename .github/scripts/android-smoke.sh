@@ -12,26 +12,28 @@ shot() { alive "shot $1"; adb exec-out screencap -p > "$OUT/$1.png"; }
 dump() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
 # Taps the app's element whose text contains $1 (or $2, the English wording). A slow page gets
 # time first; then the page is scrolled down until the element is visible.
+# LOW is the lowest place to tap: inside pages it stays above the bottom bar, which covers buttons.
+LOW=2340
 tap_text() {
-  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  for i in $(seq 1 16); do
     alive "$1"; dump
-    if grep -q "isn't responding" "$OUT/ui.xml"; then echo "slow emulator: Wait"; adb shell input keyevent KEYCODE_BACK; sleep 4; continue; fi
-    xy=$(python3 - "$OUT/ui.xml" "$PKG" "$@" <<'PY'
+    # something else is in front (the emulator's launcher is slow): bring the app back, don't tap there
+    if ! grep -q "package=\"$PKG\"" "$OUT/ui.xml"; then echo "not in the app: reopening it"; adb shell am start -n $PKG/.MainActivity > /dev/null; sleep 4; continue; fi
+    xy=$(python3 - "$OUT/ui.xml" "$PKG" "$LOW" "$@" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
-path, pkg, wants = sys.argv[1], sys.argv[2], sys.argv[3:]
-H = 2400
+path, pkg, low, wants = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4:]
 try: nodes = list(ET.parse(path).iter('node'))
 except Exception: nodes = []
 for n in nodes:
     label = (n.get('text') or '') + ' ' + (n.get('content-desc') or '')
     if n.get('package') == pkg and any(w in label for w in wants):
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
-        if y2 > y1 and 80 < (y1 + y2) // 2 < H - 60:
+        if y2 > y1 and 80 < (y1 + y2) // 2 < low:
             print((x1 + x2) // 2, (y1 + y2) // 2); break
 PY
 )
     if [ -n "$xy" ]; then adb shell input tap $xy; echo "tapped '$1' at $xy"; return 0; fi
-    if [ "$i" -gt 3 ]; then adb shell input swipe 540 1700 540 900 300; fi
+    if [ "$i" -gt 3 ]; then adb shell input swipe 540 1600 540 1000 400; fi
     sleep 2
   done
   fail "could not find '$1'"; return 1
@@ -39,6 +41,8 @@ PY
 adb install -r "$APK"
 adb logcat -c
 adb logcat -G 8M
+# the emulator's own "Pixel Launcher isn't responding" boxes would cover the app
+adb shell settings put global hide_error_dialogs 1
 adb shell am start -n $PKG/.MainActivity
 # wait (up to 2 minutes) for the welcome screen: a cold WebView can be slow on CI
 for i in $(seq 1 24); do alive launch; dump; grep -q 'English' "$OUT/ui.xml" && break; sleep 5; done
@@ -53,6 +57,7 @@ sleep 5; shot 4a-settings
 # App icon: pick logo 8 (Ringed) in Settings; leaving the app switches the launcher entry to it
 launcher() { adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $PKG | tail -1; }
 echo "ICON before: $(launcher)" | tee "$OUT/icon.txt"
+LOW=1950
 tap_text 'اللوجو 8' 'Logo 8'
 sleep 3; shot 4d-logo-picked
 adb shell input keyevent KEYCODE_HOME; sleep 5
@@ -63,8 +68,8 @@ adb shell am start -n $PKG/.MainActivity; sleep 6; shot 4f-back-in-app
 tap_text 'تصدير نسخة' 'Export a copy'
 sleep 8; shot 6-export
 adb shell dumpsys activity activities | grep -iE 'ResumedActivity' | head -3 | tee "$OUT/export.txt"
-grep -qi 'chooser' "$OUT/export.txt" || fail "the share sheet did not open for the backup"
-adb shell input keyevent KEYCODE_BACK; sleep 3
+grep -qi 'chooser' "$OUT/export.txt" && adb shell input keyevent KEYCODE_BACK || fail "the share sheet did not open for the backup"
+sleep 3
 # Google sign-in: the button must reach Google's own sheet (there is no Google account on the emulator)
 tap_text 'ادخل بحساب Google' 'Sign in with Google'
 sleep 8; shot 4b-google-signin

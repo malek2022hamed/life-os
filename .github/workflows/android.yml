@@ -63,6 +63,8 @@ jobs:
 
   emulator-check:
     needs: apk
+    # the emulator sometimes dies on the server, and adb then waits for it forever
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

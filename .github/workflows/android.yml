@@ -49,6 +49,8 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/nous.apk"
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/nous.aab"
           jarsigner -verify "$GITHUB_WORKSPACE/nous.aab" | tail -1
+          # how much of the code R8 renamed (Google Play wants 25% or more)
+          awk '/^[^ #].* -> .*:$/ { n++; sub(/:$/, "", $3); if ($1 != $3) r++ } END { printf "R8 renamed %d of %d classes (%d%%)\n", r, n, 100 * r / n }' app/build/outputs/mapping/release/mapping.txt
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" verify --print-certs "$GITHUB_WORKSPACE/nous.apk"
       - uses: actions/upload-artifact@v4
         with:
@@ -87,6 +89,8 @@ jobs:
 
   release:
     needs: emulator-check
+    # a build started by hand on another branch is only a test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

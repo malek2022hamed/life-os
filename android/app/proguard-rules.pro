@@ -1,21 +1,10 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Rules for R8 (release builds shrink and rename the Java code; see build.gradle).
+# Capacitor, its plugins and the Google sign-in plugin bring their own rules, and AppIconPlugin is
+# kept by Capacitor's rule for every Plugin. Only what they miss belongs here.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Crash reports keep line numbers (Play turns the names back with the mapping inside the bundle).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# The sign-in plugin mentions Facebook, which this app leaves out (capacitor.config.ts).
+-dontwarn com.facebook.**

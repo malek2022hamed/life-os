@@ -67,6 +67,12 @@ adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3; shot 4c-after-back
 adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/.MainActivity; sleep 15; shot 5-relaunch
+# a backup file must be written and Android's share sheet must open with it
+tap_text 'الإعدادات' || tap_text 'Settings' || true
+sleep 3
+tap_text 'تصدير نسخة' || tap_text 'Export a copy' || true
+sleep 6; shot 6-export
+adb shell dumpsys activity activities | grep -iE 'ResumedActivity|chooser' | head -5 | tee "$OUT/export.txt"
 adb logcat -d | grep -iE "Capacitor|chromium|Console|lifeos" > "$OUT/logcat.txt" || true
 adb logcat -d -b crash > "$OUT/crash.txt" 2>&1 || true
 adb logcat -d "*:E" > "$OUT/errors.txt" 2>&1 || true

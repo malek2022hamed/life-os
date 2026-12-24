@@ -137,7 +137,7 @@ export function ModuleHeader({
         <div className="row wrap" style={{ justifyContent: 'flex-end' }}>{children}</div>
       </div>
       <div className="wtitle">
-        <PlanetBadge kind={space} size={64} className="wbadge" />
+        <PlanetBadge kind={space} size={64} room={12} className="wbadge" />
         <div className="grow" style={{ minWidth: 0 }}>
           {eyebrow && <small className="muted">{eyebrow}</small>}
           <h1 className="h1" style={{ overflowWrap: 'anywhere' }}>{title}</h1>

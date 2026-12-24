@@ -28,7 +28,7 @@ function whenReady(show: () => (() => void) | undefined) {
   }
 }
 
-export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: PlanetKind; size: number; onReady: () => void; onFail: () => void }) {
+export default function Planet3DCanvas({ kind, size, room, onReady, onFail }: { kind: PlanetKind; size: number; room?: number; onReady: () => void; onFail: () => void }) {
   const host = useRef<HTMLSpanElement>(null)
   const { motion, planets, planetOf, theme } = usePrefs()
   const id = planetIdFor(String(kind), planetOf, theme)
@@ -41,7 +41,9 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
   useEffect(() => whenReady(() => {
     const preset = getPlanet(id)
     // room around the disc for rings, crowns, shards and the atmosphere's glow
-    const pad = preset.structures?.length ? 2 : 1.25
+    const full = preset.structures?.length ? 2 : 1.25
+    // next to a name there is less of it: the pool then draws the whole planet, rings included, a little smaller
+    const pad = room === undefined ? full : Math.min(full, 1 + (2 * room) / size)
     let view: { canvas: HTMLCanvasElement; remove: () => void }
     try {
       const pool = planetPool(deviceGraphics().quality)
@@ -66,7 +68,7 @@ export default function Planet3DCanvas({ kind, size, onReady, onFail }: { kind: 
       view.canvas.remove()
       view.remove()
     }
-  }), [id, size, pixel, theme])
+  }), [id, size, room, pixel, theme])
 
   // one speed for every planet, from the motion settings; a still scene starts again when it changes
   useEffect(() => {

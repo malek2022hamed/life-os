@@ -25,7 +25,8 @@ export class Fallback extends Component<{ onFail: () => void; children: ReactNod
   }
 }
 
-export function PlanetBadge({ kind, size, className = '' }: { kind: PlanetKind; size: number; className?: string }) {
+/** `room`: free space on each side in CSS pixels, when text sits next to the planet: rings and halos stay inside it. */
+export function PlanetBadge({ kind, size, room, className = '' }: { kind: PlanetKind; size: number; room?: number; className?: string }) {
   const want = use3DPlanets()
   const theme = usePrefs((p) => p.theme)
   const planetOf = usePrefs((p) => p.planetOf)
@@ -39,17 +40,17 @@ export function PlanetBadge({ kind, size, className = '' }: { kind: PlanetKind; 
     const t = setTimeout(() => setState({ key, s: 'settled' }), 900)
     return () => clearTimeout(t)
   }, [s, key])
-  if (!want || s === 'failed') return <Planet kind={kind} size={size} className={className} />
+  if (!want || s === 'failed') return <Planet kind={kind} size={size} room={room} className={className} />
   return (
     <span
       className={`p3d ${s === 'ready' || s === 'settled' ? 'ready' : ''} ${className}`}
       style={{ width: size, height: size, ['--atm' as string]: styleOf(theme, kind).atm }}
       aria-hidden="true"
     >
-      {s !== 'settled' && <Planet kind={kind} size={size} />}
+      {s !== 'settled' && <Planet kind={kind} size={size} room={room} />}
       <Fallback key={key} onFail={() => setState({ key, s: 'failed' })}>
         <Suspense fallback={null}>
-          <Canvas3D kind={kind} size={size} onReady={() => setState({ key, s: 'ready' })} onFail={() => setState({ key, s: 'failed' })} />
+          <Canvas3D kind={kind} size={size} room={room} onReady={() => setState({ key, s: 'ready' })} onFail={() => setState({ key, s: 'failed' })} />
         </Suspense>
       </Fallback>
     </span>

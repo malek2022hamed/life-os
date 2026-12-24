@@ -72,7 +72,7 @@ function HobbyCard({ h, n, lang }: { h: Hobby; n: number; lang: Lang }) {
   return (
     <article className={`card hobbycard s-${h.status}`} style={{ ['--i' as string]: n }}>
       <button className="hobby-open" onClick={() => go({ name: 'hobby', id: h.id })}>
-        <PlanetBadge kind={h.style as WorldStyle} size={54} />
+        <PlanetBadge kind={h.style as WorldStyle} size={54} room={10} />
         <span className="grow" style={{ minWidth: 0 }}>
           <span className="row" style={{ gap: 6 }}>
             <span className="tpl-ic"><Svg d={tpl.icon} /></span>

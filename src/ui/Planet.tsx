@@ -346,7 +346,7 @@ function glaze(ctx: CanvasRenderingContext2D, c: number, r: number, atm: string)
  * A planet. With 3D planets on, the flat look would show the old colours: a soft sphere in the 3D
  * planet's own colours stands in instead (the 3D planet itself fades in over it where it is drawn).
  */
-export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size: number; className?: string }) {
+export function Planet({ kind, size, room, className = '' }: { kind: PlanetKind; size: number; room?: number; className?: string }) {
   const three = use3DPlanets()
   const lab = useLabPlanet(String(kind), three)
   const theme = usePrefs((p) => p.theme)
@@ -369,10 +369,13 @@ export function Planet({ kind, size, className = '' }: { kind: PlanetKind; size:
       />
     )
   }
-  return <FlatPlanet kind={kind} size={size} className={className} />
+  return <FlatPlanet kind={kind} size={size} room={room} className={className} />
 }
 
-function FlatPlanet({ kind, size, className = '' }: { kind: PlanetKind; size: number; className?: string }) {
+/** The disc's width: smaller than `size` when its rings would leave the `room` around it (see PlanetBadge). */
+const discOf = (st: Style, size: number, room = Infinity) => Math.min(size, (size + 2 * room) / padOf(st))
+
+function FlatPlanet({ kind, size, room, className = '' }: { kind: PlanetKind; size: number; room?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const { theme, motion, planets } = usePrefs()
 
@@ -384,7 +387,7 @@ function FlatPlanet({ kind, size, className = '' }: { kind: PlanetKind; size: nu
     const ringPad = padOf(st)
     // 1.5x is sharp enough for a soft, glowing sphere and draws about half the pixels of 2x.
     const dpr = pixel ? 0.25 : Math.min(devicePixelRatio || 1, 1.5)
-    const S = Math.max(16, Math.round(size * dpr))
+    const S = Math.max(16, Math.round(discOf(st, size, room) * dpr))
     const W = Math.round(S * ringPad)
     cv.width = W
     cv.height = W
@@ -579,10 +582,10 @@ function FlatPlanet({ kind, size, className = '' }: { kind: PlanetKind; size: nu
       removeJob(job)
       io.disconnect()
     }
-  }, [theme, kind, size, motion, planets])
+  }, [theme, kind, size, room, motion, planets])
 
   const st = styleOf(theme, kind)
-  const box = Math.round(size * padOf(st))
+  const box = Math.round(discOf(st, size, room) * padOf(st))
   return (
     <canvas
       ref={ref}

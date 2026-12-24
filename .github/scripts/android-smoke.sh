@@ -1,80 +1,81 @@
 #!/usr/bin/env bash
-# Installs the APK on the CI emulator, walks through first launch (example project, skip tour)
-# and saves screenshots plus the app's console log, so a broken build shows up before release.
+# Installs the APK on the CI emulator, walks through first launch (example project, skip tour),
+# the Home Screen icon, Google sign-in and a backup, and saves screenshots plus the console log.
+# Fails when a step can't be done or the app crashes, so a broken build never reaches a release.
 set -u
 APK=$1; OUT=$2; PKG=io.github.malek2022hamed.lifeos
-mkdir -p "$OUT"
-shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-# Taps the on-screen element whose text contains $1, scrolling down until it is visible.
+mkdir -p "$OUT"; : > "$OUT/failed.txt"
+adb() { timeout 60 "$(type -P adb)" "$@"; }   # a dead emulator must not hang the job
+fail() { echo "FAILED: $1" | tee -a "$OUT/failed.txt"; }
+alive() { [ "$(adb get-state 2>/dev/null)" = device ] || { fail "the emulator itself died (before: $1)"; exit 1; }; }
+shot() { alive "shot $1"; adb exec-out screencap -p > "$OUT/$1.png"; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1; }
+# Taps the app's element whose text contains $1 (or $2, the English wording). A slow page gets
+# time first; then the page is scrolled down until the element is visible.
 tap_text() {
-  for i in 1 2 3 4 5 6; do
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-    adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
-    xy=$(python3 - "$1" "$OUT/ui.xml" <<'PY'
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    alive "$1"; dump
+    if grep -q "isn't responding" "$OUT/ui.xml"; then echo "slow emulator: Wait"; adb shell input keyevent KEYCODE_BACK; sleep 4; continue; fi
+    xy=$(python3 - "$OUT/ui.xml" "$PKG" "$@" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
-want, path = sys.argv[1], sys.argv[2]
+path, pkg, wants = sys.argv[1], sys.argv[2], sys.argv[3:]
 H = 2400
-for n in ET.parse(path).iter('node'):
+try: nodes = list(ET.parse(path).iter('node'))
+except Exception: nodes = []
+for n in nodes:
     label = (n.get('text') or '') + ' ' + (n.get('content-desc') or '')
-    if want in label:
+    if n.get('package') == pkg and any(w in label for w in wants):
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
         if y2 > y1 and 80 < (y1 + y2) // 2 < H - 60:
             print((x1 + x2) // 2, (y1 + y2) // 2); break
 PY
 )
     if [ -n "$xy" ]; then adb shell input tap $xy; echo "tapped '$1' at $xy"; return 0; fi
-    adb shell input swipe 540 1700 540 700 300; sleep 1
+    if [ "$i" -gt 3 ]; then adb shell input swipe 540 1700 540 900 300; fi
+    sleep 2
   done
-  echo "could not find '$1'"; return 1
+  fail "could not find '$1'"; return 1
 }
 adb install -r "$APK"
 adb logcat -c
+adb logcat -G 8M
 adb shell am start -n $PKG/.MainActivity
-# wait (up to 2 minutes) until the welcome screen is on screen: a cold WebView can be slow on CI
-for i in $(seq 1 24); do
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui.xml" > /dev/null 2>&1
-  grep -q 'English' "$OUT/ui.xml" && break
-  # a slow CI emulator sometimes shows "... isn't responding": choose Wait, then bring the app back
-  if grep -q "isn't responding" "$OUT/ui.xml"; then tap_text 'Wait' || true; fi
-  grep -q "package=\"$PKG\"" "$OUT/ui.xml" || adb shell am start -n $PKG/.MainActivity > /dev/null
-  sleep 5
-done
-sleep 2; shot 1-welcome
-tap_text 'أبدأ بمشروع تجريبي' || tap_text 'Start with an example project'
-tap_text 'يلا نبدأ' || tap_text "Let's go"
+# wait (up to 2 minutes) for the welcome screen: a cold WebView can be slow on CI
+for i in $(seq 1 24); do alive launch; dump; grep -q 'English' "$OUT/ui.xml" && break; sleep 5; done
+sleep 4; shot 1-welcome
+tap_text 'أبدأ بمشروع تجريبي' 'Start with an example project'
+tap_text 'يلا نبدأ' "Let's go"
 sleep 6; shot 2-after-start
-tap_text 'تخطّي' || tap_text 'Skip' || true
-sleep 4; shot 3-app
-# Google sign-in: the button must open Google's own account sheet (no Google account on the emulator)
-tap_text 'الإعدادات' || tap_text 'Settings' || true
-sleep 3; shot 4a-settings
+tap_text 'تخطّي' 'Skip'
+sleep 6; shot 3-app
+tap_text 'الإعدادات' 'Settings'
+sleep 5; shot 4a-settings
 # App icon: pick logo 8 (Ringed) in Settings; leaving the app switches the launcher entry to it
 launcher() { adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $PKG | tail -1; }
 echo "ICON before: $(launcher)" | tee "$OUT/icon.txt"
-tap_text 'اللوجو 8' || tap_text 'Logo 8' || true
-sleep 2; shot 4d-logo-picked
-adb shell input keyevent KEYCODE_HOME; sleep 4
+tap_text 'اللوجو 8' 'Logo 8'
+sleep 3; shot 4d-logo-picked
+adb shell input keyevent KEYCODE_HOME; sleep 5
 echo "ICON after: $(launcher)" | tee -a "$OUT/icon.txt"
-adb shell input swipe 540 2000 540 600 300; sleep 3; shot 4e-app-drawer
-adb shell input keyevent KEYCODE_HOME; sleep 1
+grep -q 'after: .*LogoRinged' "$OUT/icon.txt" || fail "the Home Screen icon did not change"
 adb shell am start -n $PKG/.MainActivity; sleep 6; shot 4f-back-in-app
-# the Google account card sits further down Settings: scroll until its button is on screen
-for i in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 900 300; sleep 1; done
-tap_text 'ادخل بحساب Google' || tap_text 'Sign in with Google' || true
+# a backup file must be written and Android's share sheet must open with it
+tap_text 'تصدير نسخة' 'Export a copy'
+sleep 8; shot 6-export
+adb shell dumpsys activity activities | grep -iE 'ResumedActivity' | head -3 | tee "$OUT/export.txt"
+grep -qi 'chooser' "$OUT/export.txt" || fail "the share sheet did not open for the backup"
+adb shell input keyevent KEYCODE_BACK; sleep 3
+# Google sign-in: the button must reach Google's own sheet (there is no Google account on the emulator)
+tap_text 'ادخل بحساب Google' 'Sign in with Google'
 sleep 8; shot 4b-google-signin
-adb logcat -d | grep -iE "GoogleProvider|CapgoSocialLogin|SocialLogin|credential" | tail -30 > "$OUT/google.txt" || true
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input keyevent KEYCODE_BACK; sleep 3; shot 4c-after-back
+adb logcat -d | grep -iE "GoogleProvider|CapgoSocialLogin|SocialLogin|credential" | tail -60 > "$OUT/google.txt" || true
+grep -qiE "CredManProvService|GetRequestSession|Auth.Api.Credentials" "$OUT/google.txt" || fail "Google sign-in was not asked for"
 adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/.MainActivity; sleep 15; shot 5-relaunch
-# a backup file must be written and Android's share sheet must open with it
-tap_text 'الإعدادات' || tap_text 'Settings' || true
-sleep 3
-tap_text 'تصدير نسخة' || tap_text 'Export a copy' || true
-sleep 6; shot 6-export
-adb shell dumpsys activity activities | grep -iE 'ResumedActivity|chooser' | head -5 | tee "$OUT/export.txt"
-adb logcat -d | grep -iE "Capacitor|chromium|Console|lifeos" > "$OUT/logcat.txt" || true
+adb logcat -d | grep -iE "Capacitor|chromium|Console|lifeos|022hamed" > "$OUT/logcat.txt" || true
 adb logcat -d -b crash > "$OUT/crash.txt" 2>&1 || true
 adb logcat -d "*:E" > "$OUT/errors.txt" 2>&1 || true
-head -60 "$OUT/crash.txt"
-grep -iE "error|uncaught|exception" "$OUT/logcat.txt" | head -40 || true
+grep -q "Process: $PKG" "$OUT/crash.txt" && fail "the app crashed"
+grep -E "ClassNotFoundException|NoSuchMethodError|NoClassDefFoundError|NoSuchFieldError" "$OUT/logcat.txt" | grep -v 'Suppressed' | head -5
+if [ -s "$OUT/failed.txt" ]; then echo "SMOKE: FAILED"; cat "$OUT/failed.txt"; exit 1; fi
+echo "SMOKE: PASSED"

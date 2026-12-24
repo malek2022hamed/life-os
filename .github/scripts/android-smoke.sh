@@ -17,6 +17,15 @@ LOW=2340
 tap_text() {
   for i in $(seq 1 16); do
     alive "$1"; dump
+    # the emulator's own "Pixel Launcher isn't responding" box covers the app: press its Wait button
+    box=$(python3 - "$OUT/ui.xml" <<'PY'
+import re, sys
+t = open(sys.argv[1], encoding='utf-8', errors='ignore').read()
+m = "responding" in t and re.search(r'<node[^>]*text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', t)
+if m: a, b, c, d = map(int, m.groups()); print((a + c) // 2, (b + d) // 2)
+PY
+)
+    if [ -n "$box" ]; then echo "slow emulator: pressed Wait"; adb shell input tap $box; sleep 4; continue; fi
     # something else is in front (the emulator's launcher is slow): bring the app back, don't tap there
     if ! grep -q "package=\"$PKG\"" "$OUT/ui.xml"; then echo "not in the app: reopening it"; adb shell am start -n $PKG/.MainActivity > /dev/null; sleep 4; continue; fi
     xy=$(python3 - "$OUT/ui.xml" "$PKG" "$LOW" "$@" <<'PY'

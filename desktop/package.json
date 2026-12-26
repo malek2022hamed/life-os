@@ -16,6 +16,8 @@
     "productName": "NOUS",
     "files": [
       "main.cjs",
+      "preload.cjs",
+      "google.cjs",
       "web/**/*"
     ],
     "directories": {

@@ -76,6 +76,15 @@ Google's own account sheet (`@capgo/capacitor-social-login`) through the "Life O
 client, which is tied to that key's SHA-1. Raise `versionCode` in `android/app/build.gradle` for
 each release.
 
+## Windows app
+
+`desktop/` is a small Electron shell around the same built files, served from `app://life-os`. Google
+refuses sign-in from that address, so **Sign in with Google** opens `desktop-sign-in.html` on the site
+in the person's browser; the page hands the token back to the program over `127.0.0.1`, encrypted for
+that one sign-in (`src/sync/desktop.ts`, `src/sync/handoff.ts`, `desktop/google.cjs`). It uses the same
+web OAuth client: no other client and no secret. The site's address is `SITE` in `desktop/main.cjs`.
+Changes to that page must stay compatible with Windows versions already installed.
+
 ## iPhone
 
 Two ways, both free:

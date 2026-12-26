@@ -34,6 +34,7 @@ import { NowPlaying } from './ui/session'
 import { Sky } from './ui/Sky'
 import { SkinApplier } from './ui/ModuleHeader'
 import { AutoSync } from './ui/AutoSync'
+import { DesktopSignIn } from './ui/DesktopSignIn'
 import { FaviconSync, Logo } from './brand/Logo'
 
 // with three.js: loaded only when opened
@@ -80,6 +81,7 @@ export default function App() {
         </RepoProvider>
       )}
       <DiveLayer />
+      <DesktopSignIn />
       <ToastHost />
     </div>
   )

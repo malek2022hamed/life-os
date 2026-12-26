@@ -37,9 +37,10 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,wasm,woff2}'],
         // Planet Lab and three.js stay out of the app's offline cache: only the lab page uses them.
-        globIgnores: ['planet-lab.html', 'assets/lab-*'],
+        // The Windows app's sign-in page needs the network anyway, so it is always fetched fresh.
+        globIgnores: ['planet-lab.html', 'assets/lab-*', 'desktop-sign-in.html'],
         // ...and the app's offline fallback must not answer for it
-        navigateFallbackDenylist: [/planet-lab/],
+        navigateFallbackDenylist: [/planet-lab/, /desktop-sign-in/],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // The planets' ready-made textures (public/planets) are not in the install: each is kept
         // the first time a planet is shown. Their names change with the look, so a kept one never
@@ -54,22 +55,23 @@ export default defineConfig(({ mode }) => ({
       },
     }),
     {
-      // Planet Lab does not install the app's service worker or manifest.
+      // Planet Lab and the Windows sign-in page do not install the app's service worker or manifest.
       name: 'planet-lab-no-pwa',
       enforce: 'post',
       transformIndexHtml: {
         order: 'post',
         handler: (html, ctx) =>
-          ctx.filename.endsWith('planet-lab.html')
+          /(planet-lab|desktop-sign-in)\.html$/.test(ctx.filename)
             ? html.replace(/<link rel="manifest"[^>]*>/, '').replace(/<script id="vite-plugin-pwa:register-sw"[^>]*><\/script>/, '')
             : html,
       },
     },
   ],
   // Planet Lab (planet-lab.html) is a separate page for trying the 3D planets; the phone apps leave it out.
+  // desktop-sign-in.html is where the Windows app signs in to Google (src/sync/desktop.ts): on the site only.
   build: {
     rolldownOptions: {
-      input: (mode === 'native' ? { main: 'index.html' } : { main: 'index.html', lab: 'planet-lab.html' }) as Record<string, string>,
+      input: (mode === 'native' ? { main: 'index.html' } : { main: 'index.html', lab: 'planet-lab.html', desktopSignIn: 'desktop-sign-in.html' }) as Record<string, string>,
       // three.js and the 3D planet code in one chunk, loaded only when a 3D planet is shown
       // (the device check and the planet-for-each-space table are tiny and needed at start: a chunk of its own, so the app never preloads three.js)
       output: {

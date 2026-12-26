@@ -25,7 +25,7 @@ export function runSync(repo: Repo, interactive: boolean): Promise<number> {
     })
     .catch((e: Error) => {
       const msg = String(e.message)
-      useSync.setState({ status: msg === 'needs-tap' ? 'needs-tap' : msg === 'offline' ? 'offline' : 'error', error: msg })
+      useSync.setState({ status: msg === 'needs-tap' || msg === 'cancelled' ? 'needs-tap' : msg === 'offline' ? 'offline' : 'error', error: msg })
       throw e
     })
     .finally(() => {

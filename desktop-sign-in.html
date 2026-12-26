@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#05060d" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="strict-origin" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>NOUS</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #05060d; color: #e9ebf7; font: 17px/1.65 system-ui, 'Segoe UI', sans-serif; }
+      main { max-width: 420px; text-align: center; }
+      img { width: 76px; height: 76px; border-radius: 19px; }
+      h1 { font-size: 27px; line-height: 1.3; margin: 18px 0 8px; }
+      p { margin: 0; color: #b7bedb; }
+      button { font: inherit; font-weight: 600; margin: 26px 0 14px; padding: 13px 28px; border: 0; border-radius: 999px; background: #dfe6ff; color: #0b0f24; cursor: pointer; }
+      button:hover { background: #fff; }
+      button:disabled { opacity: 0.6; cursor: default; }
+      button:focus-visible { outline: 3px solid #9db8ff; outline-offset: 3px; }
+      #msg { color: #ffc2b8; min-height: 1.65em; }
+      #note { font-size: 14px; margin-top: 10px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="./favicon.svg" alt="NOUS" />
+      <h1 id="title"></h1>
+      <p id="body"></p>
+      <button id="go" type="button" hidden></button>
+      <p id="msg" role="alert"></p>
+      <p id="note"></p>
+    </main>
+    <script type="module" src="/src/sync/desktop-page.ts"></script>
+  </body>
+</html>

@@ -63,7 +63,7 @@ export function AutoSync() {
       onClick={() =>
         runSync(repo, true)
           .then(() => toast(t('syncDone')))
-          .catch((e: Error) => e.message !== 'needs-tap' && toast(t('syncFail', { e: e.message })))
+          .catch((e: Error) => !/needs-tap|cancel/.test(e.message) && toast(t('syncFail', { e: e.message })))
       }
     >
       <span aria-hidden="true">☁</span> {dirty ? t('syncTapDirty') : t('syncTap')}

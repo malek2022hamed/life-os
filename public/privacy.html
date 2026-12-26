@@ -33,7 +33,7 @@
     <li><code>drive.appdata</code> — to keep one copy of your NOUS data in a hidden app folder in <b>your own</b> Google Drive. The app cannot see any other file in your Drive, and no other app can see this folder.</li>
     <li><code>userinfo.email</code> and <code>userinfo.profile</code> — to show which Google account holds your copy (your name, email and picture appear in Settings). These are kept on your device only.</li>
   </ul>
-  <p>The app talks to Google directly from your browser. Your data goes from your device to your Google Drive and back, and nowhere else. The sign-in token stays in memory and is discarded when you close the app.</p>
+  <p>The app talks to Google directly from your browser. Your data goes from your device to your Google Drive and back, and nowhere else. The sign-in token stays in memory and is discarded when you close the app. In the Windows app, you sign in on a page of this site in your browser, and the page passes the token, encrypted, straight to the app on the same computer: it is not sent to our site or to anyone else.</p>
   <p>NOUS's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. The data is used only to provide the copy-and-restore feature you turned on. It is not sold, not used for advertising, not shared with anyone, and not used to train AI models.</p>
 
   <h2>No tracking</h2>
@@ -57,7 +57,7 @@
   <h2>إيه اللي بيتحفظ وفين</h2>
   <p>كل اللي بتضيفه بيتحفظ على جهازك جوه تخزين المتصفح للموقع ده، أو جوه التخزين الخاص بالتطبيق على موبايلك، ويفضل موجود لحد ما تمسحه أو تمسح بيانات الموقع أو تشيل التطبيق.</p>
   <h2>الدخول بحساب Google (اختياري)</h2>
-  <p>لو اخترت الدخول بـ Google، التطبيق بيطلب: <code>drive.appdata</code> عشان يحفظ نسخة واحدة من بياناتك في فولدر مخفي في Google Drive بتاعك انت (التطبيق مايقدرش يشوف أي ملف تاني)، و<code>userinfo.email</code> و<code>userinfo.profile</code> عشان يعرض اسمك وإيميلك وصورتك في الإعدادات، ودول بيفضلوا على جهازك بس.</p>
+  <p>لو اخترت الدخول بـ Google، التطبيق بيطلب: <code>drive.appdata</code> عشان يحفظ نسخة واحدة من بياناتك في فولدر مخفي في Google Drive بتاعك انت (التطبيق مايقدرش يشوف أي ملف تاني)، و<code>userinfo.email</code> و<code>userinfo.profile</code> عشان يعرض اسمك وإيميلك وصورتك في الإعدادات، ودول بيفضلوا على جهازك بس. في برنامج الويندوز، الدخول بيتم في صفحة من الموقع ده جوه المتصفح، والصفحة بتسلّم إذن الدخول متشفّر للبرنامج على نفس الكمبيوتر، ومش بيتبعت للموقع ولا لأي حد تاني.</p>
   <p>استخدام NOUS للبيانات اللي جاية من Google APIs ملتزم بسياسة Google API Services User Data Policy، بما فيها شروط Limited Use: البيانات بتُستخدم بس لميزة الحفظ والاسترجاع، ومش بتتباع ولا بتتشارك ولا بتستخدم في إعلانات أو تدريب ذكاء اصطناعي.</p>
   <h2>مفيش تتبّع</h2>
   <p>مفيش تحليلات ولا إعلانات ولا أدوات تتبّع. الموقع مستضاف على Vercel وGitHub Pages، وتطبيقات الموبايل مابتحمّلش حاجة من أي سيرفر.</p>

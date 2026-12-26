@@ -97,7 +97,7 @@ export function Onboarding() {
                 location.hash = '#/today'
               } catch (e) {
                 const msg = String((e as Error).message)
-                toast(msg === 'offline' ? t('syncOffline') : t('syncFail', { e: msg }))
+                if (!/cancel/i.test(msg)) toast(msg === 'offline' ? t('syncOffline') : t('syncFail', { e: msg }))
                 setBusy(false)
               }
             }}

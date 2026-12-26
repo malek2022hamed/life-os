@@ -1,7 +1,8 @@
 // Optional backup and sync through the user's own Google Drive (architecture §3–4, decision D14).
 // - Scope: drive.appdata only: a hidden folder this app alone can read; no access to other files.
 // - No server and no client secret: Google Identity Services token flow in the browser; in the
-//   Android app, Google's own sign-in (Google blocks its web sign-in inside app web views).
+//   Android app, Google's own sign-in (Google blocks its web sign-in inside app web views); in the
+//   Windows app, the browser flow on a page of our site (desktop.ts).
 // - The access token lives in memory only (about an hour) and is never stored.
 // - Model: one snapshot file. Sync = download it, merge into the local database
 //   (row-level newest-wins by HLC), then upload the merged result. If two devices sync at
@@ -9,16 +10,11 @@
 //   has its own rows and puts them back on its next sync.
 import type { Repo } from '../db/repo'
 import { Capacitor } from '@capacitor/core'
+import { DESKTOP, desktopSignIn } from './desktop'
+import { CLIENT_ID, SCOPE, webSignIn } from './google'
 
-const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim()
 // The iPhone app signs in with its own (public) iOS client of the same Google Cloud project.
 const IOS_CLIENT_ID = (import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID as string | undefined)?.trim()
-// drive.appdata: the app's own hidden folder. userinfo email/profile: only to show which account is connected.
-const SCOPE = [
-  'https://www.googleapis.com/auth/drive.appdata',
-  'https://www.googleapis.com/auth/userinfo.email',
-  'https://www.googleapis.com/auth/userinfo.profile',
-].join(' ')
 const FILE = 'lifeos-sync.json'
 const API = 'https://www.googleapis.com/drive/v3'
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3'
@@ -52,41 +48,7 @@ async function nativeToken(interactive: boolean): Promise<string> {
   return t
 }
 
-type TokenResponse = { access_token?: string; expires_in?: number; error?: string }
-type TokenClient = { requestAccessToken: (o?: { prompt?: string }) => void; callback: (r: TokenResponse) => void }
-type Gis = {
-  accounts: {
-    oauth2: {
-      initTokenClient: (o: { client_id: string; scope: string; login_hint?: string; callback: (r: TokenResponse) => void; error_callback?: (e: { type: string }) => void }) => TokenClient
-      revoke: (token: string, done?: () => void) => void
-    }
-  }
-}
-declare global {
-  interface Window {
-    google?: Gis
-  }
-}
-
 let token: { value: string; exp: number } | null = null
-let gisLoading: Promise<void> | null = null
-
-function loadGis() {
-  if (window.google?.accounts?.oauth2) return Promise.resolve()
-  gisLoading ??= new Promise<void>((res, rej) => {
-    const s = document.createElement('script')
-    s.src = 'https://accounts.google.com/gsi/client'
-    s.async = true
-    s.onload = () => res()
-    s.onerror = () => {
-      gisLoading = null
-      rej(new Error('offline'))
-    }
-    document.head.appendChild(s)
-  })
-  return gisLoading
-}
-
 export const hasToken = () => !!token && token.exp > Date.now() + 60_000
 
 /**
@@ -103,22 +65,9 @@ async function getToken(interactive = true, hint?: string): Promise<string> {
     return value
   }
   if (!interactive) throw new Error('needs-tap')
-  await loadGis()
-  return new Promise((resolve, reject) => {
-    const client = window.google!.accounts.oauth2.initTokenClient({
-      client_id: CLIENT_ID,
-      scope: SCOPE,
-      ...(hint ? { login_hint: hint } : {}),
-      callback: (r) => {
-        if (r.error || !r.access_token) return reject(new Error(r.error ?? 'no token'))
-        token = { value: r.access_token, exp: Date.now() + (r.expires_in ?? 3600) * 1000 }
-        resolve(r.access_token)
-      },
-      error_callback: (e) => reject(new Error(e.type)),
-    })
-    // Must run from a user gesture (a button press) so the browser allows the Google window.
-    client.requestAccessToken({ prompt: '' })
-  })
+  const grant = await (DESKTOP ? desktopSignIn(hint) : webSignIn(hint))
+  token = { value: grant.token, exp: Date.now() + grant.expiresIn * 1000 }
+  return grant.token
 }
 
 let mode: { interactive: boolean; hint?: string } = { interactive: true }
@@ -176,9 +125,9 @@ export async function syncNow(repo: Repo, opts: { interactive?: boolean; hint?: 
 export async function disconnect() {
   const t = token?.value
   token = null
-  if (NATIVE) {
+  if (NATIVE || DESKTOP) {
     if (t) await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(t)}`, { method: 'POST' }).catch(() => {})
-    await (await nativeGoogle()).logout({ provider: 'google' }).catch(() => {})
+    if (NATIVE) await (await nativeGoogle()).logout({ provider: 'google' }).catch(() => {})
     return
   }
   if (t && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(t)

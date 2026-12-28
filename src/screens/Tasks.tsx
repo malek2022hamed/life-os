@@ -6,6 +6,7 @@ import { LIST_COLORS, T, type TaskList, type TaskRow, type TaskView } from '../d
 import { addDays, locale, parseDay } from '../lib/days'
 import { localDay, useT, type Key } from '../lib/i18n'
 import { useLive, useRepo } from '../state/data'
+import { atMinute, clockOf } from '../notify/plan'
 import { usePrefs } from '../state/prefs'
 import { IcMore, IcPin, IcPlus } from '../ui/icons'
 import { AddRow, Check, ConfirmButton, Empty, Sheet, toast } from '../ui/kit'
@@ -159,6 +160,7 @@ function TaskLine({ x, today, showList, due, onOpen }: { x: TaskRow; today: stri
   const t = useT()
   const repo = useRepo()
   const late = !x.done_at && !!x.due_date && x.due_date < today
+  const time = x.due_min != null ? clockOf(atMinute(today, x.due_min), usePrefs.getState().lang) : null
   const where = x.project_title ? `📁 ${x.project_title}` : showList && x.list_title ? `• ${x.list_title}` : null
   return (
     <li className={`task ${x.done_at ? 'done' : ''}`}>
@@ -175,9 +177,9 @@ function TaskLine({ x, today, showList, due, onOpen }: { x: TaskRow; today: stri
           <PriorityMark p={x.priority} />
           <span className="grow">{x.title}</span>
         </span>
-        {(due || where || x.notes) && (
+        {(due || time || where || x.notes) && (
           <span className="muted small task-meta">
-            {due && <span className={late ? 'late' : x.due_date === today ? 'due-today' : ''}>📅 {due}</span>}
+            {(due || time) && <span className={late ? 'late' : x.due_date === today ? 'due-today' : ''}>📅 {[due, time].filter(Boolean).join(' · ')}</span>}
             {where && <span>{where}</span>}
             {x.notes && <span className="clamp1">{x.notes}</span>}
           </span>

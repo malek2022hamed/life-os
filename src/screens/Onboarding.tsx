@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useT } from '../lib/i18n'
+import { isNative } from '../lib/native'
 import { useRepo } from '../state/data'
 import { firstName, THEMES, THEME_NAMES, usePrefs, type Lang } from '../state/prefs'
 import { runSync } from '../state/sync'
+import { DESKTOP } from '../sync/desktop'
 import { signIn, syncConfigured } from '../sync/drive'
+import { serverReady } from '../sync/server'
 import { toast } from '../ui/kit'
 import { GoogleG } from './Settings'
 import { Logo } from '../brand/Logo'
@@ -16,6 +19,7 @@ export function Onboarding() {
   const prefs = usePrefs()
   const [example, setExample] = useState(false)
   const [busy, setBusy] = useState(false)
+  useEffect(() => void (syncConfigured && !isNative && !DESKTOP && serverReady()), []) // known before the tap, so Google's window opens at once
 
   return (
     <main className="full page-enter">
@@ -97,7 +101,7 @@ export function Onboarding() {
                 location.hash = '#/today'
               } catch (e) {
                 const msg = String((e as Error).message)
-                if (!/cancel/i.test(msg)) toast(msg === 'offline' ? t('syncOffline') : t('syncFail', { e: msg }))
+                if (!/cancel|popup_closed/i.test(msg)) toast(msg === 'offline' ? t('syncOffline') : msg === 'no-drive' ? t('needDrive') : t('syncFail', { e: msg }))
                 setBusy(false)
               }
             }}

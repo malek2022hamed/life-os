@@ -2,6 +2,7 @@
 // and suggestions in the UI; the data layer only stores what the user chose to add.
 import { T, type Ctx } from '../core'
 import { unlinkAll } from './links'
+import { minute } from './reminders'
 
 export const HOBBY_TEMPLATES = [
   'music', 'drawing', 'reading', 'photography', 'cooking', 'gaming', 'writing',
@@ -19,6 +20,8 @@ export interface Hobby {
   description: string
   status: ItemStatus
   days: string
+  /** Reminder time on those days, in minutes from midnight. */
+  at_min?: number | null
   weekly_min: number
   stopped_at: string
   world_id: string | null
@@ -51,7 +54,7 @@ export function weekStart(now: number) {
 }
 
 export function hobbies(c: Ctx) {
-  const sql = (where: string) => `SELECT h.id,h.title,h.template,h.style,h.description,h.status,h.days,h.weekly_min,h.stopped_at,h.world_id,h.sort,
+  const sql = (where: string) => `SELECT h.id,h.title,h.template,h.style,h.description,h.status,h.days,h.at_min,h.weekly_min,h.stopped_at,h.world_id,h.sort,
       (SELECT COUNT(*) FROM hobby_items i WHERE i.hobby_id = h.id AND i.deleted_at IS NULL) AS items,
       (SELECT COUNT(*) FROM hobby_items i WHERE i.hobby_id = h.id AND i.deleted_at IS NULL AND i.done_at IS NOT NULL) AS done_items,
       (SELECT COALESCE(SUM(s.ended_at - s.started_at - s.paused_ms), 0) / 60000 FROM sessions s
@@ -90,7 +93,7 @@ export function hobbies(c: Ctx) {
         input.world_id ? [T.worlds] : [],
       )
     },
-    async updateHobby(id: string, p: Partial<{ title: string; style: string; description: string; status: ItemStatus; days: number[]; weekly_min: number; stopped_at: string }>) {
+    async updateHobby(id: string, p: Partial<{ title: string; style: string; description: string; status: ItemStatus; days: number[]; at_min: number | null; weekly_min: number; stopped_at: string }>) {
       if (p.status && !(ITEM_STATUSES as readonly string[]).includes(p.status)) throw new Error('bad status')
       if (p.weekly_min !== undefined && (!Number.isFinite(p.weekly_min) || p.weekly_min < 0)) throw new Error('bad minutes')
       await c.update(T.hobbies, id, {
@@ -99,6 +102,7 @@ export function hobbies(c: Ctx) {
         description: p.description?.trim().slice(0, 2000),
         status: p.status,
         days: p.days === undefined ? undefined : days(p.days),
+        at_min: p.at_min === undefined ? undefined : minute(p.at_min),
         weekly_min: p.weekly_min === undefined ? undefined : Math.round(p.weekly_min),
         stopped_at: p.stopped_at === undefined ? undefined : c.clean(p.stopped_at, 2000),
       })

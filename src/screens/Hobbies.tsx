@@ -16,6 +16,7 @@ import { go } from '../ui/router'
 import { startFocus } from '../ui/session'
 import { LogTimeSheet, TimeLog } from '../ui/TimeLog'
 import { StoppedAtField } from './Learning'
+import { DaysReminder } from '../ui/Remind'
 
 const WEEK = [6, 0, 1, 2, 3, 4, 5]
 const dayName = (d: number, lang: Lang) => new Date(2024, 0, 7 + d).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: lang === 'ar' ? 'long' : 'short' })
@@ -259,6 +260,7 @@ export function HobbyPage({ id }: { id: string }) {
           <span>{t('whichDays')}</span>
           <DayPills days={days} onChange={(d) => repo.updateHobby(h.id, { days: d })} lang={lang} />
         </div>
+        <DaysReminder value={h.at_min ?? null} days={days.length} onChange={(at_min) => repo.updateHobby(h.id, { at_min })} />
         <WorldPicker table="hobbies" id={h.id} worldId={h.world_id} />
       </section>
 

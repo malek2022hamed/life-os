@@ -26,13 +26,13 @@ describe('Windows app sign-in', () => {
     expect(ask).toMatchObject({ hint: 'someone+x@example.com', lang: 'en' })
 
     const token = 'ya29.' + 'x'.repeat(1900)
-    const to = await handoffUrl(ask, { token, expiresIn: 3599 })
+    const to = await handoffUrl(ask, { token, expiresIn: 3599, session: 'iv.box' })
     expect(to.startsWith(`http://127.0.0.1:${ask.port}/?`)).toBe(true)
     expect(to).not.toContain('xxxx')
     const res = await fetch(to)
     expect(res.status).toBe(200)
     expect(await res.text()).toContain('Go back to the NOUS program')
-    expect(await s.result).toEqual({ token, expiresIn: 3599 })
+    expect(await s.result).toEqual({ token, expiresIn: 3599, session: 'iv.box' })
     await expect(fetch(to)).rejects.toThrow() // it stopped listening
   })
 

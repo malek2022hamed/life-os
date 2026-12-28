@@ -2,7 +2,9 @@ import { Logo } from '../brand/Logo'
 import { LOGOS } from '../brand/logos'
 import { useEffect, useRef, useState } from 'react'
 import { T, T_PROJECTS, T_TASKS } from '../db/repo'
+import { DESKTOP } from '../sync/desktop'
 import { disconnect, signIn, syncConfigured } from '../sync/drive'
+import { serverReady } from '../sync/server'
 import { canChangeAppIcon } from '../lib/appIcon'
 import { isNative, saveTextFile } from '../lib/native'
 import { runSync, useSync } from '../state/sync'
@@ -13,7 +15,8 @@ import { firstName, isBlack, MOTIONS, SPACES, THEMES, THEME_NAMES, usePrefs, typ
 import { themeTransition } from '../ui/vt'
 import { IcDownload, IcSettings, IcSpaces, IcToday, IcUpload } from '../ui/icons'
 import { DOCK, DOCK_KEYS } from '../ui/dock'
-import { toast } from '../ui/kit'
+import { Choice, Switch, toast } from '../ui/kit'
+import { NotifySettings } from '../ui/NotifySettings'
 
 
 // iPhone/iPad in Safari (not yet opened from the Home Screen): show how to install it as an app.
@@ -33,25 +36,27 @@ export function Settings() {
   const inst = useInstall()
   const fail = (e: unknown) => {
     const msg = String((e as Error).message)
-    if (/cancel/i.test(msg)) return // the user closed Google's sheet
+    if (/cancel|popup_closed/i.test(msg)) return // the user closed Google's window
+    if (msg === 'no-drive') return toast(t('needDrive')) // the Drive box in Google's window was left empty
     if (/no credentials/i.test(msg)) return toast(t('noGoogleAccount')) // phone app: no Google account on the phone
     toast(msg === 'offline' ? t('syncOffline') : t('syncFail', { e: msg }))
   }
+  const done = (r: { applied: number }) => toast(r.applied ? t('syncOk', { n: r.applied }) : t('syncDone'))
   const doSignIn = async () => {
     try {
       const account = await signIn(prefs.account?.email)
       prefs.set({ account, name: prefs.name || firstName(account.name) })
-      const n = await runSync(repo, true)
-      toast(t('syncOk', { n }))
+      done(await runSync(repo, true))
     } catch (e) {
       fail(e)
     }
   }
-  const doSync = () => runSync(repo, true).then((n) => toast(t('syncOk', { n })), fail)
+  const doSync = () => runSync(repo, true).then(done, fail)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    if (!isNative && !DESKTOP) void serverReady() // known before the tap, so Google's window opens at once
     navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null))
   }, [])
 
@@ -162,6 +167,8 @@ export function Settings() {
         </div>
       </section>
 
+      <NotifySettings />
+
       <section className="card set-group">
         <h2 className="h2">{t('dockTitle')}</h2>
         <p className="muted small" style={{ margin: 0 }}>{t('dockHint')}</p>
@@ -243,7 +250,7 @@ export function Settings() {
               {t(`ss_${syncStatus}`)}
               {prefs.lastSync ? ` · ${t('syncLast', { d: new Date(prefs.lastSync).toLocaleString(prefs.lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB') })}` : ''}
             </p>
-            <Choice label={t('autoSync')} value={prefs.autoSync ? 'on' : 'off'} options={[['on', '✓'], ['off', '✕']]} onPick={(v) => prefs.set({ autoSync: v === 'on' })} />
+            <Switch label={t('autoSync')} on={prefs.autoSync} onChange={(autoSync) => prefs.set({ autoSync })} />
             <button className="btn pri block" disabled={syncing} onClick={doSync}>
               {syncing ? t('syncing') : t('syncNow')}
             </button>
@@ -282,21 +289,6 @@ export function Settings() {
       <p className="note" style={{ textAlign: 'center' }}>
         {t('about', { v: __APP_VERSION__ })} · <a href="./privacy.html" target="_blank" rel="noopener" style={{ color: 'inherit' }}>{t('privacy')}</a>
       </p>
-    </div>
-  )
-}
-
-function Choice<V extends string>({ label, value, options, onPick }: { label: string; value: V; options: [V, string][]; onPick: (v: V) => void }) {
-  return (
-    <div className="set-row">
-      <b>{label}</b>
-      <div className="pills" role="group" aria-label={label}>
-        {options.map(([v, l]) => (
-          <button key={v} className="pill" aria-pressed={value === v} onClick={() => onPick(v)}>
-            {l}
-          </button>
-        ))}
-      </div>
     </div>
   )
 }

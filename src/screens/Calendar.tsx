@@ -13,6 +13,7 @@ import { Check, ConfirmButton, Sheet, toast } from '../ui/kit'
 import { ItemSheet } from '../ui/ItemSheet'
 import { go } from '../ui/router'
 import { SessionList } from './Focus'
+import { RemindSelect } from '../ui/Remind'
 
 const HOUR_PX = 56
 const WEEK_HOUR_PX = 48
@@ -203,6 +204,7 @@ function DueChips({ tasks, onTask, compact }: { tasks: TaskRow[]; onTask: (id: s
         <span key={x.id} className={`due-chip ${x.done_at ? 'done' : ''}`}>
           {!compact && <Check checked={!!x.done_at} label={x.title} onChange={(v) => repo.setTaskDone(x.id, v)} />}
           <button type="button" onClick={() => onTask(x.id)} title={x.title}>
+            {x.due_min != null && <b>{hhmm(x.due_min)} </b>}
             {x.title}
           </button>
         </span>
@@ -377,7 +379,7 @@ function MonthView({ day, today, loc, byDay, onPick, onOpen, onBlock, onTask, on
         <div className="mo-grid" style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
           {grid.slice(0, rows * 7).map((d) => {
             const e = byDay.get(d)
-            const items = [...(e?.blocks ?? []).map((b) => ({ k: b.id, title: b.title, time: hhmm(b.start_min), done: !!b.done_at, kind: 'b' as const })), ...(e?.tasks ?? []).map((x) => ({ k: x.id, title: x.title, time: '', done: !!x.done_at, kind: 't' as const }))]
+            const items = [...(e?.blocks ?? []).map((b) => ({ k: b.id, title: b.title, time: hhmm(b.start_min), done: !!b.done_at, kind: 'b' as const })), ...(e?.tasks ?? []).map((x) => ({ k: x.id, title: x.title, time: x.due_min != null ? hhmm(x.due_min) : '', done: !!x.done_at, kind: 't' as const }))]
             return (
               <button
                 key={d}
@@ -478,6 +480,7 @@ function BlockSheet({ initial, onClose, repo }: { initial: Partial<Block>; onClo
   const [day, setDay] = useState(initial.day ?? localDay())
   const [start, setStart] = useState(hhmm(initial.start_min ?? 9 * 60))
   const [dur, setDur] = useState(initial.dur_min ?? 60)
+  const [remind, setRemind] = useState<number | null>(initial.remind ?? null)
   const tasks = useLive((r) => r.openTasks(50), [T.tasks])
   const isNew = !initial.id
 
@@ -486,8 +489,8 @@ function BlockSheet({ initial, onClose, repo }: { initial: Partial<Block>; onClo
     const start_min = h * 60 + m
     if (!title.trim() || Number.isNaN(start_min)) return
     try {
-      if (isNew) await repo.createBlock({ title, day, start_min, dur_min: dur, task_id: taskId })
-      else await repo.updateBlock(initial.id!, { title, day, start_min, dur_min: dur })
+      if (isNew) await repo.createBlock({ title, day, start_min, dur_min: dur, task_id: taskId, remind })
+      else await repo.updateBlock(initial.id!, { title, day, start_min, dur_min: dur, remind })
       onClose()
     } catch (e) {
       toast(String((e as Error).message))
@@ -523,6 +526,7 @@ function BlockSheet({ initial, onClose, repo }: { initial: Partial<Block>; onClo
             {DURS.map((d) => <button type="button" key={d} className="pill" aria-pressed={dur === d} onClick={() => setDur(d)}>{d} {t('minutes')}</button>)}
           </div>
         </div>
+        <RemindSelect value={remind} onChange={setRemind} />
         <button className="btn pri block" disabled={!title.trim()}>{t('save')}</button>
       </form>
       {!isNew && (

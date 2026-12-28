@@ -1,11 +1,12 @@
 import { T, type Ctx } from '../core'
 import { unlinkAll } from './links'
 import type { Exercise, Routine, WorkoutSet } from '../types'
+import { minute } from './reminders'
 
 const DAYS_RE = /^([0-6](,[0-6])*)?$/
 
 export function fitness(c: Ctx) {
-  const routineSql = `SELECT r.id,r.title,r.days,r.sort,r.world_id,
+  const routineSql = `SELECT r.id,r.title,r.days,r.at_min,r.sort,r.world_id,
       (SELECT COUNT(*) FROM exercises e WHERE e.routine_id = r.id AND e.deleted_at IS NULL) AS exercises,
       (SELECT MAX(s.ended_at) FROM sessions s WHERE s.routine_id = r.id AND s.deleted_at IS NULL) AS last_done
     FROM routines r WHERE r.deleted_at IS NULL`
@@ -18,10 +19,10 @@ export function fitness(c: Ctx) {
     listRoutines: () => c.all<Routine>(`${routineSql} ORDER BY r.sort`),
     getRoutine: (id: string) => c.one<Routine>(`${routineSql} AND r.id = ?`, [id]),
     createRoutine: async (title: string, world_id: string | null = null) => c.insert(T.routines, { title: c.need(title), sort: c.clock(), world_id }, world_id ? [T.worlds] : []),
-    async updateRoutine(id: string, patch: Partial<{ title: string; days: number[] }>) {
+    async updateRoutine(id: string, patch: Partial<{ title: string; days: number[]; at_min: number | null }>) {
       const days = patch.days ? [...new Set(patch.days)].sort().join(',') : undefined
       if (days !== undefined && !DAYS_RE.test(days)) throw new Error('bad days')
-      await c.update(T.routines, id, { title: patch.title === undefined ? undefined : c.need(patch.title), days })
+      await c.update(T.routines, id, { title: patch.title === undefined ? undefined : c.need(patch.title), days, at_min: patch.at_min === undefined ? undefined : minute(patch.at_min) })
     },
     deleteRoutine: (id: string) =>
       c.db.batch([c.softDelete(T.exercises, 'routine_id = ?', [id]), c.softDelete(T.entries, "owner_type = 'routine' AND owner_id = ?", [id]), unlinkAll(c, 'routine', id), c.softDelete(T.routines, 'id = ?', [id])], [T.routines, T.exercises, T.entries, T.links]).then(() => undefined),

@@ -9,6 +9,7 @@ import { Check, Empty, Sheet } from '../ui/kit'
 import { TaskRow } from '../ui/TaskRow'
 import { startFocus } from '../ui/session'
 import { go } from '../ui/router'
+import { NotifyCard } from '../ui/NotifyCard'
 
 const SHOW = 7
 
@@ -94,6 +95,8 @@ export function Today({ onAdd }: { onAdd: (kind: 'task' | 'project') => void }) 
               </>
             )}
           </section>
+
+          <NotifyCard />
 
           {pinned.length > 0 && (
             <section className="card stack pinned" aria-label={t('pinnedToday')}>

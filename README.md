@@ -36,9 +36,10 @@ npm run preview    # serve the build on http://localhost:4173
 - **Library:** books, courses, videos, articles, podcasts, films, series, games: status (queued / in progress / done / dropped), progress with units, dates set automatically, links, focus and time log.
 - **Links:** connect any project, path, routine, hobby, library item, to-do, note, world or space to any other. Links show on both sides and as lines between planets in the orbit.
 - **Insights:** time per planet over 7 / 30 / 90 days and plain patterns (evening/morning sessions, longest session, busiest day). Descriptive only: no scores. Weekly review with three questions, kept per week.
-- **Google account (optional):** sign in with Google to keep a copy in your own Drive (hidden app-data folder) and restore it on any device, including from the welcome screen. Saves automatically while the app is open (after changes, on leave/return, every 5 min). Without a server there is no refresh token, so about once an hour Google needs one tap: a small banner asks for it. Needs a Client ID (`VITE_GOOGLE_CLIENT_ID`, a repository variable for the Pages build): see `../docs/setup-google-sync.md`.
+- **Google account (optional):** sign in with Google to keep a copy in your own Drive (hidden app-data folder) and keep every device the same: a change goes up about two seconds after you make it, and open devices pick it up within about ten (they look at the file's fingerprint and download only what changed). Signing in once is enough: Android and iPhone renew it themselves, and the website and the Windows app through one small Vercel function (`api/google.ts`), which passes Google's permission along, stores nothing and never sees your data. It needs `GOOGLE_CLIENT_SECRET` in Vercel's environment variables; without it, sign-in lasts an hour at a time. Needs a Client ID (`VITE_GOOGLE_CLIENT_ID`, a repository variable for the Pages build): see `../docs/setup-google-sync.md`.
 - **Install as an app:** Settings → App installs it (Chrome/Edge on Android, Windows, Mac); on iPhone use Safari → Share → Add to Home Screen. Opens on its own and works offline.
 - **Planets per theme:** a theme can bring its own planets, painted by hand: `npm run planets:export` writes the maps and GLB models, `npm run planets:import <theme>` brings the painted ones back.
+- **Notifications:** before tasks with a time and appointments (as in Settings, or per item), workouts and hobbies at their time, a morning summary, deadlines the day before and on the day, an evening review, and the end of a focus session, with Done / In 10 minutes buttons on the phone and the web. All planned on the device (`src/notify/plan.ts`). On Android and iPhone the system shows them with the app closed; on Windows the program does while it runs, in the background too if you allow it; on the website only while the page is open.
 - **Welcome tour:** a short animated walkthrough on first run (worlds, landing on a planet, Today, focus, links, your data), in the chosen theme; can be replayed from Settings. The welcome screen also asks what to call you (or takes the first name from Google sign-in) for the greeting.
 - **Planet looks:** 25 styles for your own worlds and hobbies, including Starry night, Marble, Fresco, Gilded, Sepia, Lapis, Nebula, Jade, Crimson and Obsidian.
 - `public/privacy.html`: privacy policy (needed to open Google sign-in to everyone).
@@ -61,7 +62,7 @@ On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (
 
 ## Not yet
 
-Natural-language quick capture, background notifications, sync while the app is closed. See `../docs/phase-0/01-validation-research-ia-plan.md` §9.2.
+Natural-language quick capture, and sync while the app is closed (so a task added on one device reminds you on another only after the app was opened there). See `../docs/phase-0/01-validation-research-ia-plan.md` §9.2.
 
 ## Android app
 

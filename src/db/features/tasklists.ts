@@ -3,6 +3,7 @@
 // Project tasks show up in the smart views too, so everything due is in one place.
 import { T, type Ctx } from '../core'
 import type { Task } from '../types'
+import { minute, remindBefore } from './reminders'
 
 export interface TaskList {
   id: string
@@ -19,11 +20,11 @@ export type TaskView = 'inbox' | 'today' | 'upcoming' | 'all' | 'done' | { list:
 export const LIST_COLORS = ['#3d7bff', '#22c55e', '#f59e0b', '#ef4444', '#a855f7', '#ec4899', '#14b8a6', '#94a3b8'] as const
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
-const COLS = `t.id,t.project_id,t.title,t.notes,t.done_at,t.sort,t.created_at,t.updated_at,t.priority,t.home,t.home_sort,t.list_id,t.due_date,
+const COLS = `t.id,t.project_id,t.title,t.notes,t.done_at,t.sort,t.created_at,t.updated_at,t.priority,t.home,t.home_sort,t.list_id,t.due_date,t.due_min,t.remind,
   p.title AS project_title, l.title AS list_title`
 const FROM = `FROM tasks t LEFT JOIN projects p ON p.id = t.project_id LEFT JOIN task_lists l ON l.id = t.list_id AND l.deleted_at IS NULL
   WHERE t.deleted_at IS NULL AND (t.project_id IS NULL OR (p.deleted_at IS NULL AND p.status = 'active'))`
-const OPEN_ORDER = `ORDER BY (t.due_date IS NULL), t.due_date, t.priority DESC, t.sort, t.created_at`
+const OPEN_ORDER = `ORDER BY (t.due_date IS NULL), t.due_date, (t.due_min IS NULL), t.due_min, t.priority DESC, t.sort, t.created_at`
 
 export function tasklists(c: Ctx) {
   const api = {
@@ -79,13 +80,17 @@ export function tasklists(c: Ctx) {
 
     async setDue(id: string, day: string | null) {
       if (day && !DAY_RE.test(day)) throw new Error('bad day')
-      return c.update(T.tasks, id, { due_date: day }, [T.projects])
+      // no day, no time
+      return c.update(T.tasks, id, { due_date: day, due_min: day ? undefined : null }, [T.projects])
     },
+    /** The time on the due day (minutes from midnight), or null for the whole day. */
+    setTime: async (id: string, min: number | null) => c.update(T.tasks, id, { due_min: minute(min) }),
+    setTaskRemind: async (id: string, before: number | null) => c.update(T.tasks, id, { remind: remindBefore(before) }),
     setTaskList: (id: string, list_id: string | null) => c.update(T.tasks, id, { list_id }),
 
     /** Open and done tasks due between two days (for the calendar). */
     dueBetween: (from: string, to: string) =>
-      c.all<TaskRow>(`SELECT ${COLS} ${FROM} AND t.due_date >= ? AND t.due_date <= ? ORDER BY t.due_date, (t.done_at IS NOT NULL), t.priority DESC`, [from, to]),
+      c.all<TaskRow>(`SELECT ${COLS} ${FROM} AND t.due_date >= ? AND t.due_date <= ? ORDER BY t.due_date, (t.done_at IS NOT NULL), (t.due_min IS NULL), t.due_min, t.priority DESC`, [from, to]),
   }
   return api
 }

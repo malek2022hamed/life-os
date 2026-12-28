@@ -2,6 +2,7 @@
 // See desktop.ts for why it exists.
 import { loadGis, webSignIn } from './google'
 import { handoffUrl, readAsk } from './handoff'
+import { serverReady } from './server'
 
 const TEXT = {
   ar: {
@@ -13,6 +14,7 @@ const TEXT = {
     popup_failed_to_open: 'المتصفح منع نافذة Google. اسمح بالنوافذ المنبثقة للموقع ده وجرّب تاني.',
     popup_closed: 'نافذة Google اتقفلت قبل ما تخلص. جرّب تاني.',
     access_denied: 'الدخول اتلغى. جرّب تاني لما تحب.',
+    'no-drive': 'علّم على مربع Google Drive في نافذة Google، من غيره مفيش مزامنة. جرّب تاني.',
     offline: 'مش قادرين نوصل لـ Google. اتأكد من النت وجرّب تاني.',
     failed: 'الدخول ماكملش. جرّب تاني.',
     lostTitle: 'ابدأ من البرنامج',
@@ -27,6 +29,7 @@ const TEXT = {
     popup_failed_to_open: 'The browser blocked the Google window. Allow pop-ups for this site and try again.',
     popup_closed: 'The Google window was closed before it finished. Try again.',
     access_denied: 'Sign-in was cancelled. Try again whenever you like.',
+    'no-drive': 'Tick the Google Drive box in Google’s window: sync needs it. Try again.',
     offline: 'Google cannot be reached. Check your connection and try again.',
     failed: 'Sign-in did not finish. Try again.',
     lostTitle: 'Start from the program',
@@ -52,13 +55,14 @@ if (ask) {
   button.textContent = t.button
   // ready before the tap, so Google's window opens right on it
   void loadGis().catch(() => {})
+  void serverReady()
   button.onclick = async () => {
     button.disabled = true
     button.textContent = t.busy
     msg.textContent = ''
     try {
       // replace: the address with the sealed token does not stay behind the Back button
-      location.replace(await handoffUrl(ask, await webSignIn(ask.hint)))
+      location.replace(await handoffUrl(ask, await webSignIn(ask.hint, true)))
     } catch (e) {
       const why = (e as Error).message
       msg.textContent = why in t ? t[why as keyof typeof t] : t.failed

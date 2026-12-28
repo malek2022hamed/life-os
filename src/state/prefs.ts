@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { setBarsFor } from '../lib/native'
 import { DEFAULT_LOGO, LOGOS, type LogoId } from '../brand/logos'
+import { NOTIFY_DEFAULTS, type NotifySettings } from '../notify/settings'
 
 export type Theme = 'cosmos' | 'glass' | 'pixel' | 'neon'
 export type Mode = 'dark' | 'light'
@@ -56,6 +57,10 @@ interface Prefs {
   account: { email: string; name: string; picture: string } | null
   autoSync: boolean
   lastSync: number | null
+  /** Reminders on this device. */
+  notify: NotifySettings
+  /** The card on Today that offers reminders was answered. */
+  notifyAsked: boolean
   set: (p: Partial<Omit<Prefs, 'set'>>) => void
 }
 
@@ -91,6 +96,8 @@ export const usePrefs = create<Prefs>()(
       account: null,
       autoSync: true,
       lastSync: null,
+      notify: NOTIFY_DEFAULTS,
+      notifyAsked: false,
       set: (p) => set(p),
     }),
     {
@@ -101,7 +108,7 @@ export const usePrefs = create<Prefs>()(
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<Prefs>
         // New spaces added in later versions start visible.
-        const merged = { ...current, ...p, spaces: { ...current.spaces, ...(p.spaces ?? {}) } }
+        const merged = { ...current, ...p, spaces: { ...current.spaces, ...(p.spaces ?? {}) }, notify: { ...current.notify, ...(p.notify ?? {}) } }
         // A theme that was removed (Eclipse and Sanctum, in 0.11) falls back to Cosmos.
         if (!THEMES.includes(merged.theme)) merged.theme = 'cosmos'
         if (!LOGOS.includes(merged.logo)) merged.logo = DEFAULT_LOGO

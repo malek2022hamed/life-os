@@ -38,9 +38,11 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ['**/*.{js,css,html,svg,png,wasm,woff2}'],
         // Planet Lab and three.js stay out of the app's offline cache: only the lab page uses them.
         // The Windows app's sign-in page needs the network anyway, so it is always fetched fresh.
-        globIgnores: ['planet-lab.html', 'assets/lab-*', 'desktop-sign-in.html'],
+        globIgnores: ['planet-lab.html', 'assets/lab-*', 'desktop-sign-in.html', 'sw-notify.js'],
         // ...and the app's offline fallback must not answer for it
         navigateFallbackDenylist: [/planet-lab/, /desktop-sign-in/],
+        // clicks on reminders (src/notify/web.ts)
+        importScripts: ['sw-notify.js'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         // The planets' ready-made textures (public/planets) are not in the install: each is kept
         // the first time a planet is shown. Their names change with the look, so a kept one never

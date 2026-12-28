@@ -18,6 +18,7 @@
       "main.cjs",
       "preload.cjs",
       "google.cjs",
+      "reminders.cjs",
       "web/**/*"
     ],
     "directories": {

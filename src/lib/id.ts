@@ -25,7 +25,7 @@ export function uuidv7(now = Date.now()): string {
 export function createHlc(deviceId: string, clock: () => number = Date.now) {
   let lastMs = 0
   let counter = 0
-  return function next(): string {
+  function next(): string {
     const now = clock()
     if (now > lastMs) {
       lastMs = now
@@ -35,4 +35,15 @@ export function createHlc(deviceId: string, clock: () => number = Date.now) {
     }
     return `${String(lastMs).padStart(15, '0')}-${String(counter).padStart(4, '0')}-${deviceId}`
   }
+  /**
+   * After reading another device's rows: what is written here from now on counts as newer than them,
+   * even when that device's clock runs a little ahead. A clock that is more than a day off is ignored.
+   */
+  next.observe = (stamp: string) => {
+    const ms = Number(stamp.slice(0, 15))
+    if (!Number.isFinite(ms) || ms <= lastMs || ms > clock() + 86_400_000) return
+    lastMs = ms
+    counter = Number(stamp.slice(16, 20)) || 0
+  }
+  return next
 }

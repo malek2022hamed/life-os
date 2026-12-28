@@ -14,12 +14,16 @@ tap_text() {
 import re, sys, xml.etree.ElementTree as ET
 want, path = sys.argv[1], sys.argv[2]
 H = 2400
+found = []
 for n in ET.parse(path).iter('node'):
-    label = (n.get('text') or '') + ' ' + (n.get('content-desc') or '')
+    label = ((n.get('text') or '') + ' ' + (n.get('content-desc') or '')).strip()
     if want in label:
         x1, y1, x2, y2 = map(int, re.findall(r'\d+', n.get('bounds')))
         if y2 > y1 and 80 < (y1 + y2) // 2 < H - 60:
-            print((x1 + x2) // 2, (y1 + y2) // 2); break
+            found.append((label != want, len(found), (x1 + x2) // 2, (y1 + y2) // 2))
+# the one that says exactly this comes first ("Allow", not "Allow NOUS to send you notifications?")
+if found:
+    print(*min(found)[2:])
 PY
 )
     if [ -n "$xy" ]; then adb shell input tap $xy; echo "tapped '$1' at $xy"; return 0; fi
@@ -48,6 +52,29 @@ sleep 4; shot 3-app
 # Google sign-in: the button must open Google's own account sheet (no Google account on the emulator)
 tap_text 'الإعدادات' || tap_text 'Settings' || true
 sleep 3; shot 4a-settings
+# Reminders: turn them on (Android's own question), try one, then leave the app and stop its process:
+# the reminder must still arrive on time, from the system.
+tap_text 'شغّل التنبيهات' || tap_text 'Turn on notifications' || true
+sleep 2; shot 4g-notify-question
+tap_text 'Allow' || true
+sleep 3; shot 4h-notify-exact
+tap_text 'افتح الإعدادات واسمح' || tap_text 'Open settings and allow' || true
+sleep 3; shot 4i-notify-exact-settings
+adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow
+adb shell input keyevent KEYCODE_BACK; sleep 3; shot 4j-notify-on
+tap_text 'جرّب التنبيه' || tap_text 'Try a notification' || true
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell dumpsys alarm | grep -A3 "$PKG" | head -20 > "$OUT/notify.txt"
+adb shell am kill $PKG
+echo "process after kill: '$(adb shell pidof $PKG)'" | tee -a "$OUT/notify.txt"
+sleep 9
+adb shell cmd statusbar expand-notifications; sleep 2; shot 4k-notify-arrived
+adb shell dumpsys notification --noredact | grep -E "$PKG|android.title|android.text" | head -20 >> "$OUT/notify.txt"
+if grep -q 'التنبيهات شغالة\|Notifications work' "$OUT/notify.txt"; then echo "REMINDER arrived"; else echo "REMINDER did NOT arrive"; fi | tee -a "$OUT/notify.txt"
+tap_text 'التنبيهات شغالة' || tap_text 'Notifications work' || true # opens the app on Settings
+sleep 6; shot 4l-notify-opened
+adb shell cmd statusbar collapse
+adb shell am start -n $PKG/.MainActivity; sleep 4
 # App icon: pick logo 8 (Ringed) in Settings; leaving the app switches the launcher entry to it
 launcher() { adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER $PKG | tail -1; }
 echo "ICON before: $(launcher)" | tee "$OUT/icon.txt"

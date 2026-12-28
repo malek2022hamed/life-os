@@ -14,8 +14,10 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // the app's own plugin: the Home Screen icon follows the logo picked in Settings
+        // the app's own plugins: the Home Screen icon follows the logo picked in Settings,
+        // and sync gets fresh Google tokens without asking again
         registerPlugin(AppIconPlugin.class);
+        registerPlugin(GoogleTokenPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

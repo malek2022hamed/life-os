@@ -62,6 +62,36 @@ export function Check({ checked, onChange, label }: { checked: boolean; onChange
   )
 }
 
+/** One setting: a label and its options as pills; `children` sit next to them. */
+export function Choice<V extends string>({ label, value, options, onPick, children }: { label: string; value: V; options: [V, string][]; onPick: (v: V) => void; children?: ReactNode }) {
+  return (
+    <div className="set-row">
+      <b>{label}</b>
+      <div className="pills" role="group" aria-label={label}>
+        {options.map(([v, l]) => (
+          <button key={v} className="pill" aria-pressed={value === v} onClick={() => onPick(v)}>
+            {l}
+          </button>
+        ))}
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** A setting that is on or off; `children` show under it while it is on. */
+export function Switch({ label, on, onChange, children }: { label: string; on: boolean; onChange: (on: boolean) => void; children?: ReactNode }) {
+  return (
+    <div className="switch-row">
+      <label>
+        <b>{label}</b>
+        <input type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => onChange(e.target.checked)} />
+      </label>
+      {on && children}
+    </div>
+  )
+}
+
 export function Bar({ value }: { value: number }) {
   return (
     <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)}>

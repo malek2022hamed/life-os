@@ -2,7 +2,10 @@
 // 1. Listen on this computer only (127.0.0.1, a free port) and make a one-time key and a one-time code.
 // 2. Open our sign-in page in the person's own browser, with those after the # of its address.
 // 3. The page sends the token to that port, sealed with the key. Open it, answer, stop listening.
-// The token is handed to the app's window and kept in memory only, like on the site.
+// The one-hour token is handed to the app's window and kept in memory only, like on the site. The lasting
+// part of the sign-in stays here: a file that Windows encrypts for this Windows account, holding something
+// already sealed by our site's function (api/google.ts), which trades it for a fresh token when asked.
+const fs = require('node:fs')
 const http = require('node:http')
 const { webcrypto, randomBytes, timingSafeEqual } = require('node:crypto')
 
@@ -39,7 +42,7 @@ async function signIn({ site, open, hint = '', lang = 'ar' }) {
     const iv = Buffer.from(q.get('iv') ?? '', 'base64url')
     const data = JSON.parse(Buffer.from(await subtle.decrypt({ name: 'AES-GCM', iv }, secret, Buffer.from(q.get('box') ?? '', 'base64url'))).toString())
     if (typeof data.token !== 'string' || !data.token) throw new Error('no token')
-    return { token: data.token, expiresIn: Number(data.expiresIn) || 3600 }
+    return { token: data.token, expiresIn: Number(data.expiresIn) || 3600, session: typeof data.session === 'string' ? data.session : '' }
   }
 
   return new Promise((resolve, reject) => {
@@ -80,4 +83,46 @@ async function signIn({ site, open, hint = '', lang = 'ar' }) {
   })
 }
 
-module.exports = { signIn, cancel }
+/**
+ * The kept sign-in. `box` encrypts and decrypts for this Windows account (Electron's safeStorage).
+ * token() resolves with { token, expiresIn } or { error }: 'signed-out' means sign in again.
+ */
+function keeper({ file, box, site, fetch }) {
+  const read = () => {
+    try {
+      return box.decryptString(fs.readFileSync(file))
+    } catch {
+      return ''
+    }
+  }
+  const forget = () => fs.rmSync(file, { force: true })
+  return {
+    forget,
+    keep(session) {
+      if (session && box.isEncryptionAvailable()) fs.writeFileSync(file, box.encryptString(session))
+      else forget()
+    },
+    async token() {
+      const session = read()
+      if (!session) return { error: 'signed-out' }
+      let r
+      try {
+        r = await fetch(`${site}/api/google`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-NOUS': '1' },
+          body: JSON.stringify({ do: 'token', session }),
+          signal: AbortSignal.timeout(15_000),
+        })
+      } catch {
+        return { error: 'offline' }
+      }
+      const j = await r.json().catch(() => ({}))
+      if (typeof j.token === 'string' && j.token) return { token: j.token, expiresIn: Number(j.expiresIn) || 3600 }
+      if (r.status !== 401) return { error: `Google ${j.error ?? r.status}` }
+      forget()
+      return { error: 'signed-out' }
+    },
+  }
+}
+
+module.exports = { signIn, cancel, keeper }

@@ -44,6 +44,7 @@ jobs:
             desktop/out/*.exe
 
   release:
+    if: github.ref == 'refs/heads/main' # a run on another branch only tests
     needs: exe
     runs-on: ubuntu-latest
     steps:

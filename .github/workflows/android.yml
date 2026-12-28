@@ -86,6 +86,7 @@ jobs:
           path: smoke
 
   release:
+    if: github.ref == 'refs/heads/main' # a run on another branch only tests
     needs: emulator-check
     runs-on: ubuntu-latest
     steps:

@@ -141,7 +141,7 @@ describe('sync merge', () => {
     const p = await A.createProject({ title: 'Shared' })
     const t1 = await A.createTask(p, 'one')
     const t2 = await A.createTask(p, 'two')
-    await B.mergeAll(await A.exportAll())
+    await B.reconcile(await A.exportAll())
     expect((await B.listTasks(p)).map((x) => x.title).sort()).toEqual(['one', 'two'])
 
     // Offline edits on both devices
@@ -150,8 +150,8 @@ describe('sync merge', () => {
     await B.deleteTask(t2)
     const r2 = await B.createPath({ title: 'Only on B' })
 
-    await A.mergeAll(await B.exportAll())
-    await B.mergeAll(await A.exportAll())
+    await A.reconcile(await B.exportAll())
+    await B.reconcile(await A.exportAll())
     for (const R of [A, B]) {
       expect((await R.listTasks(p)).map((x) => x.title)).toEqual(['one (B)'])
       expect((await R.getPath(r2))?.title).toBe('Only on B')
@@ -162,8 +162,8 @@ describe('sync merge', () => {
     const A = (await fresh()).repo
     await A.createProject({ title: 'x' })
     const file = await A.exportAll()
-    await A.mergeAll(file)
-    await A.mergeAll(file)
+    await A.reconcile(file)
+    await A.reconcile(file)
     expect(await A.listProjects()).toHaveLength(1)
   })
 
@@ -186,7 +186,7 @@ describe('sync merge', () => {
 
   it('rejects a file with an unknown table', async () => {
     const A = (await fresh()).repo
-    await expect(A.mergeAll({ app: 'life-os', schema: 1, tables: { users: [] } })).rejects.toThrow()
+    await expect(A.reconcile({ app: 'life-os', schema: 1, tables: { users: [] } })).rejects.toThrow()
   })
 })
 
@@ -221,7 +221,7 @@ describe('worlds', () => {
     const w = await A.createWorld('Garden', 'moss')
     await A.createProject({ title: 'Beds', world_id: w })
     const B = (await fresh('dev-b')).repo
-    await B.mergeAll(await A.exportAll())
+    await B.reconcile(await A.exportAll())
     expect((await B.listWorlds()).map((x) => x.title)).toEqual(['Garden'])
     expect(await B.projectsIn(w)).toHaveLength(1)
   })
@@ -258,7 +258,7 @@ describe('project details (entries)', () => {
     const p = await A.createProject({ title: 'App' })
     await A.addEntry('project', p, 'note', { body: 'hello' })
     const { repo: B } = await fresh('dev-b')
-    await B.mergeAll(await A.exportAll())
+    await B.reconcile(await A.exportAll())
     expect(await B.listEntries('project', p)).toHaveLength(1)
     await A.deleteProject(p)
     expect(await A.listEntries('project', p)).toEqual([])
@@ -346,7 +346,7 @@ describe('links between worlds and items', () => {
     await A.addEntry('hobby', h, 'link', { url: 'lichess.org' })
     await A.addLink('hobby', h, 'space', 'learning')
     const { repo: B } = await fresh('dev-b')
-    await B.mergeAll(await A.exportAll())
+    await B.reconcile(await A.exportAll())
     expect(await B.listEntries('hobby', h)).toHaveLength(1)
     expect(await B.linksOf('space', 'learning')).toHaveLength(1)
     expect((await B.listHobbies()).map((x) => x.title)).toEqual(['Chess'])

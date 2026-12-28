@@ -8,6 +8,7 @@ import { useLive, useRepo } from '../state/data'
 import { IcPin } from './icons'
 import { ConfirmButton, Sheet, toast } from './kit'
 import { LinksCard } from './Links'
+import { RemindSelect, TimeInput } from './Remind'
 
 export function PriorityPills({ value, onChange }: { value: number; onChange: (p: number) => void }) {
   const t = useT()
@@ -40,10 +41,10 @@ export function ItemSheet({ kind, id: startId, onClose }: { kind: HomeKind; id?:
       if (!id) return null
       if (kind === 'task') {
         const x = await r.getTask(id)
-        return x && { title: x.title, body: x.notes, priority: x.priority, home: !!x.home, project: x.project_title, general: !x.project_id, list: x.list_id ?? null, due: x.due_date ?? null }
+        return x && { title: x.title, body: x.notes, priority: x.priority, home: !!x.home, project: x.project_title, general: !x.project_id, list: x.list_id ?? null, due: x.due_date ?? null, time: x.due_min ?? null, remind: x.remind ?? null }
       }
       const n = await r.getNote(id)
-      return n && { title: n.title, body: n.body, priority: n.priority, home: !!n.home, project: null, general: false, list: null, due: null }
+      return n && { title: n.title, body: n.body, priority: n.priority, home: !!n.home, project: null, general: false, list: null, due: null, time: null, remind: null }
     },
     [T.tasks, T.notes, T.projects],
     [kind, id],
@@ -128,7 +129,7 @@ export function ItemSheet({ kind, id: startId, onClose }: { kind: HomeKind; id?:
         >
           <IcPin /> {home ? t('onToday') : t('pinToday')}
         </button>
-        {kind === 'task' && id && item && <TaskPlan id={id} general={item.general} list={item.list} due={item.due} />}
+        {kind === 'task' && id && item && <TaskPlan id={id} general={item.general} list={item.list} due={item.due} time={item.time} remind={item.remind} />}
         <button className="btn pri block" disabled={empty}>{isNew ? t('add') : t('save')}</button>
       </form>
       {id && <LinksCard type={kind} id={id} />}
@@ -148,8 +149,8 @@ export function ItemSheet({ kind, id: startId, onClose }: { kind: HomeKind; id?:
   )
 }
 
-/** Due date and list for a task (a list only for general to-dos). Saves at once. */
-function TaskPlan({ id, general, list, due }: { id: string; general: boolean; list: string | null; due: string | null }) {
+/** Due date, time, reminder and list for a task (a list only for general to-dos). Saves at once. */
+function TaskPlan({ id, general, list, due, time, remind }: { id: string; general: boolean; list: string | null; due: string | null; time: number | null; remind: number | null }) {
   const t = useT()
   const repo = useRepo()
   const lists = useLive((r) => r.listTaskLists(), [T.taskLists])
@@ -166,6 +167,15 @@ function TaskPlan({ id, general, list, due }: { id: string; general: boolean; li
         <span>{t('dueDate')}</span>
         <div className="row wrap" style={{ gap: 8 }}>
           <input className="input" type="date" value={due ?? ''} style={{ maxWidth: 180 }} aria-label={t('dueDate')} onChange={(e) => repo.setDue(id, e.target.value || null)} />
+          <TimeInput
+            value={time}
+            label={t('timeOfDay')}
+            onChange={async (min) => {
+              if (min !== null && !due) await repo.setDue(id, today) // a time alone means today
+              await repo.setTime(id, min)
+            }}
+          />
+          {time !== null && <button type="button" className="btn sm ghost" onClick={() => repo.setTime(id, null)}>{t('timeNone')}</button>}
           <div className="pills">
             {quick.map(([k, d]) => (
               <button key={k} type="button" className="pill sm" aria-pressed={due === d} onClick={() => repo.setDue(id, d)}>
@@ -175,6 +185,7 @@ function TaskPlan({ id, general, list, due }: { id: string; general: boolean; li
           </div>
         </div>
       </div>
+      {time !== null && <RemindSelect value={remind} onChange={(v) => repo.setTaskRemind(id, v)} />}
       {general && lists && (
         <label className="field">
           <span>{t('taskList')}</span>

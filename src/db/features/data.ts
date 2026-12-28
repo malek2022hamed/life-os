@@ -10,6 +10,27 @@ export interface ExportFile {
   tables: Record<string, Row[]>
 }
 
+/**
+ * The version written in files. It is what a device needs to open them, not the newest migration:
+ * 8 only added columns, which older versions skip, so a phone that isn't updated yet keeps syncing.
+ * Raise it when a new table is added or a column changes its meaning.
+ */
+const FILE_SCHEMA = 7
+
+/** What this device remembers about the copy in Drive (sync/drive.ts). Kept in the database, so it can never outlive the data. */
+export interface SyncState {
+  /** The Google account it belongs to. */
+  who: string
+  /** The file, and the fingerprint of its content when we last read or wrote it. */
+  id: string
+  md5: string
+  /** The newest change made on this device that the file has. */
+  mark: string
+  /** When everything was last compared, row by row. */
+  full: number
+}
+const SYNC_KEY = 'drive_sync'
+
 const ALL_TABLES = [...SYNC_TABLES, ...LOCAL_TABLES, T.meta]
 /** What Drive sync uploads: everything but attachments. */
 const SYNC_EXPORT = [...SYNC_TABLES, T.meta]
@@ -81,9 +102,9 @@ export function data(c: Ctx) {
       const res = await c.db.batch(list.map((t) => ({ sql: `SELECT * FROM ${t}` })))
       return {
         app: 'life-os',
-        schema: MIGRATIONS.length,
+        schema: FILE_SCHEMA,
         exported_at: new Date(c.clock()).toISOString(),
-        tables: Object.fromEntries(list.map((t, i) => [t, res[i]])),
+        tables: Object.fromEntries(list.map((t, i) => [t, t === T.meta ? res[i].filter((r) => r.key !== SYNC_KEY) : res[i]])),
       }
     },
 
@@ -92,20 +113,67 @@ export function data(c: Ctx) {
       const tables = readFile(file)
       const stmts: Stmt[] = [...ALL_TABLES].reverse().map((t) => ({ sql: `DELETE FROM ${t}` }))
       for (const t of ALL_TABLES) if (tables[t]) stmts.push(...(await rowsToStmts(t, tables[t], false)))
+      // the next sync compares everything again
+      stmts.push({ sql: `DELETE FROM ${T.meta} WHERE key = ?`, params: [SYNC_KEY] })
       await c.db.batch(stmts, [...ALL_TABLES])
     },
 
     /**
-     * Sync merge: adds rows we don't have and replaces rows where the other copy is newer
-     * (row-level last-writer-wins by HLC). Deletions travel as soft deletes. Meta stays local.
+     * Sync merge: adds rows we don't have and replaces rows where the other copy is newer (row-level
+     * last-writer-wins by HLC). Deletions travel as soft deletes; meta stays local. Only rows that are
+     * news are written, so the screen redraws only what changed. `ahead` says whether this device has something the file lacks:
+     * only then is there anything to upload (two devices never keep answering each other).
      */
-    async mergeAll(file: unknown) {
+    async reconcile(file: unknown): Promise<{ applied: number; ahead: boolean }> {
       const tables = readFile(file)
+      const local = await c.db.batch(SYNC_TABLES.map((t) => ({ sql: `SELECT id, updated_at FROM ${t}` })))
       const stmts: Stmt[] = []
-      for (const t of SYNC_TABLES) if (tables[t]) stmts.push(...(await rowsToStmts(t, tables[t], true)))
-      if (stmts.length) await c.db.batch(stmts, [...SYNC_TABLES])
-      return stmts.length
+      const touched: string[] = []
+      let ahead = false
+      let newest = ''
+      for (const [i, t] of SYNC_TABLES.entries()) {
+        const theirs = tables[t] ?? []
+        const ours = new Map(local[i].map((r) => [r.id as string, String(r.updated_at)]))
+        const seen = new Map(theirs.map((r) => [r?.id as string, String(r?.updated_at)]))
+        const news = theirs.filter((r) => {
+          const mine = ours.get(r?.id as string)
+          return mine === undefined || String(r.updated_at) > mine
+        })
+        for (const stamp of seen.values()) if (stamp > newest) newest = stamp
+        if (news.length) {
+          stmts.push(...(await rowsToStmts(t, news, true)))
+          touched.push(t)
+        }
+        ahead ||= [...ours].some(([id, stamp]) => stamp > (seen.get(id) ?? ''))
+        // Written by an older version, without a column we keep something in: put it back.
+        if (!ahead && theirs.length) {
+          for (const col of await columns(t)) {
+            if (col in theirs[0]) continue
+            ahead ||= !!(await c.one(`SELECT 1 AS x FROM ${t} WHERE ${col} IS NOT NULL LIMIT 1`))
+          }
+        }
+      }
+      if (stmts.length) await c.db.batch(stmts, touched)
+      if (newest) c.hlc.observe(newest)
+      return { applied: stmts.length, ahead }
     },
+
+    /** The stamp of the newest change made on this device ('' when there is none). */
+    async ownMark(): Promise<string> {
+      const r = await c.one<{ m: string | null }>(
+        `SELECT MAX(m) AS m FROM (${SYNC_TABLES.map((t) => `SELECT MAX(updated_at) AS m FROM ${t} WHERE device_id = ?`).join(' UNION ALL ')})`,
+        SYNC_TABLES.map(() => c.deviceId),
+      )
+      return r?.m ?? ''
+    },
+
+    async getSyncState(): Promise<SyncState | null> {
+      const r = await c.one<{ value: string }>(`SELECT value FROM ${T.meta} WHERE key = ?`, [SYNC_KEY])
+      return r ? (JSON.parse(r.value) as SyncState) : null
+    },
+    /** Written without announcing a change: nothing on screen shows it. */
+    setSyncState: (s: SyncState) =>
+      c.db.batch([{ sql: `INSERT INTO ${T.meta} (key,value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, params: [SYNC_KEY, JSON.stringify(s)] }]).then(() => undefined),
   }
   return api
 }

@@ -352,4 +352,14 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE tasks ADD COLUMN due_date TEXT;
   CREATE INDEX tasks_due ON tasks (due_date, deleted_at);
   `,
+  // 8: reminders. A time for a due task (minutes from midnight; NULL = the whole day), how long before
+  // to be told (NULL = as in Settings, -1 = never), and a reminder time for workouts and hobbies on
+  // their days. Only new columns: files written by this version still open in older ones (see data.ts).
+  `
+  ALTER TABLE tasks ADD COLUMN due_min INTEGER;
+  ALTER TABLE tasks ADD COLUMN remind INTEGER;
+  ALTER TABLE blocks ADD COLUMN remind INTEGER;
+  ALTER TABLE routines ADD COLUMN at_min INTEGER;
+  ALTER TABLE hobbies ADD COLUMN at_min INTEGER;
+  `,
 ]

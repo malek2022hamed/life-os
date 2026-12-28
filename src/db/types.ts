@@ -48,6 +48,10 @@ export interface Task {
   list_id?: string | null
   /** YYYY-MM-DD, or null. */
   due_date?: string | null
+  /** The time on that day, in minutes from midnight (null = the whole day). */
+  due_min?: number | null
+  /** Minutes before to be reminded; null = as in Settings, -1 = no reminder. */
+  remind?: number | null
 }
 
 export interface Session {
@@ -77,6 +81,8 @@ export interface Block {
   dur_min: number
   task_id: string | null
   done_at: number | null
+  /** Minutes before to be reminded; null = as in Settings, -1 = no reminder. */
+  remind?: number | null
 }
 
 export type StepKind = 'lesson' | 'practice' | 'project' | 'read' | 'video'
@@ -117,6 +123,8 @@ export interface Routine {
   world_id?: string | null
   title: string
   days: string
+  /** Reminder time on those days, in minutes from midnight. */
+  at_min?: number | null
   sort: number
   exercises: number
   last_done: number | null

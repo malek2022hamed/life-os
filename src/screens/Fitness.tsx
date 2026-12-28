@@ -12,6 +12,7 @@ import { BackBtn, ModuleHeader } from '../ui/ModuleHeader'
 import { go } from '../ui/router'
 import { fmtClock, useActiveSession, useNow } from '../ui/session'
 import { NameSheet } from './Learning'
+import { DaysReminder } from '../ui/Remind'
 
 // Saturday-first, matching the calendar (D10 default). Values are JS getDay() numbers.
 const WEEK = [6, 0, 1, 2, 3, 4, 5]
@@ -109,6 +110,7 @@ export function RoutinePage({ id }: { id: string }) {
                 </button>
               ))}
             </div>
+            <DaysReminder value={r.at_min ?? null} days={days.length} onChange={(at_min) => repo.updateRoutine(id, { at_min })} />
             <WorldPicker table="routines" id={id} worldId={r.world_id} />
             <button
               className="btn pri block"

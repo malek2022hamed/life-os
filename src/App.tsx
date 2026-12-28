@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { openWorkerDb } from './db/client'
 import { createRepo, T_PROJECTS, type Repo } from './db/repo'
-import { useT } from './lib/i18n'
+import { localDay, useT } from './lib/i18n'
 import { uuidv7 } from './lib/id'
 import { Calendar } from './screens/Calendar'
 import { Fitness, RoutinePage } from './screens/Fitness'
@@ -34,6 +34,7 @@ import { NowPlaying } from './ui/session'
 import { Sky } from './ui/Sky'
 import { SkinApplier } from './ui/ModuleHeader'
 import { AutoSync } from './ui/AutoSync'
+import { RemindersOff, TimeInput } from './ui/Remind'
 import { Reminders } from './ui/Reminders'
 import { DesktopSignIn } from './ui/DesktopSignIn'
 import { FaviconSync, Logo } from './brand/Logo'
@@ -224,6 +225,8 @@ function QuickAdd({ initial, projectId, onClose }: { initial: 'task' | 'project'
   const [title, setTitle] = useState('')
   const [desc, setDesc] = useState('')
   const [proj, setProj] = useState<string>(projectId ?? '')
+  const [day, setDay] = useState('')
+  const [time, setTime] = useState<number | null>(null)
   const projects = useLive((r) => r.listProjects(), [T_PROJECTS])
 
   const submit = async (e: React.FormEvent) => {
@@ -234,7 +237,10 @@ function QuickAdd({ initial, projectId, onClose }: { initial: 'task' | 'project'
       onClose()
       go({ name: 'project', id })
     } else {
-      await repo.createTask(proj || null, title)
+      const id = await repo.createTask(proj || null, title)
+      const due = day || (time !== null ? localDay() : '') // a time alone means today
+      if (due) await repo.setDue(id, due)
+      if (time !== null) await repo.setTime(id, time)
       onClose()
     }
   }
@@ -268,14 +274,24 @@ function QuickAdd({ initial, projectId, onClose }: { initial: 'task' | 'project'
         {kind === 'project' ? (
           <textarea className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t('projectDesc')} aria-label={t('projectDesc')} />
         ) : (
-          projects && projects.length > 0 && (
-            <select className="input" value={proj} onChange={(e) => setProj(e.target.value)} aria-label={t('projects')}>
-              <option value="">{t('noProject')}</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>{p.title}</option>
-              ))}
-            </select>
-          )
+          <>
+            {projects && projects.length > 0 && (
+              <select className="input" value={proj} onChange={(e) => setProj(e.target.value)} aria-label={t('projects')}>
+                <option value="">{t('noProject')}</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>{p.title}</option>
+                ))}
+              </select>
+            )}
+            <div className="field">
+              <span>{t('dueAndTime')}</span>
+              <div className="row wrap" style={{ gap: 8 }}>
+                <input className="input" type="date" style={{ width: 'auto' }} value={day} aria-label={t('dueDate')} onChange={(e) => setDay(e.target.value)} />
+                <TimeInput value={time} onChange={setTime} label={t('timeOfDay')} />
+              </div>
+              {time !== null && <RemindersOff />}
+            </div>
+          </>
         )}
         <button className="btn pri block" disabled={!title.trim()}>{t('add')}</button>
       </form>

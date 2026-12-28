@@ -4,7 +4,7 @@ NOUS was called Life OS until version 0.8.0. Internal names (the package `io.git
 storage keys `lifeos-*`, the Drive file `lifeos-sync.json`, the export tag `life-os`) keep the old name on purpose:
 changing them would cut existing installs off from their data.
 
-Offline-first personal app (Phase 1). Vite + React + TypeScript. Your data lives in SQLite on the device (WASM + OPFS); there is no server.
+Offline-first personal app (Phase 1). Vite + React + TypeScript. Your data lives in SQLite on the device (WASM + OPFS); there is no server for it.
 
 ## Run
 

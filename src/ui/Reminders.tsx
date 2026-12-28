@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { T } from '../db/repo'
 import { addDays } from '../lib/days'
 import { localDay, translate, useT } from '../lib/i18n'
+import { onAct } from '../notify/acts'
 import { deliverer, type Act } from '../notify/deliver'
 import { useExactAsk, words } from '../notify'
 import { DAYS_AHEAD, planNotices, snooze, type Notice } from '../notify/plan'
@@ -22,7 +23,7 @@ export function Reminders() {
   const notify = usePrefs((p) => p.notify)
   const lang = usePrefs((p) => p.lang)
 
-  // Listen from the start, on or off: a click on a reminder may be what opened the app.
+  // The buttons on a reminder (opening its page is done earlier, in notify/acts.ts).
   useEffect(() => {
     const act = async ({ action, notice }: Act) => {
       const l = usePrefs.getState().lang
@@ -34,9 +35,9 @@ export function Reminders() {
         keepSnoozed([...snoozed().filter((x) => x.id !== n.id), n])
         dispatchEvent(new Event('nous-snoozed'))
         toast(translate(l, 'notifySnoozed'))
-      } else if (notice.href?.startsWith('#/')) location.hash = notice.href
+      }
     }
-    void deliverer().then((d) => d.onAct((a) => void act(a).catch(() => {})))
+    return onAct((a) => void act(a).catch(() => {}))
   }, [repo])
 
   useEffect(() => {

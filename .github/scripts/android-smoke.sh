@@ -15,9 +15,10 @@ dump() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /s
 # time first; then the page is scrolled down until the element is visible.
 # LOW is the lowest place to tap: inside pages it stays above the bottom bar, which covers buttons.
 # With ANY=1 it looks at the whole screen, Android's own windows too.
-LOW=2340; ANY=
+# TRIES is how often it looks: more for something far down a long page.
+LOW=2340; ANY=; TRIES=16
 tap_text() {
-  for i in $(seq 1 16); do
+  for i in $(seq 1 $TRIES); do
     alive "$1"; dump
     # the emulator's own "Pixel Launcher isn't responding" box covers the app: press its Wait button
     box=$(python3 - "$OUT/ui.xml" <<'PY'
@@ -103,11 +104,14 @@ adb shell su 0 kill -9 $(adb shell pidof $PKG) # like Android closing it to free
 sleep 9
 adb shell cmd statusbar expand-notifications; sleep 3; shot 4k-notify-arrived
 if [ "$(arrived)" -gt 0 ]; then echo "REMINDER arrived, process '$(adb shell pidof $PKG)'" | tee -a "$OUT/notify.txt"; else fail "the reminder did not arrive"; fi
-ANY=1; tap_text 'التنبيهات شغالة' 'Notifications work'; ANY= # opens the app on Settings
-sleep 8; shot 4l-notify-opened
+ANY=1; tap_text 'التنبيهات شغالة' 'Notifications work'; ANY=
+# the tap opens the closed app on the reminder's own page (Settings, for this one)
+for i in $(seq 1 12); do sleep 2; dump; grep -qE 'الشكل|اللغة|جرّب التنبيه|Language|Try a notification' "$OUT/ui.xml" && break; done
+shot 4l-notify-opened
+if [ "$i" -lt 12 ]; then echo "the reminder opened its page (look $i)" | tee -a "$OUT/notify.txt"; else fail "the reminder did not open its page"; fi
 adb shell cmd statusbar collapse
 # Google sign-in: the button must reach Google's own sheet (there is no Google account on the emulator)
-tap_text 'ادخل بحساب Google' 'Sign in with Google'
+TRIES=32; tap_text 'ادخل بحساب Google' 'Sign in with Google'; TRIES=16
 sleep 8; shot 4b-google-signin
 adb logcat -d | grep -iE "GoogleProvider|CapgoSocialLogin|SocialLogin|credential" | tail -60 > "$OUT/google.txt" || true
 grep -qiE "CredManProvService|GetRequestSession|Auth.Api.Credentials" "$OUT/google.txt" || fail "Google sign-in was not asked for"

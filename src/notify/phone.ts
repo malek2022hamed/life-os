@@ -1,6 +1,7 @@
 // Reminders on Android and iPhone: handed to the system, which shows them with the app closed too.
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications as LN, type LocalNotificationSchema } from '@capacitor/local-notifications'
+import { firstTime } from './acts'
 import type { Act, Deliverer, Permission, Words } from './deliver'
 import type { Notice } from './plan'
 
@@ -81,6 +82,10 @@ export function make(): Deliverer {
         setTimeout(() => void LN.schedule({ notifications: [{ ...form(n, false), schedule: undefined }] }).catch(() => {}), n.at - Date.now())
       }),
 
-    onAct: (fn) => void LN.addListener('localNotificationActionPerformed', (e) => fn({ action: e.actionId === 'done' || e.actionId === 'snooze' ? e.actionId : 'open', notice: e.notification.extra as Notice } as Act)),
+    onAct: (fn) =>
+      void LN.addListener('localNotificationActionPerformed', (e) => {
+        const a: Act = { action: e.actionId === 'done' || e.actionId === 'snooze' ? e.actionId : 'open', notice: e.notification.extra as Notice }
+        if (a.notice && firstTime(a)) fn(a)
+      }),
   }
 }

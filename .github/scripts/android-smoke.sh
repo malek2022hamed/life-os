@@ -91,12 +91,13 @@ tap_text 'شغّل التنبيهات' 'Turn on notifications'
 sleep 3; shot 4g-notify-question
 ANY=1; tap_text 'Allow'; ANY=
 sleep 4; shot 4h-notify-exact
-tap_text 'افتح الإعدادات واسمح' 'Open settings and allow'
+LOW=2340; tap_text 'افتح الإعدادات واسمح' 'Open settings and allow'; LOW=1950 # a sheet at the bottom, over the bar
 sleep 4; shot 4i-notify-exact-settings
 adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow
 adb shell input keyevent KEYCODE_BACK; sleep 4; shot 4j-notify-on
 tap_text 'جرّب التنبيه' 'Try a notification'
-adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell am kill $PKG
+adb shell input keyevent KEYCODE_HOME; sleep 1
+adb shell su 0 kill -9 $(adb shell pidof $PKG) # like Android closing it to free memory (force-stop would drop its alarms)
 { echo "right after leaving: process '$(adb shell pidof $PKG)', reminders on screen $(arrived)"
   adb shell dumpsys alarm | grep -A3 "$PKG" | head -12; } | tee "$OUT/notify.txt"
 sleep 9

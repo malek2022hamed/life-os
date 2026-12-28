@@ -83,7 +83,7 @@ each release.
 refuses sign-in from that address, so **Sign in with Google** opens `desktop-sign-in.html` on the site
 in the person's browser; the page hands the token back to the program over `127.0.0.1`, encrypted for
 that one sign-in (`src/sync/desktop.ts`, `src/sync/handoff.ts`, `desktop/google.cjs`). It uses the same
-web OAuth client: no other client and no secret. The site's address is `SITE` in `desktop/main.cjs`.
+web OAuth client: no other client, and the client secret stays in Vercel. The site's address is `SITE` in `desktop/main.cjs`.
 Changes to that page must stay compatible with Windows versions already installed.
 
 ## iPhone

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="cosmos" data-mode="dark" data-motion="expressive">
+<html lang="ar" dir="rtl" data-theme="glass" data-mode="dark" data-motion="expressive">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#05060d" />
+    <meta name="theme-color" content="#050720" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <!-- iPhone/iPad: added to the Home Screen, it opens full screen like an app -->
@@ -17,7 +17,7 @@
       try {
         var p = (JSON.parse(localStorage.getItem('lifeos-prefs')) || {}).state || {}
         var h = document.documentElement
-        if (p.theme) h.dataset.theme = ['cosmos', 'glass', 'pixel', 'neon'].indexOf(p.theme) < 0 ? 'cosmos' : p.theme
+        if (p.theme) h.dataset.theme = ['glass', 'cosmos', 'pixel', 'neon'].indexOf(p.theme) < 0 ? 'glass' : p.theme
         if (p.mode) h.dataset.mode = p.mode
         if (p.amoled && p.mode === 'dark') h.dataset.black = ''
         if (p.motion) h.dataset.motion = p.motion

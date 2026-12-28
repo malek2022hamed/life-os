@@ -11,7 +11,8 @@ export type Mode = 'dark' | 'light'
 export type Motion = 'expressive' | 'balanced' | 'subtle' | 'reduced'
 export type Lang = 'ar' | 'en'
 
-export const THEMES: Theme[] = ['cosmos', 'glass', 'pixel', 'neon']
+/** In the order they are offered; the first one is what a new person starts with. */
+export const THEMES: Theme[] = ['glass', 'cosmos', 'pixel', 'neon']
 export const THEME_NAMES: Record<Theme, string> = { cosmos: 'Cosmos', glass: 'Liquid Glass', pixel: 'Pixel', neon: 'Neon Drive' }
 export const MOTIONS: Motion[] = ['expressive', 'balanced', 'subtle', 'reduced']
 export const PREFS_KEY = 'lifeos-prefs'
@@ -73,7 +74,7 @@ export type Effects = 'auto' | 'smooth' | 'full'
 export const usePrefs = create<Prefs>()(
   persist(
     (set) => ({
-      theme: 'cosmos',
+      theme: THEMES[0],
       mode: 'dark',
       amoled: false,
       motion: systemMotion(),
@@ -109,8 +110,8 @@ export const usePrefs = create<Prefs>()(
         const p = (persisted ?? {}) as Partial<Prefs>
         // New spaces added in later versions start visible.
         const merged = { ...current, ...p, spaces: { ...current.spaces, ...(p.spaces ?? {}) }, notify: { ...current.notify, ...(p.notify ?? {}) } }
-        // A theme that was removed (Eclipse and Sanctum, in 0.11) falls back to Cosmos.
-        if (!THEMES.includes(merged.theme)) merged.theme = 'cosmos'
+        // A theme that was removed (Eclipse and Sanctum, in 0.11) falls back to the default.
+        if (!THEMES.includes(merged.theme)) merged.theme = THEMES[0]
         if (!LOGOS.includes(merged.logo)) merged.logo = DEFAULT_LOGO
         return merged
       },

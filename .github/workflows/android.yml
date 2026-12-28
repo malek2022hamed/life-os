@@ -85,7 +85,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           # swangle, not the usual swiftshader: with that one the emulator died in 9 of 10 runs (in every look of
-          # the app), with this one in none of 4
+          # the app), with this one in none of 10
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash .github/scripts/android-smoke.sh nous.apk smoke

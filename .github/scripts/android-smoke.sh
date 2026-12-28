@@ -18,7 +18,7 @@ dump() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /s
 # With PAGE=settings it opens Settings first when another page is in front.
 LOW=2340; ANY=; PAGE=-
 tap_text() {
-  for i in $(seq 1 24); do
+  for i in $(seq 1 45); do
     alive "$1"; dump
     read -r todo x y <<< "$(python3 "$(dirname "$0")/look.py" "$OUT/ui.xml" "$([ -n "$ANY" ] && echo "*" || echo $PKG)" "$LOW" "$PAGE" "$@")"
     case $todo in

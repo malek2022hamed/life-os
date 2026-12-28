@@ -61,6 +61,8 @@ jobs:
 
   emulator-check:
     needs: apk
+    # the emulator sometimes dies on the server, and adb then waits for it forever
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +79,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           script: bash .github/scripts/android-smoke.sh nous.apk smoke
       - uses: actions/upload-artifact@v4

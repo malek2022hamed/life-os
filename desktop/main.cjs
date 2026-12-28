@@ -11,7 +11,7 @@ const { clock } = require('./reminders.cjs')
 const WEB = path.join(__dirname, 'web')
 // Google knows this site; its page signs in for the program (google.cjs). NOUS_* only work in development.
 const dev = (name) => (app.isPackaged ? undefined : process.env[name])
-const SITE = dev('NOUS_SITE') || 'https://life-os-six-orcin-22.vercel.app'
+const SITE = dev('NOUS_SITE') || 'https://www.nous-app.online'
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
 
 // The app was called Life OS before: keep its data folder, so the rename loses nothing.

@@ -45,7 +45,7 @@ npm run preview    # serve the build on http://localhost:4173
 - `public/privacy.html`: privacy policy (needed to open Google sign-in to everyone).
 - `public/about.html`: public page about NOUS and how it uses Google sign-in (the "home page" in Google's branding check).
 - `public/google133200ab8aac6345.html`: proves to Google that the site is ours. Keep it.
-- Themes Cosmos / Liquid Glass / Pixel / Neon Drive × dark / pure black (AMOLED) / light, four motion levels, Arabic (RTL) / English. Export/import of everything.
+- Themes Liquid Glass (the default) / Cosmos / Pixel / Neon Drive × dark / pure black (AMOLED) / light, four motion levels, Arabic (RTL) / English. Export/import of everything.
 
 On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (for example `npm.cmd run dev`).
 
